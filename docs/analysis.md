@@ -111,6 +111,12 @@ the players' details at &BE0, char 159's definition is in page &C, the span tabl
 &4400-&7FFF. A faster renderer has to make room for itself: the old renderer's code goes when its replacement
 arrives, and the stale table at &1353 (cleared at start-up, then workspace) and similar could move.
 
+Outside the files, unused in play: &03A1-&03DF (the cassette filing system's workspace; the game uses &0380-&03A0),
+&0880-&08BF (the printer buffer; the game prints nothing), and the stack page below &01AF (the lowest the stack went
+over every view of `make views` was &01AF on a B, &01BB on a Master). Not free: &0800-&087F (sound), &08C0-&08FF
+(the BASIC defines all four envelopes), &0BE0-&0BFF (the players' details; spt fills &900-&BDF exactly). The
+13 bytes at DRIVER's &0732 are never run: nothing on any disc calls them.
+
 ## Discs
 
 The three discs' C.CD and C.CB differ only in the two course names (in the OSCLI strings `"/ xxxx1"`, the

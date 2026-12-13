@@ -47,11 +47,29 @@ reassembly.
   since the last one (and max rows 0 and 1, which `L1C20` can write at a stale row), each edge widens the range, the
   fill stops after its last row, and start-up, every shot (`L12AB`) and the B's hole load mark the whole table.
   B 23.30 s -> 19.80 s, Master 19.32 s -> 15.87 s (means over 108 holes; with `SPAN_CHECK=1` no row outside the
-  range was ever dirty). C.CD has 21 bytes free below &4100.
+  range was ever dirty).
+- Room: the start-up code (`startup`, run once from `L1143`) sits after &4100, in the file but where the first hole
+  loads over it; `L3B7F` (18 bytes, a value per hole) lives at &03A1. DRIVER is assembled with the B and shared by
+  both machines, so what it calls in C.CD (`L1100`, `L1124`, `L1134`, `L1143`) must stay put in both: an `ASSERT`
+  checks it in the improved game.
+- The fill starts at the first dirty row (`fill_skip`, whole character rows at a time) and writes whole bytes in the
+  middle of a span (`fill_byte`) rather than a pixel at a time.
+- Edges are walked a row at a time (`edge_row`, `edge_step`): when x moves more than y only each row's first and
+  last points are stored (`edge_store`), the walk stops above the tables, and one inline loop serves both kinds of
+  edge.
+- The panel's text printer clears each character's cell straight on the screen (DRIVER's `L06E6`), clipped to the
+  panel's graphics window as the MOS clipped it, and prints a space with VDU 5 so the graphics cursor moves as
+  before. To make room, `L053B`, `L0707` and the VDU strings `L07A2`/`L07B2` moved to &0880-&08BF (the MOS's
+  printer buffer), which both C.CD and C.CB fill at start-up. DRIVER loaded its strings' addresses as numbers
+  (`LDX #&CC : LDY #&05`): they have labels now (`str_iron` and so on).
+- `make disc` takes each file's start address from the build (DRIVER's is now &07C7), and `make shift_test` runs
+  again.
 - Times with the shot views (means; the tee from the hole's load to the club menu, after a shot from the last key to
-  the next view, flight included): from the tee B 25.75 s -> 19.90 s, Master 19.40 s -> 15.94 s; after a shot B
-  28.07 s -> 25.54 s, Master 25.21 s -> 24.18 s. Views after a shot gain less, partly because the flight is a fixed
-  part of their time.
+  the next view, flight included): from the tee B 25.75 s -> 15.00 s, Master 19.40 s -> 11.94 s; after a shot B
+  28.07 s -> 20.81 s, Master 25.21 s -> 21.09 s. Views after a shot gain less, partly because the flight is a fixed
+  part of their time. Hole 1 on a B (`make profile`): 20.46 s -> 10.08 s.
+- Free: C.CD 16 bytes below &4100, C.CB 9, DRIVER 3; &03B3-&03DF (45 bytes, the cassette filing system's
+  workspace) unused.
 
 ## Next: two pieces of work, each on its own branch
 
@@ -120,25 +138,27 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   a pixel per step via `L1C20`), then fills rows &20-&FF (`L1B68`) a pixel at a time with read-modify-write, a 2x4
   dither (`ORA L1C15,X`, a table patched at `L1A81`) and masks at &3FF4. &FD is edges only; &F6/&F7 go to `L34ED`.
 - Screen: MODE 1, CRTC R6=24 and start &4400 (24 character rows, &4400-&7FFF); fill row &20 is the top of the view.
-- Hole 1: 882 filled triangles, median 6 rows tall, 119,422 pixels; ~20,400 OSWRCH calls. Two MOS wastes:
-  `L1990`'s lines running ~16,000 units off screen (fixed), and the panel text printer clearing each character's
-  cell with a VDU 5 solid block (`L06E6`, ~26,000 cycles each, 1.07 s for 82 characters on hole 1; see
-  `docs/analysis.md`). The cells are 6 pixels apart, not byte aligned. Fixing it needs room in DRIVER (2 bytes
-  free): two MOS triangles, or a block writer of our own.
+- Hole 1: 882 filled triangles, median 6 rows tall, 119,422 pixels; ~20,400 OSWRCH calls. Two MOS wastes, both
+  fixed: `L1990`'s lines running ~16,000 units off screen, and the panel text printer clearing each character's cell
+  with a VDU 5 solid block (~26,000 cycles each; 82 characters on hole 1, more after a shot).
 - The span tables are shared: `L12E9` (every shot, via `L12AB`) uses them as scratch for flipping sprites, the
   Model B's DFS reads its catalogue into &0E00-&0FFF when the hole loads, and `L1C20` given a point off the tables
-  stores into the max table at a stale row (0 or 1 at the start of an edge). Anything that clears or scans less
-  than the whole table has to allow for all of these: the dirty range below does, and `SPAN_CHECK=1` checks it.
-- The fixes: clear and scan only the rows a triangle covers (done, but the fill still starts at row &20); step edges a row at a time;
-  fill whole bytes in the middle of a row; call the renderer directly rather than through the MOS's VDU queue; the
-  panel blocks. Rough estimate 20 s -> 3-4 s on a stock B (an estimate, not measured). Master extras: draw into
-  shadow RAM and flip.
-- Room: C.CD is nearly full (&4100 is the hole). The dirty range paid for itself by loading the three edges with one
-  routine instead of three copies (`span_edge`). More can come from replacing the old renderer's code, from moving
-  workspace that lives in the file (`L3B7F`, 18 bytes, cleared at start-up) to &03A1-&03DF (the game already uses
-  the cassette workspace up to &03A0), and zero page &9D-&9F looks unused (&9D-&9E now hold the dirty range).
-- The fill could also start at the first dirty row rather than at row &20: that needs the screen address of an
-  arbitrary row (~40 bytes).
+  stores into the max table at a stale row (0 or 1 at the start of an edge; the new edge walker no longer does).
+  Anything that clears or scans less than the whole table has to allow for these: the dirty range does, and
+  `SPAN_CHECK=1` checks it.
+- Done so far: the dirty range, the fill from the first dirty row with whole bytes in the middle, edges a row at a
+  time, the panel blocks (above). Where hole 1's 10.08 s goes now (`make profile`): MOS 2.9 s (the triangles' VDU 25
+  sequences through OSWRCH, from `L1F08`, `L1E14`, `L19D2`, `L1EC5`, `L19F0`: ~1.6 s; the panel printer's VDU 26/24/29
+  for every character, `L064F`, `L0699`, `L070B`: ~0.7 s), the fill ~2.6 s, the edges and their setup ~3 s, IRQ
+  0.3 s. Next candidates: call the renderer directly rather than through the MOS's VDU queue (the MOS's graphics
+  state, cursor and previous points, must end up the same); a faster edge setup; the fill's single pixels at the ends
+  of spans. Master extras: draw into shadow RAM and flip.
+- Room: C.CD is nearly full (&4100 is the hole). Found so far: the start-up code after &4100; &03A1-&03DF (the
+  cassette filing system's workspace; the game uses it up to &03A0); &0880-&08BF (the printer buffer, now DRIVER's);
+  zero page &9D-&9F (&9D-&9E hold the dirty range). Code in low memory has to be copied there at start-up by both
+  C.CD and C.CB, at the same address if DRIVER uses it. Measured in play (all views): the stack never goes below
+  &01AF on a B, &01BB on a Master. Workspace in the file that could move: `L1353` (72 bytes, a score per player and
+  hole), `L4057` (130 bytes, a copy of `L346B` kept for the whole hole).
 - Checking: `make views` covers start-up, every tee, and four shots a hole (the view where the ball lands, greens,
   the sprite flipping each shot, holing out and moving to the next hole). Not covered: match play, two or more
   players, and a whole round to its end. The beeb-port-kit's Stryker's Run approach
@@ -150,7 +170,8 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
 ### Before either: things worth doing early
 
 - Extend the relocation test beyond hole 1 (shots, holing out, later holes, match play): code not yet run may still
-  hold a literal address. The kit's whole-page shift and lockstep comparison (`template/tools/lockstep.mjs`,
+  hold a literal address. It only moves C.CD: DRIVER held literal addresses of its own strings (found when DRIVER's
+  code changed size; labelled now), so check DRIVER too. The kit's whole-page shift and lockstep comparison (`template/tools/lockstep.mjs`,
   `tracediff.mjs`) is stronger than the screen comparison.
 - Give labels real names as routines are understood (labels are `Lxxxx` after their C.CD address).
 
