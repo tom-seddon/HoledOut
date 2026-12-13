@@ -101,8 +101,8 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     JSR L0640                        \ 04A3/04A3 20 40 06
     LDA &31                          \ 04A6/04A6 A5 31
     BEQ L04B5                        \ 04A8/04A8 F0 0B
-    LDX #&CC                         \ 04AA/04AA A2 CC
-    LDY #&05                         \ 04AC/04AC A0 05
+    LDX #LO(str_putter)              \ 04AA/04AA A2 CC
+    LDY #HI(str_putter)              \ 04AC/04AC A0 05
     JSR L059E                        \ 04AE/04AE 20 9E 05
     LDA #&28                         \ 04B1/04B1 A9 28
     BNE L04F4                        \ 04B3/04B3 D0 3F
@@ -148,15 +148,15 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     LDA &20                          \ 04FC/04FC A5 20
     CMP #&0D                         \ 04FE/04FE C9 0D
     BNE L050A                        \ 0500/0500 D0 08
-    LDX #&CC                         \ 0502/0502 A2 CC
-    LDY #&05                         \ 0504/0504 A0 05
+    LDX #LO(str_putter)              \ 0502/0502 A2 CC
+    LDY #HI(str_putter)              \ 0504/0504 A0 05
     JSR L059E                        \ 0506/0506 20 9E 05
     RTS                              \ 0509/0509 60
 .L050A
     CMP #&0C                         \ 050A/050A C9 0C
     BNE L0516                        \ 050C/050C D0 08
-    LDX #&D3                         \ 050E/050E A2 D3
-    LDY #&05                         \ 0510/0510 A0 05
+    LDX #LO(str_wedge)               \ 050E/050E A2 D3
+    LDY #HI(str_wedge)               \ 0510/0510 A0 05
     JSR L059E                        \ 0512/0512 20 9E 05
     RTS                              \ 0515/0515 60
 .L0516
@@ -165,8 +165,8 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     CLC                              \ 051A/051A 18
     ADC #&2E                         \ 051B/051B 69 2E
     JSR L0646                        \ 051D/051D 20 46 06
-    LDX #&C0                         \ 0520/0520 A2 C0
-    LDY #&05                         \ 0522/0522 A0 05
+    LDX #LO(str_iron)                \ 0520/0520 A2 C0
+    LDY #HI(str_iron)                \ 0522/0522 A0 05
     JMP L059E                        \ 0524/0524 4C 9E 05
 .L0527
     CLC                              \ 0527/0527 18
@@ -175,8 +175,8 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     ADC &21                          \ 052C/052C 65 21
     ADC #&30                         \ 052E/052E 69 30
     JSR L0646                        \ 0530/0530 20 46 06
-    LDX #&C6                         \ 0533/0533 A2 C6
-    LDY #&05                         \ 0535/0535 A0 05
+    LDX #LO(str_wood)                \ 0533/0533 A2 C6
+    LDY #HI(str_wood)                \ 0535/0535 A0 05
     JSR L059E                        \ 0537/0537 20 9E 05
     RTS                              \ 053A/053A 60
 .L053B
@@ -199,43 +199,43 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     LDA &4C                          \ 0559/0559 A5 4C
     CMP &43EB                        \ 055B/055B CD EB 43
     BNE L0566                        \ 055E/055E D0 06
-    LDX #&D9                         \ 0560/0560 A2 D9
-    LDY #&05                         \ 0562/0562 A0 05
+    LDX #LO(str_on_tee)              \ 0560/0560 A2 D9
+    LDY #HI(str_on_tee)              \ 0562/0562 A0 05
     BNE L059E                        \ 0564/0564 D0 38
 .L0566
     LDA &BF                          \ 0566/0566 A5 BF
     CMP #&0A                         \ 0568/0568 C9 0A
     BNE L0572                        \ 056A/056A D0 06
-    LDX #&E0                         \ 056C/056C A2 E0
-    LDY #&05                         \ 056E/056E A0 05
+    LDX #LO(str_on_fairway)          \ 056C/056C A2 E0
+    LDY #HI(str_on_fairway)          \ 056E/056E A0 05
     BNE L059E                        \ 0570/0570 D0 2C
 .L0572
     CMP #&0C                         \ 0572/0572 C9 0C
     BNE L057C                        \ 0574/0574 D0 06
-    LDX #&F4                         \ 0576/0576 A2 F4
-    LDY #&05                         \ 0578/0578 A0 05
+    LDX #LO(str_in_bunker)           \ 0576/0576 A2 F4
+    LDY #HI(str_in_bunker)           \ 0578/0578 A0 05
     BNE L059E                        \ 057A/057A D0 22
 .L057C
     CMP #&07                         \ 057C/057C C9 07
     BNE L0586                        \ 057E/057E D0 06
-    LDX #&EB                         \ 0580/0580 A2 EB
-    LDY #&05                         \ 0582/0582 A0 05
+    LDX #LO(str_in_rough)            \ 0580/0580 A2 EB
+    LDY #HI(str_in_rough)            \ 0582/0582 A0 05
     BNE L059E                        \ 0584/0584 D0 18
 .L0586
     CMP #&10                         \ 0586/0586 C9 10
     BNE L0590                        \ 0588/0588 D0 06
-    LDX #&FE                         \ 058A/058A A2 FE
-    LDY #&05                         \ 058C/058C A0 05
+    LDX #LO(str_on_green)            \ 058A/058A A2 FE
+    LDY #HI(str_on_green)            \ 058C/058C A0 05
     BNE L059E                        \ 058E/058E D0 0E
 .L0590
     CMP #&14                         \ 0590/0590 C9 14
     BNE L059A                        \ 0592/0592 D0 06
-    LDX #&07                         \ 0594/0594 A2 07
-    LDY #&06                         \ 0596/0596 A0 06
+    LDX #LO(str_on_path)             \ 0594/0594 A2 07
+    LDY #HI(str_on_path)             \ 0596/0596 A0 06
     BNE L059E                        \ 0598/0598 D0 04
 .L059A
-    LDX #&0F                         \ 059A/059A A2 0F
-    LDY #&06                         \ 059C/059C A0 06
+    LDX #LO(str_awkward_lie)         \ 059A/059A A2 0F
+    LDY #HI(str_awkward_lie)         \ 059C/059C A0 06
 .L059E
     STX L05A6+1                      \ 059E/059E 8E A7 05
     STY L05A6+2                      \ 05A1/05A1 8C A8 05
@@ -256,13 +256,29 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     BNE L05B1                        \ 05BD/05BD D0 F2
 .L05BF
     RTS                              \ 05BF/05BF 60
-    EQUB &20,&49,&52,&4F,&4E,&00,&20,&57,&4F,&4F,&44,&00,&50,&55,&54,&54        \ 05C0/05C0  IRON. WOOD.PUTT
-    EQUB &45,&52,&00,&57,&45,&44,&47,&45,&00,&4F,&4E,&20,&54,&45,&45,&00        \ 05D0/05D0 ER.WEDGE.ON TEE.
-    EQUB &4F,&4E,&20,&46,&41,&49,&52,&57,&41,&59,&00,&49,&4E,&20,&52,&4F        \ 05E0/05E0 ON FAIRWAY.IN RO
-    EQUB &55,&47,&48,&00,&49,&4E,&20,&42,&55,&4E,&4B,&45,&52,&00,&4F,&4E        \ 05F0/05F0 UGH.IN BUNKER.ON
-    EQUB &20,&47,&52,&45,&45,&4E,&00,&4F,&4E,&20,&50,&41,&54,&48,&00,&41        \ 0600/0600  GREEN.ON PATH.A
-    EQUB &57,&4B,&57,&41,&52,&44,&20,&20,&20,&4C,&49,&45,&20,&20,&20,&20        \ 0610/0610 WKWARD   LIE    
-    EQUB &00                                                                    \ 0620/0620 .
+\ 05C0-0620: the clubs and the lies, for L059E
+.str_iron
+    EQUS " IRON", 0
+.str_wood
+    EQUS " WOOD", 0
+.str_putter
+    EQUS "PUTTER", 0
+.str_wedge
+    EQUS "WEDGE", 0
+.str_on_tee
+    EQUS "ON TEE", 0
+.str_on_fairway
+    EQUS "ON FAIRWAY", 0
+.str_in_rough
+    EQUS "IN ROUGH", 0
+.str_in_bunker
+    EQUS "IN BUNKER", 0
+.str_on_green
+    EQUS "ON GREEN", 0
+.str_on_path
+    EQUS "ON PATH", 0
+.str_awkward_lie
+    EQUS "AWKWARD   LIE    ", 0
 .L0621
     EQUB &27,&24,&23,&22,&20,&1F,&1E,&1C,&1B,&1A,&17,&14,&10,&B0                \ 0621/0621 '$#" .........
 .L062F
