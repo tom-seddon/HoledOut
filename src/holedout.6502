@@ -2313,28 +2313,6 @@ ELSE
     STA &0F00,Y
 .edge_store_done
     RTS
-\ edge_err: the error (&78/&79) plus the minor delta (&7A/&7B); if that reaches the major delta (&7C/&7D), take that
-\ off and return C set. The original's 16-bit sums, wrap and all.
-.edge_err
-    CLC
-    LDA &78
-    ADC &7A
-    STA &78
-    LDA &79
-    ADC &7B
-    STA &79
-    LDA &78
-    CMP &7C
-    LDA &79
-    SBC &7D
-    BCC edge_err_done
-    STA &79
-    LDA &78
-    SBC &7C                          \ C = 1
-    STA &78
-    SEC
-.edge_err_done
-    RTS
 \ edge_xstep: x plus its step (&0329/&032A: 1, 0 or -1)
 .edge_xstep
     LDA &70
@@ -2577,19 +2555,35 @@ ELSE
     JMP edge_store                   \ level: its first point, and done
 .edge_row                            \ (&70-&73) is the row's first point
     JSR edge_store
+.edge_step                           \ Bresenham: the error (&78/&79) plus the minor delta (&7A/&7B), the original's
+    CLC                              \ 16-bit sum, wrap and all, against the major delta (&7C/&7D)
+    LDA &78
+    ADC &7A
+    STA &78
+    TAX
+    LDA &79
+    ADC &7B
+    STA &79
+    CMP &7D
+    BCC edge_same
+    BNE edge_over
+    CPX &7C
+    BCS edge_over
+.edge_same                           \ the major coordinate moves alone: y (&0328 negative), or x in the same row
     BIT &0328
-    BMI edge_ymajor
-.edge_xmajor                         \ x moves every step, y on some
-    JSR edge_err
-    BCS edge_xlast
+    BMI edge_ynext
     JSR edge_xstep
-    JMP edge_xmajor
-.edge_ymajor                         \ y moves every step, x on some
-    JSR edge_err
-    BCC edge_ynext
-    BCS edge_diag                    \ always
-.edge_xlast
-    JSR edge_store                   \ the row's last point
+    JMP edge_step
+.edge_over                           \ C = 1: take the major delta off; x and y both move
+    TXA
+    SBC &7C
+    STA &78
+    LDA &79
+    SBC &7D
+    STA &79
+    BIT &0328
+    BMI edge_diag
+    JSR edge_store                   \ x moves more than y: the row's last point
 .edge_diag
     JSR edge_xstep
 .edge_ynext
