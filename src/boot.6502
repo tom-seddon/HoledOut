@@ -158,7 +158,8 @@ ENDBASIC
     EQUB &1C,&3C,&6C,&7E,&0C,&0C,&00                                            \ 32F9
 ELSE
 \ The improved front end (ORIGINAL = 0): the original's lines but for these. No line 20: BASIC starts with PAGE=&1100
-\ and the file is already there (the start sets OSHWM to &11 for that). 90: FFEE is loaded once (PROCcode does it). 180, 230: no course question, and no
+\ and the file is already there (the start sets OSHWM to &11 for that). 80, 90: FFEE is loaded once (PROCcode does
+\ it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 180, 230: no course question, and no
 \ course in the options, as the Master version was (U% TRUE): the game's menu asks at the start of each round, with
 \ all six courses on the disc. 590-620: the game is C.CB if there is a sideways RAM bank, on any machine (FNsw finds
 \ one, passing it in &8F, which R% copies to &6F for C.CB's start-up), else C.CD; either way R% loads it, spt and
@@ -170,8 +171,8 @@ BASIC
    50REM (C)1989 THE FOURTH DIMENSION
    60*FX3
    70*TV255,1
-   80MODE1:VDU23;8202;0;0;0;0;19,2,2;0;19,3,6;0;:*L.SCREEN
-   90PROCcode:Q%=&900
+   80MODE1:VDU23;8202;0;0;0;0;19,1,0;0;19,2,0;0;19,3,0;0;:PROCcode:CALL&A4E:VDU19,1,1;0;19,2,2;0;19,3,6;0;
+   90Q%=&900
   100ENVELOPE1,3,0,0,0,0,0,0,16,-16,0,-24,126,0:ENVELOPE2,1,0,0,0,0,0,0,126,-8,-8,-8,126,0:ENVELOPE3,1,0,0,0,0,0,0,126,-8,-8,-8,126,0:ENVELOPE4,1,0,0,0,0,0,0,4,-1,-1,-1,126,0:IFRND(-TIME):!&85=&76B553:!&88=RND:?&8C=14:?&8D=16:?&8E=8
   110ONERROR PROCin(0,"PROGRAMMED BY GORDON J KEY 1989",2,0,1,0):VDU7:Q=INKEY(200)
   120CLEAR:RESTORE:DIMN$(3):FORT%=0TO3:READN$(T%):NEXT:N%=0:A$=STRING$(40," "):B$=A$

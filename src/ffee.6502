@@ -5,8 +5,8 @@
 INCLUDE "os.6502"
 
 \ --------------------------------------------------------------------------------------------------------------
-\ below &0B00: the front end keeps the players' details at &0BE0
-SECTION ffee, org = &0900, guard = &0B00, filename = "FFEE"
+\ below &0BE0: the front end keeps the players' details there (the original file is 511 bytes, to &0AFE)
+SECTION ffee, org = &0900, guard = &0BE0, filename = "FFEE"
 .FFEE_start
 .L0900
     TAY                               \ 0900 A8
@@ -164,6 +164,7 @@ SECTION ffee, org = &0900, guard = &0B00, filename = "FFEE"
     EQUB &05,&00,&00,&04,&0B,&1D,&03,&F7,&04,&F7,&00,&03,&04,&07,&18            \ 0A2F ...............
 .L0A3E  \ from 0964
     EQUB &04,&03,&FF,&03,&FB,&00,&00,&00,&00,&18,&1A,&00,&00,&00,&00,&00        \ 0A3E ................
+IF ORIGINAL
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 0A4E ................
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 0A5E ................
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 0A6E ................
@@ -176,6 +177,71 @@ SECTION ffee, org = &0900, guard = &0B00, filename = "FFEE"
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 0ADE ................
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 0AEE ................
     EQUB &00                                                                    \ 0AFE .
+ELSE
+\ (ORIGINAL = 0) CALL &A4E: load SCREEN, the loading picture packed (tools/mkscreen.py), and unpack it in place. Its
+\ catalogue entry says where the stream is: OSFILE 5 reads it, then OSFILE 255 loads it there. The stream ends at
+\ the picture's end or a few bytes after: those are cleared afterwards.
+ASSERT P% = &0A4E
+.screen
+{
+    LDA #5
+    JSR file
+    LDA #&FF
+    STA block + 6                    \ load at its own address
+    JSR file
+    LDA block + 2
+    STA zxsrc
+    LDA block + 3
+    STA zxsrc + 1
+    LDA #LO(SCREEN_START)
+    STA zxdst
+    LDA #HI(SCREEN_START)
+    STA zxdst + 1
+    JSR zx_unpack
+    LDA zxsrc                        \ the stream's end: clear what lies past the picture
+    STA zxwrk
+    LDA zxsrc + 1
+    STA zxwrk + 1
+    LDA #0
+    LDY #0
+.clear
+    LDX zxwrk + 1
+    CPX #HI(SCREEN_END)
+    BCC done
+    BNE clear1
+    LDX zxwrk
+    CPX #LO(SCREEN_END)
+    BCC done
+    BEQ done
+.clear1
+    LDX zxwrk                        \ step back a byte and clear it
+    BNE clear2
+    DEC zxwrk + 1
+.clear2
+    DEC zxwrk
+    STA (zxwrk),Y
+    JMP clear
+.done
+    RTS
+.file
+    LDX #LO(block)
+    LDY #HI(block)
+    JMP OSFILE
+.block
+    EQUW name
+    EQUD 0, 0, 0, 0
+.name
+    EQUS "SCREEN", 13
+}
+SCREEN_START = &3000
+SCREEN_END = &3000 + 19 * 640       \ the picture: 19 rows of MODE 1
+zxsrc = &70                         \ BASIC's own zero page, free for this
+zxdst = &72
+zxofs = &74
+zxbit = &75
+zxwrk = &76
+INCLUDE "zx02.6502"
+ENDIF
 .FFEE_end
 ENDSECTION
 

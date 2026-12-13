@@ -37,7 +37,7 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
 - Source flags: `MASTER` (C.CB, else C.CD), `DISC` (0, 1, 2: whose two course names, the only difference between the
   three discs' code), `ORIGINAL` (1: the game as it was, byte for byte; 0: improved). Every change to the game goes
   under `ORIGINAL = 0`, so `make check` keeps proving the original.
-- `make disc`: `build/disc/holedout.ssd`, the improved game with all six courses, `DISC_TRACKS` (default 80) tracks.
+- `make disc`: `build/disc/holedout.ssd`, the improved game with all six courses, `DISC_TRACKS` (default 40) tracks.
 - `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes
   inserted before `L1143`, so nearly everything moves, then plays hole 1 on a Model B and a Master and compares the
   view with the original disc's. Run it after changing the source in ways the byte-for-byte check can't cover. It only

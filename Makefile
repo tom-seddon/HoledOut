@@ -71,8 +71,8 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 # MASTER=1; DISC (0, 1, 2 for main, extra1, extra2) picks the disc's two course names, the only difference between
 # the three discs' code. ORIGINAL=1 builds the game as it was; ORIGINAL=0 is the improved one.
 # `make asm` builds the improved game into $(BUILD)/asm/main/b and $(BUILD)/asm/main/master (the same for every
-# DISC, the course names being in its menu), and the course files into $(BUILD)/asm/courses: COURSE_SPLIT files a
-# course (src/layout.6502).
+# DISC, the course names being in its menu), the course files' code into $(BUILD)/asm/courses, and the packed files
+# into $(BUILD)/asm/packed: the course files, COURSE_SPLIT a course (src/layout.6502), and SCREEN.
 # `make check` builds the original into $(BUILD)/check/DISC/b and .../master and compares every file with the
 # original disc's, byte for byte. Each build directory gets the files, their .inf, a listing (asm.lst) and Baron's
 # symbol dump (symbols.json).
@@ -95,10 +95,11 @@ endef
 .PHONY:asm
 asm: baron zx02 orig
 	$(call ASSEMBLE,$(ASM)/main,0,main)
-	rm -rf $(ASM)/courses
-	mkdir -p $(ASM)/courses
+	rm -rf $(ASM)/courses $(ASM)/packed
+	mkdir -p $(ASM)/courses $(ASM)/packed
 	$(BARON) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(ASM)/courses --inf --symbols $(ASM)/courses/symbols.json -v src/course.6502 > $(ASM)/courses/asm.lst
-	$(PYTHON3) tools/mkcourses.py $(ZX02) $(ASM)/courses/COURSE $(ASM)/courses/symbols.json $(BUILD)/orig $(ASM)/courses
+	$(PYTHON3) tools/mkcourses.py $(ZX02) $(ASM)/courses/COURSE $(ASM)/courses/symbols.json $(BUILD)/orig $(ASM)/packed
+	$(PYTHON3) tools/mkscreen.py $(ZX02) $(BUILD)/orig/main/SCREEN $(ASM)/packed
 
 # $(call COMPARE,DISC)
 define COMPARE
@@ -118,12 +119,12 @@ check: baron orig
 	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
 # the improved game, all six courses, on one disc (tools/mkdisc.sh, with submodules/beeb's ssd_create.py):
-# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks
-DISC_TRACKS?=80
+# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 371 of 40 tracks' 398 sectors so far
+DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
 	mkdir -p $(BUILD)/disc
-	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/courses
+	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/packed
 
 # the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B (b), a
 # Model B with sideways RAM (bsw: C.CB) and a Master, improved game against the original discs (tools/view_check.sh);
