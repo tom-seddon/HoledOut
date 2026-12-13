@@ -11,9 +11,9 @@ rm -rf "$OUT"; mkdir -p "$OUT/b" "$OUT/master"
 grep -c '^\.L1143$' "$TOP/src/holedout.6502" > /dev/null
 sed "s/^\.L1143\$/    SKIP $PAD   \\\\ shift test\\
 .L1143/" "$TOP/src/holedout.6502" > "$OUT/holedout.6502"
-SRC=$(cd "$OUT" && pwd)/holedout.6502
-(cd "$OUT/b" && ${BEEBASM:-beebasm} -i "$SRC" -D MASTER=0 > /dev/null && ${BEEBASM:-beebasm} -i "$TOP/src/driver2.6502" > /dev/null && ${BEEBASM:-beebasm} -i "$TOP/src/ffee.6502" > /dev/null)
-(cd "$OUT/master" && ${BEEBASM:-beebasm} -i "$SRC" -D MASTER=1 > /dev/null)
+BARON=${BARON:-$TOP/build/baron/src/baron}
+"$BARON" -D MASTER=0 -p "$OUT/b" "$OUT/holedout.6502" "$TOP/src/driver2.6502" "$TOP/src/ffee.6502"
+"$BARON" -D MASTER=1 -p "$OUT/master" "$OUT/holedout.6502"
 if cmp -s "$OUT/b/C.CD" "$ORIG/C_CD"; then echo "padding had no effect"; exit 1; fi
 "$T/mkdisc.sh" "$OUT/holedout.ssd" "$ORIG" "$OUT/b" "$OUT/master"
 FAIL=0

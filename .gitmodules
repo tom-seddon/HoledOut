@@ -4,3 +4,6 @@
 [submodule "submodules/beeb"]
 	path = submodules/beeb
 	url = https://github.com/tom-seddon/beeb
+[submodule "submodules/baron"]
+	path = submodules/baron
+	url = https://github.com/waitingforvsync/baron

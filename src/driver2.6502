@@ -3,7 +3,7 @@
 
 OSCLI = &FFF7
 
-ORG &0450
+SECTION driver2, org = &0450, filename = "DRIVER2", exec = start
 .start
     LDX #LO(load_game):LDY #HI(load_game):JSR OSCLI
     LDX #LO(load_sprites):LDY #HI(load_sprites):JSR OSCLI
@@ -15,5 +15,4 @@ ORG &0450
 .run_driver
     EQUS "RUN DRIVER", 13
     EQUB 0                                  \ unused
-.end
-SAVE "DRIVER2", start, end, start
+ENDSECTION

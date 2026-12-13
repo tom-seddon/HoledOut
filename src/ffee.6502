@@ -17,7 +17,8 @@ OSBYTE = &FFF4
 OSCLI = &FFF7
 
 \ --------------------------------------------------------------------------------------------------------------
-ORG &0900
+\ below &0B00: the front end keeps the players' details at &0BE0
+SECTION ffee, org = &0900, guard = &0B00, filename = "FFEE"
 .FFEE_start
 .L0900
     TAY                               \ 0900 A8
@@ -188,5 +189,5 @@ ORG &0900
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 0AEE ................
     EQUB &00                                                                    \ 0AFE .
 .FFEE_end
-SAVE "FFEE", &0900, &0AFF, &0900
+ENDSECTION
 

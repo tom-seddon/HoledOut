@@ -2,8 +2,14 @@
 
 PYTHON3?=python3
 NODE?=node
-BEEBASM?=beebasm
+CMAKE?=cmake
 BUILD:=build
+
+# Baron, the assembler: built from submodules/baron (pinned) into $(BUILD)/baron, unless BARON names another
+BARON_BUILD:=$(BUILD)/baron
+BARON?=$(BARON_BUILD)/src/baron
+# Ninja if there is one, else CMake's default generator
+CMAKE_GENERATOR:=$(if $(shell command -v ninja),-G Ninja,)
 
 # zx02's own Makefile needs GNU make 3.82 or later; macOS's make is 3.81, so use MacPorts' (or Homebrew's) gmake there
 ifeq ($(MAKE_VERSION),3.81)
@@ -62,19 +68,17 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 ##########################################################################
 
 # The reassembled game: src/holedout.6502 is C.CD (Model B) and DRIVER with MASTER=0, C.CB (Master) with
-# MASTER=1. `make check` assembles everything and compares it with the original files, byte for byte.
+# MASTER=1. `make check` assembles everything and compares it with the original files, byte for byte. Each build
+# directory gets the files, their .inf, a listing (asm.lst) and Baron's symbol dump (symbols.json).
 
 ASM_B:=$(BUILD)/asm/b
 ASM_MASTER:=$(BUILD)/asm/master
-SRC_ABS:=$(abspath src)
 
 .PHONY:asm
-asm:
+asm: baron
 	mkdir -p $(ASM_B) $(ASM_MASTER)
-	cd $(ASM_B) && $(BEEBASM) -i $(SRC_ABS)/holedout.6502 -D MASTER=0 -v > holedout.lst
-	cd $(ASM_MASTER) && $(BEEBASM) -i $(SRC_ABS)/holedout.6502 -D MASTER=1 -v > holedout.lst
-	cd $(ASM_B) && $(BEEBASM) -i $(SRC_ABS)/driver2.6502 -v > driver2.lst
-	cd $(ASM_B) && $(BEEBASM) -i $(SRC_ABS)/ffee.6502 -v > ffee.lst
+	$(BARON) -D MASTER=0 -p $(ASM_B) --inf --symbols $(ASM_B)/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 > $(ASM_B)/asm.lst
+	$(BARON) -D MASTER=1 -p $(ASM_MASTER) --inf --symbols $(ASM_MASTER)/symbols.json -v src/holedout.6502 > $(ASM_MASTER)/asm.lst
 
 .PHONY:check
 check: asm orig
@@ -95,10 +99,19 @@ disc: asm orig
 # played on a Model B and a Master must give the same view as the original disc's
 SHIFT_PAD?=37
 .PHONY:shift_test
-shift_test: orig node_modules/.package-lock.json
-	BEEBASM=$(BEEBASM) NODE=$(NODE) PYTHON3=$(PYTHON3) tools/shift_test.sh $(BUILD) $(BUILD)/orig/main $(ORIG_HFE)/$(DISC_main).hfe $(SHIFT_PAD)
+shift_test: baron orig node_modules/.package-lock.json
+	BARON=$(abspath $(BARON)) NODE=$(NODE) PYTHON3=$(PYTHON3) tools/shift_test.sh $(BUILD) $(BUILD)/orig/main $(ORIG_HFE)/$(DISC_main).hfe $(SHIFT_PAD)
 
 ##########################################################################
+
+# Phony when it's ours: CMake decides whether anything needs rebuilding (configuring once)
+.PHONY:baron
+baron:
+ifeq ($(BARON),$(BARON_BUILD)/src/baron)
+	@test -f submodules/baron/extern/richc/CMakeLists.txt || (echo "submodules/baron is incomplete: git submodule update --init --recursive" && false)
+	test -f $(BARON_BUILD)/CMakeCache.txt || $(CMAKE) -S submodules/baron -B $(BARON_BUILD) $(CMAKE_GENERATOR) -DCMAKE_BUILD_TYPE=Release
+	$(CMAKE) --build $(BARON_BUILD)
+endif
 
 # phony: zx02's Makefile decides whether anything needs rebuilding
 .PHONY:zx02
@@ -132,4 +145,4 @@ node_modules/.package-lock.json: package.json package-lock.json
 
 .PHONY:clean
 clean:
-	rm -rf $(BUILD)/orig $(BUILD)/dis $(BUILD)/asm $(BUILD)/disc $(BUILD)/shift $(BUILD)/zx02 $(BUILD)/profile
+	rm -rf $(BUILD)/orig $(BUILD)/dis $(BUILD)/asm $(BUILD)/disc $(BUILD)/shift $(BUILD)/zx02 $(BUILD)/baron $(BUILD)/profile
