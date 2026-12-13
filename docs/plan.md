@@ -27,9 +27,25 @@ reassembly.
 - Tooling: jsbeeb harness with BRK trap (`tools/beeb.mjs`), profiler, disc builder, Baron/zx02/beeb/beeb-port-kit
   submodules, skills in `.claude/skills/`.
 
+## Done on `renderer` (not merged)
+
+- All three discs from source (`DISC`: only the course names differ) and an `ORIGINAL` flag: `make check` proves
+  `ORIGINAL=1` byte for byte against every disc; the improved game (`ORIGINAL=0`) is `build/asm/NAME/`, and
+  `make disc` puts it on copies of the three discs.
+- `make views` (`tools/view_check.sh`, `tools/tee_views.mjs`): the view from every tee of all six courses on a B and
+  a Master, improved against original, byte for byte (216 views), with mean drawing times (from loading the hole
+  to the last change on screen). About 25 minutes with 4 emulators at once; the original's views are kept in
+  `build/views/orig`. Don't start more emulators than CPUs: 24 at once brought the machine to a standstill.
+- `L1990`'s side lines end just below the screen: B 25.65 s -> 23.30 s a hole, Master unchanged (its MOS clips).
+- The span tables keep a dirty range (`span_dirty_min`/`_max`, &9D/&9E): the clear clears only the rows written
+  since the last one (and max rows 0 and 1, which `L1C20` can write at a stale row), each edge widens the range, the
+  fill stops after its last row, and start-up, every shot (`L12AB`) and the B's hole load mark the whole table.
+  B 23.30 s -> 19.80 s, Master 19.32 s -> 15.87 s (means over 108 holes; with `SPAN_CHECK=1` no row outside the
+  range was ever dirty). C.CD has 21 bytes free below &4100.
+
 ## Next: two pieces of work, each on its own branch
 
-Tom hasn't yet said which comes first. Ask.
+Tom chose the renderer first (B, on `renderer`); the loader (A) comes after.
 
 ### A. Loader and compression (branch e.g. `loader`)
 
@@ -86,7 +102,7 @@ The plan, to be costed and agreed before building:
 - The disc: currently `tools/mkdisc.sh` (ssd_create.py) from the original's files. The new disc needs its own
   layout; Baron's `-o` could write it if C.CB can join the same run.
 
-### B. Renderer (branch e.g. `renderer`)
+### B. Renderer (branch `renderer`, under way)
 
 How it works (C.CD labels; C.CB's are the same names at other addresses):
 - The game hooks VDUV (set at `L1C15` to `L1A9F`) and handles its own PLOT codes: &F5 clears the span tables
@@ -94,14 +110,27 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   a pixel per step via `L1C20`), then fills rows &20-&FF (`L1B68`) a pixel at a time with read-modify-write, a 2x4
   dither (`ORA L1C15,X`, a table patched at `L1A81`) and masks at &3FF4. &FD is edges only; &F6/&F7 go to `L34ED`.
 - Screen: MODE 1, CRTC R6=24 and start &4400 (24 character rows, &4400-&7FFF); fill row &20 is the top of the view.
-- Hole 1: 882 filled triangles, median 6 rows tall, 119,422 pixels; ~20,400 OSWRCH calls. Two cheap MOS wastes:
-  `L1990` draws two lines running ~16,000 units off screen (1.27 s, one call), `L06E6` redefines a character on
-  every call (1.07 s, ~80 calls).
-- The fixes: clear and scan only the rows a triangle covers; step edges a row at a time; fill whole bytes in the
-  middle of a row; call the renderer directly rather than through the MOS's VDU queue; fix the two wastes. Rough
-  estimate 20 s -> 3-4 s on a stock B (an estimate, not measured). Master extras: draw into shadow RAM and flip.
-- Checking: the original disc in jsbeeb is the reference. Compare the finished view (`tools/hole_screen.mjs`) for
-  every hole of every course, not just hole 1, and after shots. The beeb-port-kit's Stryker's Run approach
+- Hole 1: 882 filled triangles, median 6 rows tall, 119,422 pixels; ~20,400 OSWRCH calls. Two MOS wastes:
+  `L1990`'s lines running ~16,000 units off screen (fixed), and the panel text printer clearing each character's
+  cell with a VDU 5 solid block (`L06E6`, ~26,000 cycles each, 1.07 s for 82 characters on hole 1; see
+  `docs/analysis.md`). The cells are 6 pixels apart, not byte aligned. Fixing it needs room in DRIVER (2 bytes
+  free): two MOS triangles, or a block writer of our own.
+- The span tables are shared: `L12E9` (every shot, via `L12AB`) uses them as scratch for flipping sprites, the
+  Model B's DFS reads its catalogue into &0E00-&0FFF when the hole loads, and `L1C20` given a point off the tables
+  stores into the max table at a stale row (0 or 1 at the start of an edge). Anything that clears or scans less
+  than the whole table has to allow for all of these: the dirty range below does, and `SPAN_CHECK=1` checks it.
+- The fixes: clear and scan only the rows a triangle covers (done, but the fill still starts at row &20); step edges a row at a time;
+  fill whole bytes in the middle of a row; call the renderer directly rather than through the MOS's VDU queue; the
+  panel blocks. Rough estimate 20 s -> 3-4 s on a stock B (an estimate, not measured). Master extras: draw into
+  shadow RAM and flip.
+- Room: C.CD is nearly full (&4100 is the hole). The dirty range paid for itself by loading the three edges with one
+  routine instead of three copies (`span_edge`). More can come from replacing the old renderer's code, from moving
+  workspace that lives in the file (`L3B7F`, 18 bytes, cleared at start-up) to &03A1-&03DF (the game already uses
+  the cassette workspace up to &03A0), and zero page &9D-&9F looks unused (&9D-&9E now hold the dirty range).
+- The fill could also start at the first dirty row rather than at row &20: that needs the screen address of an
+  arbitrary row (~40 bytes).
+- Checking: `make views` (every tee) covers start-up and the first view of each hole, not shots: after-shot views
+  are still to do (the view from where the ball lands, and the sprite flipping each shot). The beeb-port-kit's Stryker's Run approach
   (`PORTING.md` §2.1c): keep the original renderer under a flag as the oracle; seed the random numbers (the BASIC
   seeds &85-&8E from `RND(-TIME)`) so two builds play the same game; compare by game-loop pass, not frame. Measure
   with `make profile` before and after each change.

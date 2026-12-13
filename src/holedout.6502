@@ -10,6 +10,11 @@ COURSE2 = {"PINE ISLES", "EAGLE PARK", "OWLET WOOD"}[DISC]
 FILE1 = {"CONE", "GLEN", "DUNE"}[DISC]
 FILE2 = {"PINE", "EAGL", "OWLE"}[DISC]
 
+\ The span tables' rows (&0E00 min x, &0F00 max x) written since they were last cleared: every other row is clear.
+\ ORIGINAL = 0 only, in zero page the game doesn't use.
+span_dirty_min = &9D
+span_dirty_max = &9E
+
 OSFIND = &FFCE
 OSGBPB = &FFD1
 OSBPUT = &FFD4
@@ -538,6 +543,9 @@ SECTION main, org = &1100, guard = &4100, filename = {"C.CD", "C.CB"}[MASTER], e
     LDX #&02                         \ 113E/113E A2 02
     JMP L1124                        \ 1140/1140 4C 24 11
 .L1143
+IF ORIGINAL = 0
+    JSR span_dirty_all
+ENDIF
     LDA #&C8                         \ 1143/1143 A9 C8
     LDX #&01                         \ 1145/1145 A2 01
     LDY #&00                         \ 1147/1147 A0 00
@@ -757,6 +765,9 @@ ENDIF
 .L12AA
     RTS                              \ 12AA/128B 60
 .L12AB
+IF ORIGINAL = 0
+    JSR span_dirty_all               \ L12E9 uses the span tables as scratch
+ENDIF
     LDA L1526                        \ 12AB/128C AD 26 15
     CMP L1352                        \ 12AE/128F CD 52 13
     BNE L12B4                        \ 12B1/1292 D0 01
@@ -1895,6 +1906,27 @@ ENDIF
     TAX                              \ 1A8D/1A6E AA
     RTS                              \ 1A8E/1A6F 60
 .L1A8F
+IF ORIGINAL = 0
+    \ Clear only the rows written since the last clear: the rest are clear already. With none (min &FF, max 0) this
+    \ clears row &FF, which is harmless.
+    LDX span_dirty_min
+.span_clear_loop
+    LDA #&FF
+    STA &0E00,X
+    LDA #&00
+    STA &0F00,X
+    CPX span_dirty_max
+    INX
+    BCC span_clear_loop
+    \ L1C20, given a point whose y is off the tables, compares and stores into the max table at the row Y was left
+    \ at: the last row it wrote (dirty already), or at the start of an edge 0 or 1 (L1C50's Y). Clear those two
+    \ always.
+    STA &0F00
+    STA &0F01
+    STA span_dirty_max
+    LDA #&FF
+    STA span_dirty_min
+ELSE
     LDX #&00                         \ 1A8F/1A70 A2 00
 .L1A91
     LDA #&FF                         \ 1A91/1A72 A9 FF
@@ -1903,8 +1935,18 @@ ENDIF
     STA &0F00,X                      \ 1A98/1A79 9D 00 0F
     INX                              \ 1A9B/1A7C E8
     BNE L1A91                        \ 1A9C/1A7D D0 F3
+ENDIF
 .L1A9E
     RTS                              \ 1A9E/1A7F 60
+IF ORIGINAL = 0
+\ Something other than the renderer wrote to the span tables: the next clear clears every row.
+.span_dirty_all
+    LDA #&00
+    STA span_dirty_min
+    LDA #&FF
+    STA span_dirty_max
+    RTS
+ENDIF
 .L1A9F
     JSR L34ED                        \ 1A9F/1A80 20 ED 34
     BCS L1A9E                        \ 1AA2/1A83 B0 FA
@@ -1913,6 +1955,18 @@ ENDIF
     BCS L1AAC                        \ 1AA7/1A88 B0 03
     JSR L1A8F                        \ 1AA9/1A8A 20 8F 1A
 .L1AAC
+IF ORIGINAL = 0
+    \ The triangle's three edges: between the point before the last (&0314), the last (&0324) and the new one (&0320)
+    LDX #LO(&0314)
+    LDY #LO(&0324)
+    JSR span_edge
+    LDX #LO(&0324)
+    LDY #LO(&0320)
+    JSR span_edge
+    LDX #LO(&0320)
+    LDY #LO(&0314)
+    JSR span_edge
+ELSE
     LDA &0314                        \ 1AAC/1A8D AD 14 03
     STA &70                          \ 1AAF/1A90 85 70
     LDA &0315                        \ 1AB1/1A92 AD 15 03
@@ -1988,6 +2042,7 @@ ENDIF
     ADC #&80                         \ 1B4A/1B2B 69 80
     STA &77                          \ 1B4C/1B2D 85 77
     JSR L1C50                        \ 1B4E/1B2F 20 50 1C
+ENDIF
     LDX #&03                         \ 1B51/1B32 A2 03
 .L1B53
     LDA &0324,X                      \ 1B53/1B34 BD 24 03
@@ -2086,6 +2141,10 @@ ENDIF
     STA &71                          \ 1BF6/1BD7 85 71
 .L1BF8
     LDX &74                          \ 1BF8/1BD9 A6 74
+IF ORIGINAL = 0
+    CPX span_dirty_max               \ no row beyond it has a span
+    BCS L1C00
+ENDIF
     INX                              \ 1BFA/1BDB E8
     BEQ L1C00                        \ 1BFB/1BDC F0 03
     JMP L1B72                        \ 1BFD/1BDE 4C 72 1B
@@ -2140,6 +2199,31 @@ ENDIF
     STA &0F00,Y                      \ 1C4C/1C2D 99 00 0F
 .L1C4F
     RTS                              \ 1C4F/1C30 60
+IF ORIGINAL = 0
+\ L1C50's edge from the point at &0300+X to the one at &0300+Y (MOS internal coordinates, x then y, each low byte
+\ first), the high bytes offset by &80: EOR #&80 is the CLC : ADC #&80 the original did.
+.span_edge
+    LDA &0300,X
+    STA &70
+    LDA &0301,X
+    EOR #&80
+    STA &71
+    LDA &0302,X
+    STA &72
+    LDA &0303,X
+    EOR #&80
+    STA &73
+    LDA &0300,Y
+    STA &74
+    LDA &0301,Y
+    EOR #&80
+    STA &75
+    LDA &0302,Y
+    STA &76
+    LDA &0303,Y
+    EOR #&80
+    STA &77
+ENDIF
 .L1C50
     LDX #&03                         \ 1C50/1C31 A2 03
     LDY #&00                         \ 1C52/1C33 A0 00
@@ -2171,6 +2255,36 @@ ENDIF
     DEX                              \ 1C78/1C59 CA
     BPL L1C6E                        \ 1C79/1C5A 10 F3
 .L1C7B
+IF ORIGINAL = 0
+    \ Add the rows this edge can write to the dirty range: L1C20 writes row y EOR &FF, for y &8000-&80FF. The lower
+    \ end (&72/&73) gives the last row, the higher (&76/&77) the first.
+    LDX #&00                         \ the first row: 0 if the higher end is beyond &80FF
+    LDA &77
+    CMP #&80
+    BCC span_edge_rows_done          \ the whole edge is below &8000
+    BNE span_edge_first
+    LDA &76
+    EOR #&FF
+    TAX
+.span_edge_first
+    CPX span_dirty_min
+    BCS span_edge_first_done
+    STX span_dirty_min
+.span_edge_first_done
+    LDX #&FF                         \ the last row: &FF if the lower end is below &8000
+    LDA &73
+    CMP #&80
+    BCC span_edge_last
+    BNE span_edge_rows_done          \ the whole edge is beyond &80FF (the min above is just wider than it need be)
+    LDA &72
+    EOR #&FF
+    TAX
+.span_edge_last
+    CPX span_dirty_max
+    BCC span_edge_rows_done
+    STX span_dirty_max
+.span_edge_rows_done
+ENDIF
     LDX #&01                         \ 1C7B/1C5C A2 01
     LDY #&00                         \ 1C7D/1C5E A0 00
     STY &032A                        \ 1C7F/1C60 8C 2A 03
@@ -4836,6 +4950,9 @@ IF MASTER
     STA L2F09                        \ ----/2F46 8D E8 2E
 ELSE
     JSR OSFILE                       \ 2F18/---- 20 DD FF
+IF ORIGINAL = 0
+    JSR span_dirty_all               \ the DFS keeps its catalogue at &0E00-&0FFF
+ENDIF
     LDX #&96                         \ 2F1B/---- A2 96
     JMP L2CFA                        \ 2F1D/---- 4C FA 2C
 ENDIF
