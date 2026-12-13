@@ -4,6 +4,12 @@ Written 2026-12-13 for a new session (on another computer) to pick up from. Read
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
+**Where things stand (2026-12-13):** the renderer work (`renderer`, not merged into `main`, not pushed) is at a good
+point: Tom tried the discs, finds them usefully quicker, and has paused it there. The loader and compression (A
+below) is next, prompted by the load times. Start the `loader` branch from `renderer` (or from `main` once Tom has
+agreed to merge it): `renderer` has the `ORIGINAL` and `DISC` flags, `make disc` and `make views` the loader work
+will want.
+
 ## The goal
 
 1. **One disc**: compress so the main game and both extra course discs (six courses) fit on one 40 track single
@@ -73,7 +79,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 
 ## Next: two pieces of work, each on its own branch
 
-Tom chose the renderer first (B, on `renderer`); the loader (A) comes after.
+Tom chose the renderer first (B, on `renderer`); it's paused at a good point, and the loader (A) is next.
 
 ### A. Loader and compression (branch e.g. `loader`)
 
@@ -92,6 +98,9 @@ What the original does:
   OSCLI strings above.
 
 The plan, to be costed and agreed before building:
+- First measure where the waiting goes on the original discs, on a B and a Master: booting to the front end, the
+  course start (the B's 18 `*SAVE`s), and each hole's load before its drawing starts. The headless harness
+  (`tools/beeb.mjs`) can time these the way `make views` times the drawing.
 - One file per course: an index plus the 18 holes, each ZX02-packed alone (66,662 bytes for all six; priming each
   hole with the previous one gives 55,306, but needs a second 768-byte buffer). Load hole n by its offset
   (OSFIND/OSGBPB, or OSWORD &7F) and unpack to &4100 with the kit's `lib/zx02depack.6502`
@@ -130,7 +139,7 @@ The plan, to be costed and agreed before building:
 - The disc: currently `tools/mkdisc.sh` (ssd_create.py) from the original's files. The new disc needs its own
   layout; Baron's `-o` could write it if C.CB can join the same run.
 
-### B. Renderer (branch `renderer`, under way)
+### B. Renderer (branch `renderer`, paused)
 
 How it works (C.CD labels; C.CB's are the same names at other addresses):
 - The game hooks VDUV (set at `L1C15` to `L1A9F`) and handles its own PLOT codes: &F5 clears the span tables
@@ -185,4 +194,11 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   reassembly; that passing means the setup is right.
 - jsbeeb's tests (`make profile`, `make shift_test`, `make brk_check`) run headless through the local npm packages.
   `.mcp.json` runs the local jsbeeb-mcp for the jsbeeb MCP tools.
-- The repository has a remote, `origin`.
+- The repository has a remote, `origin` (public on GitHub). Local branches may be ahead of it: nothing is pushed
+  unless Tom asks.
+- Long emulator runs (`make views` above all) go much faster on a machine with many cores. Tom has a 16-core Apple
+  Silicon Mac reachable as `ssh agentbox` (passwordless, with https access to GitHub and npm) for this; the usual
+  development Mac is a 4-core Intel. How it was used: `rsync -a --delete --exclude /build --exclude /node_modules`
+  the working tree to `~/HoledOut` there (node_modules holds a native module, so run `npm ci` there rather than
+  copying it), `make`, then `make views` under `nohup` with its log in `build/work/`, checking the log for the
+  summary at the end. Its discs come out identical to the local ones. Tom offered it for the long checks.

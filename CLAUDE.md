@@ -45,7 +45,8 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
 - `make views`: the improved game against the original discs, byte for byte: every hole of all six courses on a
   Model B and a Master, the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
   both (`tools/views.mjs`), with mean drawing times. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
-  adds the span tables' check. It runs one emulator per CPU: a machine with many cores helps a lot.
+  adds the span tables' check. It runs one emulator per CPU: a machine with many cores helps a lot (`docs/plan.md`,
+  setting up, says how the many-core Mac was used).
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
 - `make draw_stats`: counts for the same drawing (triangles, rows, pixels, OSWRCH calls).
 - `make clean`.
