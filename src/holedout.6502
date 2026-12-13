@@ -587,8 +587,11 @@ SECTION main, org = &1100, guard = {&4400, &4100}[ORIGINAL], filename = {"C.CD",
     LDX #&02                         \ 113E/113E A2 02
     JMP L1124                        \ 1140/1140 4C 24 11
 .L1143
-    \ DRIVER is assembled with the B and used by both machines: what it calls must be at the same place in both
+IF ORIGINAL = 0
+    \ DRIVER is assembled with the B and used by both machines: what it calls must be at the same place in both.
+    \ (Not checked in the original, which make check proves, so that make shift_test can move L1143.)
     ASSERT L1100 = &1100 AND L1124 = &1124 AND L1134 = &1134 AND L1143 = &1143, "DRIVER's calls into C.CD moved"
+ENDIF
 IF ORIGINAL
     startup_a
 ELSE

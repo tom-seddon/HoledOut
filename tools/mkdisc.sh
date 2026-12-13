@@ -7,10 +7,15 @@ OUT=$1; ORIG=$2; B=$3; MASTER=$4
 STAGE=$OUT.files
 rm -rf "$STAGE"; mkdir -p "$STAGE"
 cp "$ORIG"/* "$STAGE"/
-cp "$B/C.CD" "$STAGE/C_CD"
-cp "$B/DRIVER" "$STAGE/DRIVER"
-cp "$B/DRIVER2" "$STAGE/DRIVER2"
-cp "$B/FFEE" "$STAGE/FFEE"
-cp "$MASTER/C.CB" "$STAGE/C_CB"
+# A built file, FILE, as NAME: the original's catalogue entry, with the start address the build gives it.
+built() {
+    cp "$1" "$STAGE/$2"
+    awk -v exec="$(cut -d' ' -f3 "$1.inf")" '{ $3 = exec; print }' "$ORIG/$2.inf" > "$STAGE/$2.inf"
+}
+built "$B/C.CD" C_CD
+built "$B/DRIVER" DRIVER
+built "$B/DRIVER2" DRIVER2
+built "$B/FFEE" FFEE
+built "$MASTER/C.CB" C_CB
 ${PYTHON3:-python3} "$(dirname "$0")/../submodules/beeb/bin/ssd_create.py" --40 -t "HOLED OUT" -4 2 -o "$OUT" \
     $(ls -d "$STAGE"/* | grep -v '\.inf$')
