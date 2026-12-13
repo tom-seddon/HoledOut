@@ -38,7 +38,9 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     BNE L042E                        \ 0428/0428 D0 04
 .L042A
     LDX #&BD                         \ 042A/042A A2 BD
+IF ORIGINAL
     BNE L042E                        \ 042C/042C D0 00
+ENDIF
 .L042E
     LDY #&FF                         \ 042E/042E A0 FF
     LDA #&81                         \ 0430/0430 A9 81
@@ -150,15 +152,23 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     BNE L050A                        \ 0500/0500 D0 08
     LDX #LO(str_putter)              \ 0502/0502 A2 CC
     LDY #HI(str_putter)              \ 0504/0504 A0 05
+IF ORIGINAL
     JSR L059E                        \ 0506/0506 20 9E 05
     RTS                              \ 0509/0509 60
+ELSE
+    JMP L059E
+ENDIF
 .L050A
     CMP #&0C                         \ 050A/050A C9 0C
     BNE L0516                        \ 050C/050C D0 08
     LDX #LO(str_wedge)               \ 050E/050E A2 D3
     LDY #HI(str_wedge)               \ 0510/0510 A0 05
+IF ORIGINAL
     JSR L059E                        \ 0512/0512 20 9E 05
     RTS                              \ 0515/0515 60
+ELSE
+    JMP L059E
+ENDIF
 .L0516
     CMP #&03                         \ 0516/0516 C9 03
     BCC L0527                        \ 0518/0518 90 0D
@@ -177,8 +187,13 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     JSR L0646                        \ 0530/0530 20 46 06
     LDX #LO(str_wood)                \ 0533/0533 A2 C6
     LDY #HI(str_wood)                \ 0535/0535 A0 05
+IF ORIGINAL
     JSR L059E                        \ 0537/0537 20 9E 05
     RTS                              \ 053A/053A 60
+ELSE
+    JMP L059E
+ENDIF
+IF ORIGINAL
 .L053B
     LDA #&17                         \ 053B/053B A9 17
     JSR OSWRCH                       \ 053D/053D 20 EE FF
@@ -192,6 +207,7 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     DEY                              \ 054E/054E 88
     BNE L0547                        \ 054F/054F D0 F6
     RTS                              \ 0551/0551 60
+ENDIF
 .L0552
     LDA &4B                          \ 0552/0552 A5 4B
     CMP &43EA                        \ 0554/0554 CD EA 43
@@ -400,6 +416,7 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     CLC                              \ 06E0/06E0 18
     ADC #&18                         \ 06E1/06E1 69 18
     JMP L06DD                        \ 06E3/06E3 4C DD 06
+IF ORIGINAL
 .L06E6
     STA &26                          \ 06E6/06E6 85 26
     JSR L0707                        \ 06E8/06E8 20 07 07
@@ -417,6 +434,94 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     PLA                              \ 0702/0702 68
     TAX                              \ 0703/0703 AA
     JMP L1124                        \ 0704/0704 4C 24 11
+ELSE
+\ The cell is cleared straight on the screen, not by printing a solid block in colour 0 with VDU 5, which the MOS
+\ plots a pixel at a time (about 26,000 cycles a cell). A space is printed in its place, to move the graphics cursor
+\ on just as the block did.
+.L06E6
+    STA &26
+    JSR L0707                        \ to the cell
+    LDA #' '
+    JSR OSWRCH                       \ on as far as the block went
+    JSR L0707                        \ and back
+    \ Clear the pixels the block would have, in the panel's graphics window (x &0407-&04F7, y &0003-&02FF, origin
+    \ &040B,0; MODE 1, screen rows from &3000): from x &26 + 4 * 0-7 and y (&29,&28) - 4 * 0-7, which is pixels
+    \ 258 + &26 / 4 on (&26 is a multiple of 8) up to 317, and rows 47 + 10 * &24 on, from 64 to 255.
+    LDA &24
+    CMP #21
+    BCS cell_done                    \ below the window
+    ASL A
+    ASL A
+    ADC &24
+    ASL A
+    ADC #47
+    STA &29                          \ the top row
+    ADC #8
+    STA cell_rows_end+1
+    LDA &26
+    LSR A
+    LSR A
+    ADC #2
+    STA &28                          \ the first pixel, less 256
+    ADC #8
+    STA cell_px_end+1
+    TYA
+    PHA
+.cell_row
+    LDA &29
+    CMP #64
+    BCC cell_next                    \ above the window
+    TAX
+    AND #7
+    ASL A
+    STA &26
+    TXA
+    LSR A
+    LSR A
+    LSR A
+    STA &27
+    ASL A
+    ASL A
+    ADC &27
+    LSR A                            \ 5 * the character row / 2, and its low bit in C
+    ROR &26                          \ (row AND 7) + &80 * that bit
+    ADC #&32
+    STA &27                          \ (&26) = &3200 + &280 * the character row + (row AND 7): the row at pixel 256
+    LDA &28
+    STA &25
+.cell_px
+    LDA &25
+.cell_px_end
+    CMP #0
+    BCS cell_next
+    CMP #62
+    BCS cell_next                    \ right of the window
+    AND #&FC
+    ASL A
+    TAY
+    LDA &25
+    AND #3
+    TAX
+    LDA (&26),Y
+    AND cell_mask,X
+    STA (&26),Y
+    INC &25
+    BNE cell_px                      \ always
+.cell_next
+    INC &29
+    LDA &29
+.cell_rows_end
+    CMP #0
+    BNE cell_row
+    PLA
+    TAY
+.cell_done
+    LDX &036D
+    JMP L1124
+.cell_mask
+    EQUB &77, &BB, &DD, &EE          \ AND masks for MODE 1 pixels 0-3 in a byte
+ENDIF
+IF ORIGINAL
 .L0707
     LDA #&19                         \ 0707/0707 A9 19
     LDX #&00                         \ 0709/0709 A2 00
@@ -427,6 +532,7 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     CPX #&06                         \ 0711/0711 E0 06
     BNE L070B                        \ 0713/0713 D0 F6
     RTS                              \ 0715/0715 60
+ENDIF
 .L0716
     CMP #&30                         \ 0716/0716 C9 30
     BNE L0727                        \ 0718/0718 D0 0D
@@ -443,8 +549,10 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     JMP L0646                        \ 0729/0729 4C 46 06
 .L072C
     JSR L074B                        \ 072C/072C 20 4B 07
+IF ORIGINAL
     JMP L0741                        \ 072F/072F 4C 41 07
     EQUB &20,&4B,&07,&A2,&02,&20,&24,&11,&A9,&07,&A2,&06,&20,&07,&07            \ 0732/0732  K... $..... ..
+ENDIF                                \ (nothing on any disc calls the 13 bytes from &0732)
 .L0741
     LDA &34                          \ 0741/0741 A5 34
     JSR L0638                        \ 0743/0743 20 38 06
@@ -476,12 +584,16 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
     EQUB &70,&88,&88,&70,&88,&88,&70,&00,&70,&88,&88,&78,&08,&10,&60,&00        \ 077A/077A p..p..p.p..x..`.
     EQUB &10,&6C,&44,&82,&44,&6C,&10,&00,&60,&F0,&F0,&60,&00,&00,&00,&00        \ 078A/078A .lD.Dl..`..`....
     EQUB &C8,&D0,&10,&20,&40,&58,&98,&00                                        \ 079A/079A ... @X..
+IF ORIGINAL
 .L07A2
     EQUB &05,&00,&00,&04,&0B,&1D,&02,&FF,&04,&F7,&00,&03,&04,&07,&18,&1A        \ 07A2/07A2 ................
 .L07B2
     EQUB &02,&FF,&03,&FF,&00,&00,&00,&00,&18,&1A                                \ 07B2/07B2 ..........
+ENDIF
+IF ORIGINAL
 .L07BC
     EQUB &9F,&FF,&FF,&FF,&FF,&FF,&FF,&FF,&FF,&9F,&17,&00                        \ 07BC/07BC ............
+ENDIF
 .L07C8
     LDA #&F7                         \ 07C8/07C8 A9 F7
     LDX #&4C                         \ 07CA/07CA A2 4C
@@ -6394,6 +6506,12 @@ IF ORIGINAL = 0
     ASSERT P% <= &4100, "C.CD reaches the hole data at &4100"
 \ Start-up, entered from DRIVER through L1143: above &4100, overwritten by the first hole's data once it has run.
 .startup
+    LDX #low_end - low_start - 1
+.startup_low
+    LDA low_load,X
+    STA low_start,X
+    DEX
+    BPL startup_low
     JSR span_dirty_all
     startup_a
 IF MASTER
@@ -6402,6 +6520,40 @@ ELSE
     startup_b
     JMP L1189
 ENDIF
+\ Some of DRIVER, moved to the MOS's printer buffer (&0880-&08BF, unused: the game prints nothing) to make room for
+\ its cell clear. Both C.CD and C.CB carry it, the same bytes at the same address, as DRIVER is shared.
+.low_load
+SECTION low, org = &0880, guard = &08C0
+.low_start
+.L053B
+    LDA #&17                         \ 053B/053B A9 17
+    JSR OSWRCH                       \ 053D/053D 20 EE FF
+    LDA #&9F                         \ 0540/0540 A9 9F
+    JSR OSWRCH                       \ 0542/0542 20 EE FF
+    LDY #&08                         \ 0545/0545 A0 08
+.L0547
+    LDA L076A,X                      \ 0547/0547 BD 6A 07
+    JSR OSWRCH                       \ 054A/054A 20 EE FF
+    INX                              \ 054D/054D E8
+    DEY                              \ 054E/054E 88
+    BNE L0547                        \ 054F/054F D0 F6
+    RTS                              \ 0551/0551 60
+.L0707
+    LDA #&19                         \ 0707/0707 A9 19
+    LDX #&00                         \ 0709/0709 A2 00
+.L070B
+    JSR OSWRCH                       \ 070B/070B 20 EE FF
+    LDA &25,X                        \ 070E/070E B5 25
+    INX                              \ 0710/0710 E8
+    CPX #&06                         \ 0711/0711 E0 06
+    BNE L070B                        \ 0713/0713 D0 F6
+    RTS                              \ 0715/0715 60
+.L07A2
+    EQUB &05,&00,&00,&04,&0B,&1D,&02,&FF,&04,&F7,&00,&03,&04,&07,&18,&1A        \ 07A2/07A2 ................
+.L07B2
+    EQUB &02,&FF,&03,&FF,&00,&00,&00,&00,&18,&1A                                \ 07B2/07B2 ..........
+.low_end
+ENDSECTION
 ENDIF
 .main_end
 ENDSECTION
