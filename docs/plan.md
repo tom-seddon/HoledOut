@@ -4,11 +4,9 @@ Written 2026-12-13 for a new session (on another computer) to pick up from. Read
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-13):** the renderer work (`renderer`, not merged into `main`, not pushed) is at a good
-point: Tom tried the discs, finds them usefully quicker, and has paused it there. The loader and compression (A
-below) is next, prompted by the load times. Start the `loader` branch from `renderer` (or from `main` once Tom has
-agreed to merge it): `renderer` has the `ORIGINAL` and `DISC` flags, `make disc` and `make views` the loader work
-will want.
+**Where things stand (2026-12-13):** the renderer work is at a good point and merged into `main` (not pushed): Tom
+tried the discs, finds them usefully quicker, and has paused it there. The loader and compression (A below) is next,
+prompted by the load times: start the `loader` branch from `main`.
 
 ## The goal
 
@@ -33,7 +31,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 - Tooling: jsbeeb harness with BRK trap (`tools/beeb.mjs`), profiler, disc builder, Baron/zx02/beeb/beeb-port-kit
   submodules, skills in `.claude/skills/`.
 
-## Done on `renderer` (not merged)
+## Done on `renderer` (merged into `main`)
 
 - All three discs from source (`DISC`: only the course names differ) and an `ORIGINAL` flag: `make check` proves
   `ORIGINAL=1` byte for byte against every disc; the improved game (`ORIGINAL=0`) is `build/asm/NAME/`, and
@@ -139,7 +137,7 @@ The plan, to be costed and agreed before building:
 - The disc: currently `tools/mkdisc.sh` (ssd_create.py) from the original's files. The new disc needs its own
   layout; Baron's `-o` could write it if C.CB can join the same run.
 
-### B. Renderer (branch `renderer`, paused)
+### B. Renderer (branch `renderer`, merged, paused)
 
 How it works (C.CD labels; C.CB's are the same names at other addresses):
 - The game hooks VDUV (set at `L1C15` to `L1A9F`) and handles its own PLOT codes: &F5 clears the span tables
