@@ -133,6 +133,11 @@ profile: $(BUILD)/dis/cd.lst node_modules/.package-lock.json
 	$(NODE) tools/hole_profile.mjs $(BUILD)/profile/hole1.json $(BUILD)/profile/hole1.png
 	$(PYTHON3) tools/profsum.py $(BUILD)/profile/hole1.json $(BUILD)/dis/cd.lst 30
 
+# negative control for the harness's BRK trap (tools/beeb.mjs): an error from BASIC must fail the run
+.PHONY:brk_check
+brk_check: node_modules/.package-lock.json
+	$(NODE) tools/brk_check.mjs
+
 .PHONY:draw_stats
 draw_stats: node_modules/.package-lock.json
 	$(NODE) tools/draw_stats.mjs

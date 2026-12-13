@@ -4,11 +4,43 @@ import { writeFileSync } from "node:fs";
 
 export const ORIGINAL_DISC = "orig/hfe/Holed_Out_FSD0121_1.hfe";
 
-export async function open({ model = "B-DFS1.2", disc = ORIGINAL_DISC } = {}) {
+const hex = (v) => "&" + v.toString(16).toUpperCase().padStart(4, "0");
+
+// Open a machine with a disc in drive 0. Unless trapBrk is false, a BRK anywhere (a crash, or an error such as Disc
+// fault) makes the run that met it throw "BRK at &xxxx", so a crash can't pass as a result.
+export async function open({ model = "B-DFS1.2", disc = ORIGINAL_DISC, trapBrk = true } = {}) {
     const s = new MachineSession(model, {});
     await s.initialise();
     if (disc) s.loadDisc(disc);
+    if (trapBrk) installBrkTrap(s);
     return s;
+}
+
+// After kieranhj/beeb-port-kit PR #8: the 6502 sends a BRK through the IRQ vector at &FFFE, and both MOSes start there
+// with the same B flag test, STA &FC : PLA : PHA : AND #&10 : BNE brk, before the JMP (IRQ1V) a game can own. A
+// breakpoint on the BNE's target catches every BRK; the BRK's own address is on the stack it pushed (P, then the
+// address + 2). run* calls throw once it's hit.
+function installBrkTrap(s) {
+    const v = s.readMemory(0xfffe, 2), entry = v[0] | (v[1] << 8);
+    const b = s.readMemory(entry, 8);
+    if ([0x85, 0xfc, 0x68, 0x48, 0x29, 0x10, 0xd0].some((x, i) => b[i] !== x))
+        throw new Error(`IRQ entry at ${hex(entry)} isn't the B flag test expected: find the BRK path by hand`);
+    const path = entry + 8 + (b[7] < 0x80 ? b[7] : b[7] - 0x100);
+    const id = s.addBreakpoint("execute", path);
+    const check = () => {
+        const hit = s.hitBreakpoint();
+        if (hit && hit.id === id) {
+            const sp = s.registers().s;
+            const at = (k) => s.readMemory(0x100 + ((sp + k) & 0xff), 1)[0];
+            throw new Error(`BRK at ${hex(((at(2) | (at(3) << 8)) - 2) & 0xffff)} (MOS BRK path ${hex(path)})`);
+        }
+    };
+    for (const name of ["runFrames", "runFor", "runUntilAddress"]) {
+        const run = s[name].bind(s);
+        s[name] = async (...args) => {
+            try { return await run(...args); } finally { check(); }
+        };
+    }
 }
 
 export const cpu = (s) => s._machine.processor;

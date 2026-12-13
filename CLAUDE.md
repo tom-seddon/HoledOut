@@ -49,7 +49,8 @@ above it: an overrun is an error. `TRUE` is 1 and `NOT` is bitwise, so test a 0/
 
 jsbeeb and jsbeeb-mcp are local npm dependencies (`package.json`, exact versions; `npm ci`), and `.mcp.json` runs
 the local jsbeeb-mcp. Use the latest versions: when refreshing, check `npm view jsbeeb version` and pin exactly.
-`tools/beeb.mjs` holds the helpers for headless runs (`startHole1` plays the front end to hole 1).
+`tools/beeb.mjs` holds the helpers for headless runs (`startHole1` plays the front end to hole 1 on either machine).
+Its `open()` traps BRKs: any run that meets one throws `BRK at &xxxx` (`make brk_check` proves it still fires).
 
 ## Git
 
