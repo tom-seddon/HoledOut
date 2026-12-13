@@ -42,6 +42,10 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
 - `make zx02`: build zx02 with its own Makefile into `build/zx02`. That needs GNU make 3.82 or later; macOS's make
   is 3.81, so the Makefile runs `gmake` for it there (`RECENT_GNU_MAKE`).
 - `make compress_stats`: ZX02 sizes of the courses and code.
+- `make views`: the improved game against the original discs, byte for byte: every hole of all six courses on a
+  Model B and a Master, the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
+  both (`tools/views.mjs`), with mean drawing times. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
+  adds the span tables' check. It runs one emulator per CPU: a machine with many cores helps a lot.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
 - `make draw_stats`: counts for the same drawing (triangles, rows, pixels, OSWRCH calls).
 - `make clean`.
@@ -79,7 +83,8 @@ What the skills look up, for this project:
 - **The kit's tools**: run them in place from `submodules/beeb-port-kit/template/tools`, e.g.
   `listing.py symbols build/asm/main/b/symbols.json L1A9F`, `listing.py stream build/asm/main/b/asm.lst`. Its `harness.mjs`
   and the others load jsbeeb their own way; this project's harness is `tools/beeb.mjs`.
-- **Oracles**: `make check` (byte for byte against the originals), `make shift_test` (relocation), `make profile`
+- **Oracles**: `make check` (byte for byte against the originals), `make views` (every view, tees and shots, against
+  the original discs), `make shift_test` (relocation), `make profile`
   and `make draw_stats` (hole 1's drawing), `make brk_check` (the BRK trap). The original disc,
   `orig/hfe/Holed_Out_FSD0121_1.hfe`, run in jsbeeb, is the reference for behaviour.
 

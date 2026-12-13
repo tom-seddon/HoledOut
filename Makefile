@@ -121,13 +121,15 @@ disc: asm orig
 	mkdir -p $(BUILD)/disc
 	$(foreach D,$(DISCS),$(call MKDISC,$(D)))
 
-# the view from every tee of all six courses, on a Model B and a Master, improved game against the original discs
-# (tools/view_check.sh); VIEW_MODELS and VIEW_COURSES pick a subset, e.g. VIEW_MODELS=b VIEW_COURSES="main:C"
+# the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B and a
+# Master, improved game against the original discs (tools/view_check.sh); VIEW_MODELS and VIEW_COURSES pick a subset,
+# e.g. VIEW_MODELS=b VIEW_COURSES="main:C", and VIEW_SHOTS=0 just the tees
+VIEW_SHOTS?=4
 VIEW_MODELS?=b master
 VIEW_COURSES?=main:C main:P extra1:G extra1:E extra2:D extra2:O
 .PHONY:views
 views: disc check node_modules/.package-lock.json
-	NODE=$(NODE) tools/view_check.sh $(BUILD) "$(VIEW_MODELS)" "$(VIEW_COURSES)"
+	NODE=$(NODE) SHOTS=$(VIEW_SHOTS) tools/view_check.sh $(BUILD) "$(VIEW_MODELS)" "$(VIEW_COURSES)"
 
 # relocation test: the source assembled with SHIFT_PAD bytes inserted near the start, so nearly everything moves; hole 1
 # played on a Model B and a Master must give the same view as the original disc's

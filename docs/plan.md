@@ -32,16 +32,26 @@ reassembly.
 - All three discs from source (`DISC`: only the course names differ) and an `ORIGINAL` flag: `make check` proves
   `ORIGINAL=1` byte for byte against every disc; the improved game (`ORIGINAL=0`) is `build/asm/NAME/`, and
   `make disc` puts it on copies of the three discs.
-- `make views` (`tools/view_check.sh`, `tools/tee_views.mjs`): the view from every tee of all six courses on a B and
-  a Master, improved against original, byte for byte (216 views), with mean drawing times (from loading the hole
-  to the last change on screen). About 25 minutes with 4 emulators at once; the original's views are kept in
-  `build/views/orig`. Don't start more emulators than CPUs: 24 at once brought the machine to a standstill.
+- `make views` (`tools/view_check.sh`, `tools/views.mjs`): every hole of all six courses on a B and a Master, the
+  view from the tee and after each of 4 shots (`VIEW_SHOTS`), improved against original, byte for byte: 1080 views,
+  61 of each machine's 540 on a green. The shots are played by keys pressed from inside the game's key poll at given
+  places in its loops (club menu, aim loop, power loop, the scores after holing out), so both builds play the same
+  shots whatever the drawing costs; each hole starts from a fixed random seed (&68-&6B, which the BASIC front end
+  sets from TIME, so it differs between discs: before that, greens' slopes differed). A view is done when the game
+  first polls the club menu, or on a green the aim loop; the times are from the hole's load or the shot's last key,
+  so after a shot they include the flight. The original's views are kept in `build/views/orig`. One emulator per CPU:
+  about 9 minutes on a 16-core Apple Silicon Mac; on a 4-core Intel Mac about an hour, and more emulators than CPUs
+  bring it to a standstill.
 - `L1990`'s side lines end just below the screen: B 25.65 s -> 23.30 s a hole, Master unchanged (its MOS clips).
 - The span tables keep a dirty range (`span_dirty_min`/`_max`, &9D/&9E): the clear clears only the rows written
   since the last one (and max rows 0 and 1, which `L1C20` can write at a stale row), each edge widens the range, the
   fill stops after its last row, and start-up, every shot (`L12AB`) and the B's hole load mark the whole table.
   B 23.30 s -> 19.80 s, Master 19.32 s -> 15.87 s (means over 108 holes; with `SPAN_CHECK=1` no row outside the
   range was ever dirty). C.CD has 21 bytes free below &4100.
+- Times with the shot views (means; the tee from the hole's load to the club menu, after a shot from the last key to
+  the next view, flight included): from the tee B 25.75 s -> 19.90 s, Master 19.40 s -> 15.94 s; after a shot B
+  28.07 s -> 25.54 s, Master 25.21 s -> 24.18 s. Views after a shot gain less, partly because the flight is a fixed
+  part of their time.
 
 ## Next: two pieces of work, each on its own branch
 
@@ -129,10 +139,12 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   the cassette workspace up to &03A0), and zero page &9D-&9F looks unused (&9D-&9E now hold the dirty range).
 - The fill could also start at the first dirty row rather than at row &20: that needs the screen address of an
   arbitrary row (~40 bytes).
-- Checking: `make views` (every tee) covers start-up and the first view of each hole, not shots: after-shot views
-  are still to do (the view from where the ball lands, and the sprite flipping each shot). The beeb-port-kit's Stryker's Run approach
-  (`PORTING.md` §2.1c): keep the original renderer under a flag as the oracle; seed the random numbers (the BASIC
-  seeds &85-&8E from `RND(-TIME)`) so two builds play the same game; compare by game-loop pass, not frame. Measure
+- Checking: `make views` covers start-up, every tee, and four shots a hole (the view where the ball lands, greens,
+  the sprite flipping each shot, holing out and moving to the next hole). Not covered: match play, two or more
+  players, and a whole round to its end. The beeb-port-kit's Stryker's Run approach
+  (`PORTING.md` §2.1c): keep the original renderer under a flag as the oracle; seed the random numbers (done in
+  `views.mjs`: the game's seed is &68-&6B) so two builds play the same game; compare by game-loop pass, not frame
+  (done: keys go in at the game's key polls). Measure
   with `make profile` before and after each change.
 
 ### Before either: things worth doing early

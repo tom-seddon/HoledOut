@@ -1,9 +1,10 @@
 #!/bin/sh
-# The view from every tee (tools/tee_views.mjs) of every course, on a Model B and a Master: the improved game
-# (build/disc/NAME.ssd, symbols from build/asm/NAME) against the original discs (orig/hfe, symbols from the
-# byte-identical build/check/NAME), compared byte for byte. The original's views are kept in BUILD/views/orig and
-# made only if missing. Runs JOBS emulators at once (default: the number of CPUs). Prints each difference and the
-# mean drawing times, and exits 1 if there is a difference. SPAN_CHECK=1 passes on to tee_views.mjs.
+# The views (tools/views.mjs) of every hole of every course, from the tee and after each of SHOTS shots (default 0),
+# on a Model B and a Master: the improved game (build/disc/NAME.ssd, symbols from build/asm/NAME) against the original
+# discs (orig/hfe, symbols from the byte-identical build/check/NAME), compared byte for byte. The original's views are
+# kept in BUILD/views/orig and made only if missing (for that many shots): delete them after changing views.mjs. Runs
+# JOBS emulators at once (default: the number of CPUs). Prints each difference and the mean drawing times, and exits 1
+# if there is a difference. SPAN_CHECK=1 passes on to views.mjs.
 # usage: view_check.sh BUILD [MODELS [COURSES]]   e.g. view_check.sh build "b" "main:C extra1:E"
 set -e
 T=$(cd "$(dirname "$0")" && pwd)
@@ -21,32 +22,42 @@ if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one cour
     if [ "$MODEL" = master ]; then case $LETTER in C|G|D) KEY=1;; *) KEY=2;; esac; fi
     OUT=$BUILD/views/$WHAT/$NAME-$LETTER-$MODEL
     rm -rf "$OUT"; mkdir -p "$OUT"
-    ${NODE:-node} "$T/tee_views.mjs" "$DISC" "$SYM" "$MODEL" "$KEY" "$OUT" > "$OUT.log" 2>&1 ||
+    ${NODE:-node} "$T/views.mjs" "$DISC" "$SYM" "$MODEL" "$KEY" "$OUT" > "$OUT.log" 2>&1 ||
         { echo "$OUT: failed"; tail -3 "$OUT.log"; exit 1; }
     exit 0
 fi
 BUILD=$1; MODELS=${2:-"b master"}
 COURSES=${3:-"main:C main:P extra1:G extra1:E extra2:D extra2:O"}
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
+SHOTS=${SHOTS:-0}; export SHOTS
 FAIL=0
 for M in $MODELS; do for C in $COURSES; do
     D=${C%%:*}; L=${C##*:}
-    [ -f "$BUILD/views/orig/$D-$L-$M/18.bin" ] || echo "$BUILD orig $D $L $M"
+    [ -f "$BUILD/views/orig/$D-$L-$M/18-$SHOTS.bin" ] || echo "$BUILD orig $D $L $M"
     echo "$BUILD new $D $L $M"
 done; done | xargs -n 5 -P "$JOBS" "$0" --one || FAIL=1
 SAME=0
 for M in $MODELS; do for C in $COURSES; do
     D=${C%%:*}-${C##*:}-$M
     for N in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18; do
-        if cmp -s "$BUILD/views/orig/$D/$N.bin" "$BUILD/views/new/$D/$N.bin"; then SAME=$((SAME + 1))
-        else echo "$D hole $N: VIEW DIFFERS (see $BUILD/views/new/$D/$N.png)"; FAIL=1; fi
+        S=0
+        while [ $S -le $SHOTS ]; do
+            O=$BUILD/views/orig/$D/$N-$S.bin; W=$BUILD/views/new/$D/$N-$S.bin
+            # a hole's shots after one with no view (views.mjs) are skipped: both runs must skip the same ones
+            if [ ! -f "$O" ] && [ ! -f "$W" ]; then :
+            elif cmp -s "$O" "$W"; then SAME=$((SAME + 1))
+            else echo "$D hole $N shot $S: VIEW DIFFERS (see $BUILD/views/new/$D/$N-$S.png)"; FAIL=1; fi
+            S=$((S + 1))
+        done
     done
 done; done
 echo "$SAME views the same"
-# the mean time from loading a hole to the last change on screen, per machine (tee_views.mjs's times)
+# the mean time to draw, per machine (views.mjs's times): from loading a hole to its tee view, and from a shot's last
+# key to the next view, flight included
 for M in $MODELS; do for W in orig new; do
     for C in $COURSES; do cat "$BUILD/views/$W/${C%%:*}-${C##*:}-$M.log"; done |
-        sed -n 's/.* hole [0-9]*: \([0-9.]*\)s$/\1/p' |
-        awk -v m="$M" -v w="$W" '{ t += $1; n++ } END { if (n) printf "%s %s: mean %.2f s over %d holes\n", m, w, t / n, n }'
+        sed -n 's/.* shot \([0-9]*\): \([0-9.]*\)s.*/\1 \2/p' |
+        awk -v m="$M" -v w="$W" '{ k = $1 ? "after a shot" : "from the tee"; t[k] += $2; n[k]++ }
+            END { for (k in t) printf "%s %s, %s: mean %.2f s over %d views\n", m, w, k, t[k] / n[k], n[k] }'
 done; done
 exit $FAIL
