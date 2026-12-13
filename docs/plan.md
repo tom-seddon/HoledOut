@@ -11,8 +11,8 @@ next steps, and should be kept current (cut what's done, add what's decided).
 2. **Faster redraw**: the hole view takes ~20 s to draw on a Model B after each shot.
 
 The 32K Model B with DFS must keep working. Extras that need a Master, sideways RAM or a second processor are fine
-on top. Every improvement so far is still to be built: the work to date is analysis, tooling and a verified
-reassembly.
+on top. The 32K B needn't get every speed-up (Tom, December 2026): improvements that need sideways RAM, for room or
+for tables, are fine as long as the plain B still plays as well as it does now.
 
 ## Done (all on `main`)
 
@@ -158,7 +158,9 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   zero page &9D-&9F (&9D-&9E hold the dirty range). Code in low memory has to be copied there at start-up by both
   C.CD and C.CB, at the same address if DRIVER uses it. Measured in play (all views): the stack never goes below
   &01AF on a B, &01BB on a Master. Workspace in the file that could move: `L1353` (72 bytes, a score per player and
-  hole), `L4057` (130 bytes, a copy of `L346B` kept for the whole hole).
+  hole), `L4057` (130 bytes, a copy of `L346B` kept for the whole hole). With sideways RAM allowed for speed-ups on the B,
+  bigger code or tables (unrolled fills, multiply or reciprocal tables for the edge setup) can go in a bank, with the
+  plain 32K B keeping the present code.
 - Checking: `make views` covers start-up, every tee, and four shots a hole (the view where the ball lands, greens,
   the sprite flipping each shot, holing out and moving to the next hole). Not covered: match play, two or more
   players, and a whole round to its end. The beeb-port-kit's Stryker's Run approach
