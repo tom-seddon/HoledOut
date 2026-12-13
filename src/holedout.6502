@@ -2252,6 +2252,7 @@ ENDIF
     LDA #HI(L1A9F)                   \ 1C1A/1BFB A9 1A
     STA &0227                        \ 1C1C/1BFD 8D 27 02
     RTS                              \ 1C1F/1C00 60
+IF ORIGINAL
 .L1C20
     LDA &73                          \ 1C20/1C01 A5 73
     CMP #&80                         \ 1C22/1C03 C9 80
@@ -2281,6 +2282,70 @@ ENDIF
     STA &0F00,Y                      \ 1C4C/1C2D 99 00 0F
 .L1C4F
     RTS                              \ 1C4F/1C30 60
+ELSE
+\ The edge walker's helpers (see edge_row).
+\ edge_store: point (&70/&71, &72/&73) as a candidate for its row's min and max, x clamped to 0-255, if y is in the
+\ tables (&8000-&80FF; row y EOR &FF). L1C20, which it replaces, did the same, but given a y off the tables wrote
+\ y's high byte into the max table at the row Y was left at: 0 or 1 below the tables (L1C7B's Y), row 0 above them
+\ (the last row stored on the way up). The clear clears max rows 0 and 1 every time and the fill never reaches them
+\ (its first row is &20 at least), so leaving those writes out changes nothing drawn.
+.edge_store
+    LDA &73
+    CMP #&80
+    BNE edge_store_done
+    LDA &72
+    EOR #&FF
+    TAY
+    LDA &70
+    LDX &71
+    CPX #&80
+    BEQ edge_store_x
+    LDA #&00                         \ x below 0
+    BCC edge_store_x
+    LDA #&FF                         \ x beyond 255
+.edge_store_x
+    CMP &0E00,Y
+    BCS edge_store_min
+    STA &0E00,Y
+.edge_store_min
+    CMP &0F00,Y
+    BCC edge_store_done
+    STA &0F00,Y
+.edge_store_done
+    RTS
+\ edge_err: the error (&78/&79) plus the minor delta (&7A/&7B); if that reaches the major delta (&7C/&7D), take that
+\ off and return C set. The original's 16-bit sums, wrap and all.
+.edge_err
+    CLC
+    LDA &78
+    ADC &7A
+    STA &78
+    LDA &79
+    ADC &7B
+    STA &79
+    LDA &78
+    CMP &7C
+    LDA &79
+    SBC &7D
+    BCC edge_err_done
+    STA &79
+    LDA &78
+    SBC &7C                          \ C = 1
+    STA &78
+    SEC
+.edge_err_done
+    RTS
+\ edge_xstep: x plus its step (&0329/&032A: 1, 0 or -1)
+.edge_xstep
+    LDA &70
+    CLC
+    ADC &0329
+    STA &70
+    LDA &71
+    ADC &032A
+    STA &71
+    RTS
+ENDIF
 IF ORIGINAL = 0
 \ L1C50's edge from the point at &0300+X to the one at &0300+Y (MOS internal coordinates, x then y, each low byte
 \ first), the high bytes offset by &80: EOR #&80 is the CLC : ADC #&80 the original did.
@@ -2440,6 +2505,7 @@ ENDIF
     LDX #&FF                         \ 1CF0/1CD1 A2 FF
 .L1CF2
     STX &0328                        \ 1CF2/1CD3 8E 28 03
+IF ORIGINAL
 .L1CF5
     JSR L1C20                        \ 1CF5/1CD6 20 20 1C
     LDA &78                          \ 1CF8/1CD9 A5 78
@@ -2497,6 +2563,52 @@ ENDIF
     CMP &76                          \ 1D59/1D3A C5 76
     BNE L1CF5                        \ 1D5B/1D3C D0 98
     RTS                              \ 1D5D/1D3E 60
+ELSE
+\ The edge a row at a time. The original (L1CF5-L1D5D) stored every point of the line (Bresenham, from the lower end
+\ (&70-&73) up to but not including the row of the upper (&74-&77)) with L1C20; a row's min and max only need its
+\ first and last points, so when x moves more than y (&0328 = 0) only those are stored. Rows above the tables
+\ (y beyond &80FF) can't be stored, so the walk stops there. A level edge stores just its first point.
+    LDA &72
+    CMP &76
+    BNE edge_row
+    LDA &73
+    CMP &77
+    BNE edge_row
+    JMP edge_store                   \ level: its first point, and done
+.edge_row                            \ (&70-&73) is the row's first point
+    JSR edge_store
+    BIT &0328
+    BMI edge_ymajor
+.edge_xmajor                         \ x moves every step, y on some
+    JSR edge_err
+    BCS edge_xlast
+    JSR edge_xstep
+    JMP edge_xmajor
+.edge_ymajor                         \ y moves every step, x on some
+    JSR edge_err
+    BCC edge_ynext
+    BCS edge_diag                    \ always
+.edge_xlast
+    JSR edge_store                   \ the row's last point
+.edge_diag
+    JSR edge_xstep
+.edge_ynext
+    INC &72
+    BNE edge_yend
+    INC &73
+    LDA &73
+    CMP #&81
+    BEQ edge_done                    \ above the tables
+.edge_yend
+    LDA &72
+    CMP &76
+    BNE edge_row
+    LDA &73
+    CMP &77
+    BNE edge_row
+.edge_done
+    RTS
+ENDIF
 .L1D5E
     TXA                              \ 1D5E/1D3F 8A
     PHA                              \ 1D5F/1D40 48
