@@ -2073,15 +2073,61 @@ ENDIF
     STX &70                          \ 1B6E/1B4F 86 70
 .L1B70
     LDX #&20                         \ 1B70/1B51 A2 20
+IF ORIGINAL = 0
+    \ Start in the character row holding the first row in use (span_dirty_min): skip whole ones before it. (&70
+    \ AND 7 is the row's line in its character row: the view needn't start at a character row's top.)
+.fill_skip
+    LDA &70
+    AND #&07
+    EOR #&07                         \ rows after this one in its character row
+    STA &7B
+    TXA
+    CLC
+    ADC &7B                          \ the character row's last row
+    BCS L1B72
+    CMP span_dirty_min
+    BCS L1B72                        \ a row in use in this character row
+    TAX
+    INX                              \ the next character row's first row
+    LDA &70
+    AND #&F8
+    ADC #&80                         \ C = 0: its address, &280 on
+    STA &70
+    LDA &71
+    ADC #&02
+    STA &71
+    BCC fill_skip                    \ always
+ENDIF
 .L1B72
     STX &74                          \ 1B72/1B53 86 74
     LDA &0E00,X                      \ 1B74/1B55 BD 00 0E
     CMP #&FF                         \ 1B77/1B58 C9 FF
+IF ORIGINAL
     BEQ L1BDD                        \ 1B79/1B5A F0 62
+ELSE
+    BEQ fill_none
+ENDIF
     STA &7A                          \ 1B7B/1B5C 85 7A
     LDA &0F00,X                      \ 1B7D/1B5E BD 00 0F
+IF ORIGINAL
     BEQ L1BDD                        \ 1B80/1B61 F0 5B
+ELSE
+    BEQ fill_none
+ENDIF
     STA &7C                          \ 1B82/1B63 85 7C
+IF ORIGINAL = 0
+    \ This row's colour for a whole byte: its four pixels' (L1C15 holds the even rows', then the odd rows')
+    TXA
+    AND #&01
+    ASL A
+    ASL A
+    TAX
+    LDA L1C15,X
+    ORA L1C15+1,X
+    ORA L1C15+2,X
+    ORA L1C15+3,X
+    STA &7B
+ENDIF
     LDY #&00                         \ 1B84/1B65 A0 00
     STY &72                          \ 1B86/1B67 84 72
     STY &73                          \ 1B88/1B69 84 73
@@ -2097,7 +2143,33 @@ ENDIF
     STA &73                          \ 1B9A/1B7B 85 73
     JSR L1C01                        \ 1B9C/1B7D 20 01 1C
     JMP L1BC1                        \ 1B9F/1B80 4C C1 1B
+IF ORIGINAL = 0
+.fill_none                           \ no span in this row (L1BDD out of a branch's reach)
+    JMP L1BDD
+ENDIF
 .L1BA2
+IF ORIGINAL = 0
+    \ At a byte's first pixel, with the rest of the byte in the span, fill the whole byte (never pixel 255, which
+    \ the loop below never plots)
+    TAX
+    AND #&03
+    BNE fill_pixel
+    TXA
+    ORA #&03                         \ the byte's last pixel
+    CMP &7C
+    BEQ fill_byte
+    BCS fill_pixel                   \ beyond the span
+.fill_byte
+    CMP #&FF
+    BEQ fill_pixel
+    STA &7A                          \ L1BD0 moves on from the byte's last pixel...
+    LDA &7B
+    STA (&72),Y
+    LDA #&03                         \ ...and L1BC1 to the next byte
+    BNE L1BC1                        \ always
+.fill_pixel
+    TXA
+ENDIF
     CMP #&FF                         \ 1BA2/1B83 C9 FF
     BCS L1BDD                        \ 1BA4/1B85 B0 37
     AND #&03                         \ 1BA6/1B87 29 03
