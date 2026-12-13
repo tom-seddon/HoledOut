@@ -1706,6 +1706,33 @@ ENDIF
     RTS                              \ 198F/1970 60
 .L1990
     JSR L2355                        \ 1990/1971 20 55 23
+IF ORIGINAL = 0
+    \ The two lines down the sides of the view ran to 16,320 units below the origin, and the MOS walks every step,
+    \ on screen or off (1.3 s on hole 1). End them 4 units below the bottom of the screen instead: the same pixels.
+    \ L2355 left the origin's y in &8C/&8D. If the old end was nearer (never, in practice), keep it.
+    SEC
+    LDA #LO(-4)
+    SBC &8C
+    TAX
+    LDA #HI(-4)
+    SBC &8D
+    CMP #&C1                         \ the new end is -16128..-1: nearer than the old
+    BCS side_lines_end_ok
+    LDX #LO(-16320)
+    LDA #HI(-16320)
+.side_lines_end_ok
+    STX side_lines_left_end
+    STX side_lines_right_end
+    STA side_lines_left_end+1
+    STA side_lines_right_end+1
+    LDY #LO(-side_lines_size)
+.side_lines_loop
+    LDA side_lines+side_lines_size-256,Y
+    JSR OSWRCH
+    INY
+    BNE side_lines_loop
+    RTS
+ELSE
     LDY #&1A                         \ 1993/1974 A0 1A
 .L1995
     LDA L3B91,Y                      \ 1995/1976 B9 91 3B
@@ -1713,6 +1740,7 @@ ENDIF
     DEY                              \ 199B/197C 88
     BPL L1995                        \ 199C/197D 10 F7
     RTS                              \ 199E/197F 60
+ENDIF
 .L199F
     INC &37                          \ 199F/1980 E6 37
     BNE L19A5                        \ 19A1/1982 D0 02
@@ -5826,9 +5854,27 @@ ENDIF
 .L3B7F
     EQUB &02,&64,&00,&19,&05,&98,&02,&DC,&00,&19,&04,&30,&03,&64,&00,&19        \ 3B7F/3B6C .d.........0.d..
     EQUB &05,&30                                                                \ 3B8F/3B7C .0
+IF ORIGINAL = 0
+\ L1990's lines, in the order sent, the ends filled in. The right one is drawn upwards (the same pixels: a line
+\ includes both ends), so that with the last MOVE the graphics cursor and the point before it are where the old
+\ lines left them: (511,192) and (511,-16320).
+.side_lines
+    EQUB 18, 0, 1                    \ GCOL 0,1
+    EQUB 25, 4 : EQUW -511, 192      \ MOVE -511,192
+    EQUB 25, 5 : EQUW -511
+.side_lines_left_end
+    EQUW 0                           \ DRAW -511,end
+    EQUB 25, 4 : EQUW 511
+.side_lines_right_end
+    EQUW 0                           \ MOVE 511,end
+    EQUB 25, 5 : EQUW 511, 192       \ DRAW 511,192
+    EQUB 25, 4 : EQUW 511, -16320    \ MOVE 511,-16320
+side_lines_size = P% - side_lines
+ELSE
 .L3B91
     EQUB &C0,&40,&01,&FF,&05,&19,&00,&C0,&01,&FF,&04,&19,&C0,&40,&FE,&01        \ 3B91/3B7E .@...........@..
     EQUB &05,&19,&00,&C0,&FE,&01,&04,&19,&01,&00,&12                            \ 3BA1/3B8E ...........
+ENDIF
 .L3BAC
     EQUB &05,&19,&00,&FC,&FF,&08,&00,&9F                                        \ 3BAC/3B99 ........
 .L3BB4

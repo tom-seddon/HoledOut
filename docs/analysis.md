@@ -59,8 +59,18 @@ VDUV is hooked to &1A9F (set at &1C15). Custom PLOT codes:
 | VDUV entry | 0.16 | 0.8 |
 
 `make draw_stats`: 882 filled triangles (mostly trees), median 6 rows tall, 119,422 pixels in total. About 20,400 OSWRCH calls.
-Within MOS time: one call of &1990 (two lines running ~16,000 units off screen, walked by the MOS) costs 1.27 s, and
-&06E6 (redefines char 159 as a solid block on every call, about 80 calls) costs 1.07 s.
+Within MOS time:
+- &1990 draws two vertical lines down the sides of the view (x = 1 and 1023) from 192 above the graphics origin to
+  16,320 below it, and the Model B's MOS walks every step, off screen or not: 1.31 s, almost all of it in the last
+  byte of each DRAW (~650,000 cycles each). The Master's MOS doesn't: ending the lines just below the screen saved
+  2.35 s a hole on the B (the mean over all 108 holes, from loading the hole to the finished view; it is called
+  more than once) and 0.03 s on the Master.
+- The panel's text printer (`L0646`, in DRIVER) clears each character's cell first (`L06E6`): it redefines char 159
+  as a solid block and prints it with VDU 5 in the background colour, then prints the character. The MOS plots a
+  VDU 5 character a pixel at a time, so the 64-pixel block costs ~26,000 cycles against ~8,500 for a letter (the
+  redefinition is ~2,000). Hole 1's drawing prints 82 panel characters: 1.07 s on blocks. The panel's columns are
+  6 pixels apart (10 to a row, 4 pixels a byte), so the cells aren't byte aligned, which is presumably why it uses
+  VDU 5; a block is 8 pixels wide, and the next cell's block covers the overlap.
 
 ## Compression (ZX02, `make compress_stats`)
 
@@ -85,9 +95,24 @@ builds both (`MASTER`), aligned instruction by instruction by `tools/mkmerged.py
 
 Addresses not found by tracing, made symbolic: word tables at `L3BEB`, `L3BF9` (sprites) and `L3C8B` (messages);
 LDX #/LDY # pairs for OS calls and messages; LDA #/STA pairs setting VDUV (`L1C15`) and a pointer at `L3606`;
-unreachable code at C.CD &1C08. The first shift test failed on the VDUV pair: everything drew except the
+code at C.CD &1C08 that only runs when `L1A65` patches the RTS before
+it (`L1C07`) to a NOP. The first shift test failed on the VDUV pair: everything drew except the
 ground and trees.
 
 &1353-&139A holds stale bytes from an earlier assembly in both versions (C.CD clears it at start-up).
 
 Hole 1 takes 18.97 s to draw on a Master (20.47 s on a Model B): the same renderer.
+
+## Free space
+
+Almost none on the Model B. C.CD runs &1100-&40D8 against the hole data at &4100 (40 bytes free; 3 once the side
+lines were fixed); DRIVER runs &426-&7FE (2 bytes free below &800). spt holds sprites at &900-&BDF, the BASIC leaves
+the players' details at &BE0, char 159's definition is in page &C, the span tables are &E00-&FFF, the screen is
+&4400-&7FFF. A faster renderer has to make room for itself: the old renderer's code goes when its replacement
+arrives, and the stale table at &1353 (cleared at start-up, then workspace) and similar could move.
+
+## Discs
+
+The three discs' C.CD and C.CB differ only in the two course names (in the OSCLI strings `"/ xxxx1"`, the
+Master's course menu and the panel names), so the source builds all three (`DISC`).
+
