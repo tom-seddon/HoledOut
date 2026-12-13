@@ -1,6 +1,6 @@
 // Headless jsbeeb helpers for Holed Out.
 import { MachineSession } from "../node_modules/jsbeeb/src/machine-session.js";
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 
 export const ORIGINAL_DISC = "orig/hfe/Holed_Out_FSD0121_1.hfe";
 
@@ -107,4 +107,12 @@ export async function runUntilQuiet(s, { quietSecs = 8, step = 5, onChange = () 
         if (h !== prev) { prev = h; quiet = 0; last = s.elapsedCycles - t0; onChange(); } else quiet += step;
     }
     return last;
+}
+
+// Labels from a Baron symbol dump (--symbols), as { name: address }.
+export function symbols(path) {
+    const doc = JSON.parse(readFileSync(path, "utf8")), out = {};
+    for (const asm of doc.assemblies)
+        for (const sec of asm.sections) for (const [k, v] of Object.entries(sec.labels || {})) out[k] = v.value;
+    return out;
 }
