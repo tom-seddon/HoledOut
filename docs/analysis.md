@@ -1,0 +1,74 @@
+# Holed Out: initial analysis (2026-12-13)
+
+## Discs
+
+- `orig/hfe/*.hfe`: HxC v3, FM, 40 track single sided. All sectors decode cleanly, no protection beyond junk catalogue
+  entries. `tools/hfe2ssd.py` converts them. Treated as the originals.
+- `orig/bbcmicro.co.uk/*.ssd`: repacked (HOLED, HOLED2, xxxRAM files); not used.
+- Code is identical on all three original discs apart from the two course names embedded in `!BOOT`, `C.CB` and
+  `C.CD`.
+
+## Files (original disc)
+
+| file | load | notes |
+|---|---|---|
+| `!BOOT` | &1A00 | BASIC front end (PAGE=&1100). Master path if OSBYTE &81 says Master and banks 4,5 are RAM. |
+| `SCREEN` | &3000 | title picture |
+| `FFEE` | &900 | text printer used by the BASIC |
+| `C.CD` | &1100 | Model B game, &1100-&40D8 |
+| `C.CB` | &1100 | Master game: the same program, slightly reassembled |
+| `spt` | &900 | |
+| `DRIVER` | &426 | UI routines + BREAK handler, entry &7C8 then JMP &1143 |
+| `DRIVER2` | &450 | B: `L. C.CD 1100`, `L. SPT 900`, `RUN DRIVER` |
+| `xxxx1`/`xxxx2` | &2000 | a course: 9 holes x &300 each at &2000-&3AFF, plus a stub at &3B00 |
+| `M.A`-`M.R` | &4100 | the current course's 18 holes, written by the stubs |
+
+Model B course start: `RUN CONE1` -> stub `*SAVE`s M.A-M.I -> `RUN CONE2` -> M.J-M.R -> `RUN DRIVER2`. The game
+then loads `M.x` to &4100 per hole. The M files on each disc are just whichever course was played last
+(verified byte for byte). About 30 s of the start-up is these saves, and the disc must be writable.
+
+Master: `*SRLOAD`s both courses into banks 4 and 5 (&8000/&9B00), no saves.
+
+## Memory (game running)
+
+- Screen: MODE 1, CRTC R6=24, start &4400: 24 character rows, &4400-&7FFF; view on the left, panel on the right.
+- &3000-&43FF: tables, code tail, hole data at &4100.
+- &0E00/&0F00: per-scanline span min/max x.
+
+## Renderer
+
+VDUV is hooked to &1A9F (set at &1C15). Custom PLOT codes:
+
+- &F5: clear both span tables (&1A8F, 256 entries each), walk the triangle's 3 edges into them (&1C50, Bresenham one
+  pixel per step, calling &1C20 per pixel), then fill rows &20-&FF (&1B68), one pixel at a time with read-modify-write
+  and a 2x4 dither (`ORA &1C15,X`, a table patched at &1A81).
+- &FD: edges only. &F6/&F7: &34ED.
+
+## Profile: hole 1 of Cone Links, Model B (jsbeeb 3.2.0)
+
+`make profile` (`tools/hole_profile.mjs`), from the first custom PLOT to the last change on screen: **20.46 s**.
+
+| | s | % |
+|---|---|---|
+| span fill &1B68-&1C14 | 8.06 | 39.4 |
+| MOS (VDU queue/PLOT, lines, chars) | 5.08 | 24.8 |
+| edge walk &1C20-&1D5D | 3.42 | 16.7 |
+| span table clear &1A8F | 2.15 | 10.5 |
+| other game code (3D maths etc.) | 0.95 | 4.6 |
+| IRQ | 0.64 | 3.1 |
+| VDUV entry | 0.16 | 0.8 |
+
+`make draw_stats`: 882 filled triangles (mostly trees), median 6 rows tall, 119,422 pixels in total. About 20,400 OSWRCH calls.
+Within MOS time: one call of &1990 (two lines running ~16,000 units off screen, walked by the MOS) costs 1.27 s, and
+&06E6 (redefines char 159 as a solid block on every call, about 80 calls) costs 1.07 s.
+
+## Compression (ZX02, `make compress_stats`)
+
+| | raw | ZX02 |
+|---|---|---|
+| 6 courses, holes packed separately | 82,944 | 66,662 |
+| 6 courses, each hole primed with the previous one | 82,944 | 55,306 |
+| 6 courses, each packed whole | 82,944 | 51,142 |
+| code (C.CD, C.CB, SCREEN, !BOOT, small files) | 45,300 | 22,516 |
+
+A 40 track single sided disc holds 398 x 256 = 101,888 bytes.

@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "jsbeeb": {
+      "type": "stdio",
+      "command": "node_modules/.bin/jsbeeb-mcp",
+      "args": []
+    }
+  }
+}

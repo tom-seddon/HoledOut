@@ -1,0 +1,95 @@
+# Holed Out. Everything generated goes in $(BUILD).
+
+PYTHON3?=python3
+NODE?=node
+BUILD:=build
+
+# zx02's own Makefile needs GNU make 3.82 or later; macOS's make is 3.81, so use MacPorts' (or Homebrew's) gmake there
+ifeq ($(MAKE_VERSION),3.81)
+RECENT_GNU_MAKE?=gmake
+else
+RECENT_GNU_MAKE?=$(MAKE)
+endif
+
+ORIG_HFE:=orig/hfe
+# build/orig/NAME.ssd and build/orig/NAME/ (files + .inf) for each original disc
+DISC_main:=Holed_Out_FSD0121_1
+DISC_extra1:=Holed_Out_Extra_Courses_Vol_1_FSD0298_1
+DISC_extra2:=Holed_Out_Extra_Courses_Vol_2_FSD0299_1
+DISCS:=main extra1 extra2
+
+# built by its own Makefile, its output (objects too) put in $(BUILD)/zx02, so the submodule stays clean
+ZX02:=$(BUILD)/zx02/zx02
+
+# what the game has in memory: C.CD (Model B) or C.CB (Master) at &1100, spt at &900, DRIVER at &426, which runs
+# from &7C8, sets a BREAK handler at &7E0 and jumps to &1143
+TRACE_ENTRIES:=--entry 7C8 --entry 7E0 --entry 1143
+TRACE_FILES=--file $(BUILD)/orig/main/$(1)@1100 --file $(BUILD)/orig/main/spt@900 --file $(BUILD)/orig/main/DRIVER@426
+
+.PHONY:all
+all: orig dis
+
+##########################################################################
+
+.PHONY:orig
+orig: $(foreach D,$(DISCS),$(BUILD)/orig/$(D)/.stamp)
+
+$(BUILD)/orig/%/.stamp: $(BUILD)/orig/%.ssd tools/dfsextract.py tools/dfscat.py
+	rm -rf $(BUILD)/orig/$*
+	$(PYTHON3) tools/dfsextract.py $< $(BUILD)/orig/$*
+	touch $@
+
+.PRECIOUS: $(BUILD)/orig/%.ssd
+.SECONDEXPANSION:
+$(BUILD)/orig/%.ssd: $(ORIG_HFE)/$$(DISC_$$*).hfe tools/hfe2ssd.py
+	mkdir -p $(dir $@)
+	$(PYTHON3) tools/hfe2ssd.py $< $@
+
+##########################################################################
+
+.PHONY:dis
+dis: $(BUILD)/dis/cd.lst $(BUILD)/dis/cb.lst
+
+$(BUILD)/dis/cd.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.py
+	mkdir -p $(dir $@)
+	$(PYTHON3) tools/trace6502.py $@ $(call TRACE_FILES,C_CD) $(TRACE_ENTRIES)
+
+$(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.py
+	mkdir -p $(dir $@)
+	$(PYTHON3) tools/trace6502.py $@ $(call TRACE_FILES,C_CB) $(TRACE_ENTRIES)
+
+##########################################################################
+
+# phony: zx02's Makefile decides whether anything needs rebuilding
+.PHONY:zx02
+zx02:
+	@test -f submodules/zx02/Makefile || (echo "submodules/zx02 is empty: git submodule update --init" && false)
+	$(RECENT_GNU_MAKE) -C submodules/zx02 BUILD=$(abspath $(BUILD)/zx02) $(abspath $(ZX02))
+
+.PHONY:compress_stats
+compress_stats: zx02 orig
+	$(PYTHON3) tools/compress_stats.py $(ZX02) $(BUILD)/orig
+
+##########################################################################
+
+# hole 1's drawing on a Model B, in jsbeeb: profile by routine, and counts
+
+.PHONY:profile
+profile: $(BUILD)/dis/cd.lst node_modules/.package-lock.json
+	mkdir -p $(BUILD)/profile
+	$(NODE) tools/hole_profile.mjs $(BUILD)/profile/hole1.json $(BUILD)/profile/hole1.png
+	$(PYTHON3) tools/profsum.py $(BUILD)/profile/hole1.json $(BUILD)/dis/cd.lst 30
+
+.PHONY:draw_stats
+draw_stats: node_modules/.package-lock.json
+	$(NODE) tools/draw_stats.mjs
+
+node_modules/.package-lock.json: package.json package-lock.json
+	npm ci
+	touch $@
+
+##########################################################################
+
+.PHONY:clean
+clean:
+	rm -rf $(BUILD)/orig $(BUILD)/dis $(BUILD)/zx02 $(BUILD)/profile
