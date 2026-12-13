@@ -11,7 +11,10 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
 - `orig/`: the original disc images, never modified. `orig/hfe` are the originals; `orig/bbcmicro.co.uk` are
   repacked copies, for reference only.
 - `src/`: Baron source, the master copy of the game's code. `holedout.6502` is C.CD (Model B) and DRIVER with
-  `MASTER=0`, C.CB (Master) with `MASTER=1`; `driver2.6502` and `ffee.6502` are the small files. Labels are named
+  `MASTER=0`, C.CB (Master; in the improved game, any machine with sideways RAM) with `MASTER=1`, and each build's
+  course menu (improved game); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
+  `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
+  `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
   comments give each line's original C.CD/C.CB address and bytes.
 - `tools/`: Python and Node tools (see the top of each file). `mksrc.py` and `mkmerged.py` generated the first
@@ -28,11 +31,13 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
   `build/orig/NAME/` (`main`, `extra1`, `extra2`), trace-disassemble C.CD and C.CB to `build/dis/cd.lst` and
   `cb.lst`, assemble the original game (`ORIGINAL=1`) for each disc into `build/check/NAME/b` and `.../master` and
   compare every file with that disc's, byte for byte, then assemble the improved game (`ORIGINAL=0`) into
-  `build/asm/NAME/b` and `.../master`.
+  `build/asm/main/b` and `.../master` (the same for any `DISC`), and the course files (`tools/mkcourses.py`) into
+  `build/asm/courses`: `COURSE_SPLIT` files a course (default 2, halves), each its holes packed with ZX02 and the code
+  that unpacks them.
 - Source flags: `MASTER` (C.CB, else C.CD), `DISC` (0, 1, 2: whose two course names, the only difference between the
   three discs' code), `ORIGINAL` (1: the game as it was, byte for byte; 0: improved). Every change to the game goes
   under `ORIGINAL = 0`, so `make check` keeps proving the original.
-- `make disc`: `build/disc/NAME.ssd`, each original disc's files with the improved game's in their place.
+- `make disc`: `build/disc/holedout.ssd`, the improved game with all six courses, `DISC_TRACKS` (default 80) tracks.
 - `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes
   inserted before `L1143`, so nearly everything moves, then plays hole 1 on a Model B and a Master and compares the
   view with the original disc's. Run it after changing the source in ways the byte-for-byte check can't cover. It only
@@ -43,7 +48,8 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
   is 3.81, so the Makefile runs `gmake` for it there (`RECENT_GNU_MAKE`).
 - `make compress_stats`: ZX02 sizes of the courses and code.
 - `make views`: the improved game against the original discs, byte for byte: every hole of all six courses on a
-  Model B and a Master, the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
+  Model B (`b`: 32K, no sideways RAM, so C.CD), a Model B with sideways RAM (`bsw`: C.CB, compared with the
+  original on a B) and a Master, the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
   both (`tools/views.mjs`), with mean drawing times. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
   adds the span tables' check. It runs one emulator per CPU: a machine with many cores helps a lot (`docs/plan.md`,
   setting up, says how the many-core Mac was used).
@@ -75,9 +81,11 @@ BBC; this project rebuilds a BBC original and improves it, the job in its `PORTI
 advice is advice: this file and `docs/` hold this project's way.
 
 What the skills look up, for this project:
-- **Targets**: Model B with 32K and DFS (jsbeeb `B-DFS1.2`), the must-have; Master 128 (`Master`), which has its own
-  build (C.CB) using sideways RAM banks 4 and 5. NMOS opcodes only, in both.
-- **Build**: `make` (assembles and checks), `make disc` for `build/disc/main.ssd` (and `extra1`, `extra2`).
+- **Targets**: Model B with 32K and DFS (jsbeeb `B-DFS1.2`, which has sideways RAM in banks 0-7 unless
+  `tools/beeb.mjs`'s `open({ swram: false })` takes it away), the must-have; Master 128 (`Master`). The original
+  Master build (C.CB) used sideways RAM banks 4 and 5; the improved C.CB runs on any machine where the front end
+  finds a sideways RAM bank. NMOS opcodes only, in both.
+- **Build**: `make` (assembles and checks), `make disc` for `build/disc/holedout.ssd`.
   Symbols: `build/asm/main/b/symbols.json` and `build/asm/main/master/symbols.json` (the improved game; the
   original's are under `build/check/`); listings `asm.lst` beside them. The same label has
   different addresses in the two builds, so name the build when quoting one.

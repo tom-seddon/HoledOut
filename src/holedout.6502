@@ -4,11 +4,19 @@
 \ Comments give the address in C.CD / C.CB and the original bytes.
 
 INCLUDE "courses.6502"
+INCLUDE "layout.6502"
+IF MASTER
+MENU_FILE = "H.MENUS"               \ (ORIGINAL = 0) the course menu: each build has its own
+ELSE
+MENU_FILE = "H.MENUB"
+ENDIF
 
 \ The span tables' rows (&0E00 min x, &0F00 max x) written since they were last cleared: every other row is clear.
 \ ORIGINAL = 0 only, in zero page the game doesn't use.
 span_dirty_min = &9D
 span_dirty_max = &9E
+\ The course menu's (ORIGINAL = 0): the course under the key poll, then the page the next course file goes to.
+menu_course = &9F
 
 INCLUDE "os.6502"
 
@@ -708,11 +716,15 @@ IF ORIGINAL
 ELSE
     JMP startup                      \ DRIVER, shared by both machines, enters here
 ENDIF
-IF MASTER
+IF ORIGINAL = 0
+.M1165                               \ a new round: the course menu (L2F0B), then hole 1
+    LDA #MENU_HOLE
+    STA L2F09
+ELIF MASTER
 .M1165
     LDA #&B6                         \ ----/1165 A9 B6
     STA L2F09                        \ 1167/1167 8D 09 2F
-ELIF ORIGINAL
+ELSE
     startup_b
 ENDIF
 .L1189
@@ -777,14 +789,11 @@ ENDIF
     JSR L042E                        \ 11F9/11E0 20 2E 04
     BNE L11E8                        \ 11FC/11E3 D0 EA
     JSR L2C4C                        \ 11FE/11E5 20 4C 2C
-IF MASTER
+IF (MASTER = 1) OR (ORIGINAL = 0)
+    JMP M1165                        \ ----/11E8 4C 65 11
 ELSE
     LDA #&53                         \ 1201/---- A9 53
     STA L2F09                        \ 1203/---- 8D 09 2F
-ENDIF
-IF MASTER
-    JMP M1165                        \ ----/11E8 4C 65 11
-ELSE
     JMP L2F0B                        \ 1206/---- 4C 0B 2F
 ENDIF
 .L1209
@@ -5179,6 +5188,7 @@ ENDIF
     RTS                              \ 2EF8/2ED9 60
 .L2EF9
     EQUB &12,&00,&80,&1A,&18,&07,&04,&6F,&01,&F4,&04,&05,&02,&10                \ 2EF9/2EDA .......o......
+IF ORIGINAL
 IF MASTER
 .L2F09
     EQUB &96                                                                    \ ----/2EE8 .
@@ -5252,9 +5262,6 @@ IF MASTER
     STA L2F09                        \ ----/2F46 8D E8 2E
 ELSE
     JSR OSFILE                       \ 2F18/---- 20 DD FF
-IF ORIGINAL = 0
-    JSR span_dirty_all               \ the DFS keeps its catalogue at &0E00-&0FFF
-ENDIF
     LDX #&96                         \ 2F1B/---- A2 96
     JMP L2CFA                        \ 2F1D/---- 4C FA 2C
 ENDIF
@@ -5344,6 +5351,183 @@ ELSE
     EQUB "/ ", FILE2, "1", &0D                                                  \ 2F9D/---- / PINE1.
 .L2FA5
     EQUB "/ ", FILE1, "1", &0D                                                  \ 2FA5/---- / CONE1.
+ENDIF
+ELSE
+\ A hole's data, from a course file (layout.6502), or the course menu. On the B, L2F09 is the hole as a letter (&41
+\ hole 1) and the hole comes off the disc; with sideways RAM (C.CB), it is the hole's page in the bank (&80 hole 1,
+\ 3 pages a hole), where the menu has put the course. Past the last hole (or JMP M1165 to quit a round): the menu.
+IF MASTER
+MENU_HOLE = &80 + 18 * HOLE_PAGES
+.L2F09
+    EQUB MENU_HOLE
+.M2EE9
+    EQUB &00                         \ the sideways RAM bank: the front end's choice, set at start-up
+.M2EEA
+    EQUB &00                         \ the hole, 0-17
+.L2F0B
+    LDA L2F09
+    CMP #MENU_HOLE
+    BCS load_menu
+    LDA &F4                          \ copy the hole from the bank to &4100
+    PHA
+    LDA M2EE9
+    STA &F4
+    STA &FE30
+    LDA L2F09
+    STA M2F0C+2
+    LDA #&41
+    STA M2F0F+2
+    LDX #HOLE_PAGES
+    LDY #&00
+.M2F0C
+    LDA &8000,Y
+.M2F0F
+    STA &8000,Y
+    INY
+    BNE M2F0C
+    INC M2F0C+2
+    INC M2F0F+2
+    DEX
+    BNE M2F0C
+    PLA
+    STA &F4
+    STA &FE30
+    RTS
+ELSE
+MENU_HOLE = &41 + 18
+.L2F09
+    EQUB MENU_HOLE
+.L2F0B
+    LDA L2F09
+    CMP #MENU_HOLE
+    BEQ load_menu
+    SEC                              \ the file: the hole's number (0-17) divided by the holes in a file
+    SBC #&41
+    LDX #'1'
+.file
+    CMP #HOLES_PER_FILE
+    BCC got_file
+    SBC #HOLES_PER_FILE
+    INX
+    BNE file                         \ always
+.got_file
+    STX load_name + 6
+    PHA
+    JSR load_file
+    PLA                              \ and the hole in it
+    JSR COURSE_HOLE
+    JMP load_done
+ENDIF
+
+\ The course menu, a file of its own (the section menu, below) loaded into the view of the screen's bottom row, which
+\ is hidden meanwhile (CRTC R6) and cleared by load_done.
+.load_menu
+    LDA #6
+    STA &FE00
+    LDA #23
+    STA &FE01
+    LDX #LO(menu_name)
+    LDY #HI(menu_name)
+    JSR load_named
+    JMP menu
+
+\ Load course file load_name into the screen: the display off (CRTC R8's display skew 3), the panel's columns that it
+\ will cover saved into the view below it, then OSFILE at the file's own address. The caller then calls its code.
+.load_file
+{
+    LDA #8
+    STA &FE00
+    LDA #&30
+    STA &FE01
+    LDA #LO(STRIP_FIRST)
+    STA LOAD_ZP
+    LDA #HI(STRIP_FIRST)
+    STA LOAD_ZP + 1
+    LDX #STRIPS
+.row
+    LDA LOAD_ZP                      \ where this row's columns go
+    CLC
+    ADC #LO(STRIP_SAVE)
+    STA LOAD_ZP + 2
+    LDA LOAD_ZP + 1
+    ADC #HI(STRIP_SAVE)
+    STA LOAD_ZP + 3
+    LDY #SCREEN_ROW - SCREEN_VIEW - 1
+.copy
+    LDA (LOAD_ZP),Y
+    STA (LOAD_ZP + 2),Y
+    DEY
+    BPL copy
+    LDA LOAD_ZP
+    CLC
+    ADC #LO(SCREEN_ROW)
+    STA LOAD_ZP
+    LDA LOAD_ZP + 1
+    ADC #HI(SCREEN_ROW)
+    STA LOAD_ZP + 1
+    DEX
+    BNE row
+    LDX #LO(load_name)
+    LDY #HI(load_name)
+}
+.load_named                          \ load file XY at its own address
+    STX load_block
+    STY load_block + 1
+    LDA #&FF                         \ OSFILE may write the file's details back into the block
+    STA load_block + 6
+    LDX #LO(load_block)
+    LDY #HI(load_block)
+    JMP OSFILE
+
+\ After a course file's code: clear the view, show the bottom row again and turn the display back on. And on a B, the
+\ DFS has read its catalogue into &0E00-&0FFF, over the span tables.
+.load_done
+{
+    LDA #LO(SCREEN_OUT)
+    STA LOAD_ZP
+    LDA #HI(SCREEN_OUT)
+    STA LOAD_ZP + 1
+    LDX #24
+.row
+    LDA #0
+    TAY
+.clear1
+    STA (LOAD_ZP),Y
+    INY
+    BNE clear1
+    INC LOAD_ZP + 1
+.clear2
+    STA (LOAD_ZP),Y
+    INY
+    BNE clear2
+    LDA LOAD_ZP                      \ the next row: SCREEN_ROW on, 256 of it done
+    CLC
+    ADC #LO(SCREEN_ROW - 256)
+    STA LOAD_ZP
+    LDA LOAD_ZP + 1
+    ADC #HI(SCREEN_ROW - 256)
+    STA LOAD_ZP + 1
+    DEX
+    BNE row
+    LDA #6
+    STA &FE00
+    LDA #24
+    STA &FE01
+    LDA #8                           \ CRTC R8 as the MOS sets it for MODE 1, from *TV's interlace
+    STA &FE00
+    LDA &0291
+    AND #1
+    EOR #1
+    STA &FE01
+    JMP span_dirty_all
+}
+ASSERT SCREEN_VIEW = 512
+.load_block
+    SKIP 18
+.load_name
+    EQUS "H.XXXX1", 13               \ the course's file: the menu and L2F0B fill it in
+.menu_name
+    EQUS MENU_FILE, 13
 ENDIF
 .L2FAD
     LDX #&01                         \ 2FAD/2F9A A2 01
@@ -6335,11 +6519,13 @@ ENDIF
     EQUW L3FB4                       \ 3C05/3BF2 B4 3F
 .L3C07
     EQUB &00,&20,&20,&20,&20,&00,&00                                            \ 3C07/3BF4 .    ..
+IF ORIGINAL
 .L3C0E
     EQUB &04,&1C,&05,&1A,&1B,&0E,&11,&83,&11,&01,&0C,"PLEASE SELECT:"          \ 3C0E/3BFB
     EQUB &1F,&00,&03,"1......PLAY ", COURSE1                                    \ 3C25/3C12
     EQUB &1F,&00,&05,"2......PLAY ", COURSE2                                    \ 3C3F/3C2C
     EQUB &1F,&00,&07,"BREAK..CHANGE OPTIONS",&05,&FF                            \ 3C59/3C46
+ENDIF
 .L3C73
     EQUB &3C,&30,&20,&20,&13,&06                                                \ 3C73/3C60 <0  ..
 .L3C79
@@ -6364,8 +6550,13 @@ ENDIF
     EQUW L3D67                       \ 3CA3/3C90 67 3D
     EQUW L3D6F                       \ 3CA5/3C92 6F 3D
     EQUW L3D81                       \ 3CA7/3C94 81 3D
+IF ORIGINAL
     EQUW L3D92                       \ 3CA9/3C96 92 3D
     EQUW L3D9D                       \ 3CAB/3C98 9D 3D
+ELSE
+    EQUW course_names                \ the course chosen (the menu points this at it)
+    EQUW course_names + 11
+ENDIF
     EQUW L3DA8                       \ 3CAD/3C9A A8 3D
 .L3CAF
     EQUB &20,&46,&4C,&4F,&57,&4E,&20,&41,&4E,&20,&41,&4C,&42,&41,&54,&52        \ 3CAF/3C9C  FLOWN AN ALBATR
@@ -6407,10 +6598,12 @@ ENDIF
 .L3D81
     EQUB &20,&48,&4F,&4C,&45,&20,&49,&4E,&20,&20,&20,&20,&20,&4F,&4E,&45        \ 3D81/3D6E  HOLE IN     ONE
     EQUB &00                                                                    \ 3D91/3D7E .
+IF ORIGINAL
 .L3D92
     EQUB COURSE1, &00                                                           \ 3D92/3D7F CONE LINKS.
 .L3D9D
     EQUB COURSE2, &00                                                           \ 3D9D/3D8A PINE ISLES.
+ENDIF
 .L3DA8
     EQUB &4E,&4F,&20,&45,&46,&46,&45,&43,&54,&00                                \ 3DA8/3D95 NO EFFECT.
 .L3DB2
@@ -6469,8 +6662,7 @@ ENDIF
     EQUB &80,&40,&20,&10,&80,&40,&20,&10,&00,&44,&00,&11,&88,&00,&22,&00        \ 4020/400D .@ ..@ ..D....".
     EQUB &80,&00,&20,&00,&00,&40,&00,&10,&00,&04,&00,&01,&08,&00,&02,&00        \ 4030/401D .. ..@..........
     EQUB &00,&00,&00,&10,&00,&40,&00,&00,&00,&04,&00,&10,&00,&40,&00,&01        \ 4040/402D .....@.......@..
-IF MASTER
-ELSE
+IF (MASTER = 0) AND (ORIGINAL = 1)
 .L4050
     EQUW L2F07                       \ 4050/---- 07 2F
     EQUB &00,&41,&00,&00,&FF                                                    \ 4052/---- .A...
@@ -6498,11 +6690,10 @@ IF ORIGINAL = 0
     JSR span_dirty_all
     startup_a
 IF MASTER
-    JMP M1165
-ELSE
-    startup_b
-    JMP L1189
+    LDA &6F                          \ the sideways RAM bank the front end found (its &8F, copied by R%)
+    STA M2EE9
 ENDIF
+    JMP M1165
 \ Some of DRIVER, moved to the MOS's printer buffer (&0880-&08BF, unused: the game prints nothing) to make room for
 \ its cell clear. Both C.CD and C.CB carry it, the same bytes at the same address, as DRIVER is shared.
 .low_load
@@ -6541,3 +6732,161 @@ ENDIF
 .main_end
 ENDSECTION
 
+\ The course menu (ORIGINAL = 0), a file loaded by load_menu into the view of the screen's bottom row at the start of
+\ every round: clears the round's tables, offers the six courses, prints the one chosen in the panel and sets the
+\ course files' name; with sideways RAM (C.CB), loads the course into the bank. Then hole 1. (A section can't be in
+\ an IF, so the original builds write it too, empty.)
+SECTION menu, org = MENU_CODE, guard = MENU_CODE + SCREEN_VIEW, filename = MENU_FILE
+IF ORIGINAL = 0
+.menu
+    LDX #&47                         \ the round's tables, as C.CB's M2F25 clears them
+    LDA #&00
+.clear1
+    STA L1353,X
+    DEX
+    BPL clear1
+    STA L123D
+    LDX #&11
+.clear2
+    STA L3B7F,X
+    DEX
+    BPL clear2
+IF MASTER
+    STA M2EEA
+ENDIF
+    LDX #&03
+    LDA #&FF
+.clear3
+    STA L1537,X
+    DEX
+    BPL clear3
+    LDX #&00                         \ the box
+.box
+    LDA L3967,X
+    JSR OSWRCH
+    INX
+    CPX #&39
+    BNE box
+    LDX #menu_head - menu_text       \ the text: its heading, a line a course, BREAK
+    JSR menu_print
+    LDY #0
+.line
+    LDA #31                          \ TAB(0, 2 + course)
+    JSR OSWRCH
+    LDA #0
+    JSR OSWRCH
+    TYA
+    CLC
+    ADC #2
+    JSR OSWRCH
+    TYA                              \ the course's key
+    CLC
+    ADC #'1'
+    JSR OSWRCH
+    LDX #menu_play - menu_text
+    JSR menu_print
+    LDX course_name,Y
+.name
+    LDA course_names,X
+    BEQ name_end
+    JSR OSWRCH
+    INX
+    BNE name                         \ always
+.name_end
+    INY
+    CPY #6
+    BNE line
+    LDX #menu_tail - menu_text
+    JSR menu_print
+    LDX #&03                         \ as the original menu
+    JSR L1124
+    JSR L0640
+.poll                                \ wait for a course's key
+    LDY #5
+.key
+    STY menu_course
+    LDX menu_keys,Y
+    JSR L042E
+    BEQ chosen
+    LDY menu_course
+    DEY
+    BPL key
+    BMI poll                         \ always
+.chosen
+    LDY menu_course
+    LDA course_name,Y                \ its name in the panel: message &0F, pointed at it
+    CLC
+    ADC #LO(course_names)
+    STA L3C8B + 2 * &0F
+    LDA #HI(course_names)
+    ADC #0
+    STA L3C8B + 2 * &0F + 1
+    LDA #&0F
+    JSR L1116
+    LDY menu_course                  \ the files' name: "H." then the name's first four letters
+    LDX course_name,Y
+    LDY #0
+.file_name
+    LDA course_names,X
+    STA load_name + 2,Y
+    INX
+    INY
+    CPY #4
+    BNE file_name
+    JSR L2C4C
+IF MASTER
+    LDA #'1'                         \ the course into sideways RAM, a file at a time
+    STA load_name + 6
+    LDA #&80
+    STA menu_course                  \ now the page for the file's first hole
+.bank_file
+    JSR load_file
+    LDA M2EE9
+    LDY menu_course
+    JSR COURSE_BANK
+    INC load_name + 6
+    LDA menu_course
+    CLC
+    ADC #HOLES_PER_FILE * HOLE_PAGES
+    STA menu_course
+    CMP #MENU_HOLE
+    BNE bank_file
+    LDA #&80
+    STA L2F09
+    LDA #HI(L2F0B - 1)               \ load_done clears this code away, so it returns to L2F0B instead
+    PHA
+    LDA #LO(L2F0B - 1)
+    PHA
+    JMP load_done
+ELSE
+    LDA #&41
+    STA L2F09
+    JMP L2F0B
+ENDIF
+.menu_print                          \ menu_text from X to an &FF
+    LDA menu_text,X
+    INX
+    CMP #&FF
+    BEQ menu_print_end
+    JSR OSWRCH
+    JMP menu_print
+.menu_print_end
+    RTS
+.menu_text
+.menu_head
+    EQUB &04,&1C,&05,&1A,&1B,&0E,&11,&83,&11,&01,&0C,"PLEASE SELECT:",&FF
+.menu_play
+    EQUB "......PLAY ",&FF
+.menu_tail
+    EQUB &1F,&00,&09,"BREAK..CHANGE OPTIONS",&05,&FF
+ASSERT menu_tail - menu_text < 256
+.menu_keys                           \ INKEY codes of keys 1 to 6 (-49, -50, -18, -19, -20, -53)
+    EQUB &CF,&CE,&EE,&ED,&EC,&CB
+.course_name                         \ each course's name in course_names
+    EQUB 0, 11, 22, 33, 44, 55
+.course_names
+FOR course = COURSE_NAMES
+    EQUS course, 0
+NEXT
+ENDIF
+ENDSECTION

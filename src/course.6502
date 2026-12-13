@@ -1,0 +1,141 @@
+\ The code at the end of every course file (ORIGINAL = 0; layout.6502 says where everything is). tools/mkcourses.py
+\ assembles each file: the holes' ZX02 stream where it can unpack in place, then this, with the stream's address
+\ written into course_stream. The game loads the file into the screen and calls COURSE_HOLE or COURSE_BANK with the
+\ display off and the panel's columns saved; this unpacks, copies, puts the panel back and returns. It knows nothing
+\ of the game's addresses, so both builds (C.CD and C.CB) share the course files.
+
+INCLUDE "layout.6502"
+
+zxsrc = LOAD_ZP
+zxdst = LOAD_ZP + 2
+zxofs = LOAD_ZP + 4
+zxbit = LOAD_ZP + 5
+zxwrk = LOAD_ZP + 6
+\ after unpacking, the copies' pointers
+from = LOAD_ZP
+to = LOAD_ZP + 2
+
+SECTION course_code, org = COURSE_CODE, guard = COURSE_CODE + SCREEN_VIEW, filename = "COURSE"
+    JMP course_hole
+    JMP course_bank
+.course_stream
+    EQUW 0                          \ the stream's address: mkcourses.py writes it
+
+\ A = the hole: unpack as far as its end, copy it to &4100
+.course_hole
+{
+    STA from                        \ the hole's first page: SCREEN_OUT's + 3 * A
+    ASL A
+    ADC from                        \ (C clear: A < 128)
+    ADC #HI(SCREEN_OUT)
+    PHA
+    ADC #HOLE_PAGES                 \ and the page to stop at, past its end
+    STA zx_stop + 1
+    JSR unpack
+    PLA
+    STA from + 1
+    LDA #&41
+    STA to + 1
+    LDY #0
+    STY from
+    STY to
+    LDX #HOLE_PAGES
+.copy
+    LDA (from),Y
+    STA (to),Y
+    INY
+    BNE copy
+    INC from + 1
+    INC to + 1
+    DEX
+    BNE copy
+    BEQ restore_panel               \ always
+}
+
+\ A = a sideways RAM bank, Y = the page there for the file's first hole: unpack it all and copy it there
+.course_bank
+{
+    STA bank + 1
+    STY page + 1                    \ (to is the depacker's zxdst)
+    LDA #&FF
+    STA zx_stop + 1
+    JSR unpack
+    LDA &F4                         \ the bank the MOS believes is paged in, as the game's own copy keeps it
+    PHA
+.bank
+    LDA #0
+    STA &F4
+    STA &FE30
+.page
+    LDA #0
+    STA to + 1
+    LDA #HI(SCREEN_OUT)
+    STA from + 1
+    LDY #0
+    STY from
+    STY to
+    LDX #HOLES_PER_FILE * HOLE_PAGES
+.copy
+    LDA (from),Y
+    STA (to),Y
+    INY
+    BNE copy
+    INC from + 1
+    INC to + 1
+    DEX
+    BNE copy
+    PLA
+    STA &F4
+    STA &FE30
+}
+
+\ the panel's columns back from where the game saved them
+.restore_panel
+{
+    LDA #LO(STRIP_FIRST)
+    STA to
+    LDA #HI(STRIP_FIRST)
+    STA to + 1
+    LDA #LO(STRIP_FIRST + STRIP_SAVE)
+    STA from
+    LDA #HI(STRIP_FIRST + STRIP_SAVE)
+    STA from + 1
+    LDX #STRIPS
+.row
+    LDY #SCREEN_ROW - SCREEN_VIEW - 1
+.copy
+    LDA (from),Y
+    STA (to),Y
+    DEY
+    BPL copy
+    LDA to
+    CLC
+    ADC #LO(SCREEN_ROW)
+    STA to
+    LDA to + 1
+    ADC #HI(SCREEN_ROW)
+    STA to + 1
+    LDA from
+    CLC
+    ADC #LO(SCREEN_ROW)
+    STA from
+    LDA from + 1
+    ADC #HI(SCREEN_ROW)
+    STA from + 1
+    DEX
+    BNE row
+    RTS
+}
+
+.unpack
+    LDA course_stream
+    STA zxsrc
+    LDA course_stream + 1
+    STA zxsrc + 1
+    LDA #LO(SCREEN_OUT)
+    STA zxdst
+    LDA #HI(SCREEN_OUT)
+    STA zxdst + 1
+INCLUDE "zx02.6502"
+.course_code_end
+ENDSECTION

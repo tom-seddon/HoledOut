@@ -70,7 +70,9 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 # The reassembled game: src/holedout.6502 is C.CD (Model B) and DRIVER with MASTER=0, C.CB (Master) with
 # MASTER=1; DISC (0, 1, 2 for main, extra1, extra2) picks the disc's two course names, the only difference between
 # the three discs' code. ORIGINAL=1 builds the game as it was; ORIGINAL=0 is the improved one.
-# `make asm` builds the improved game for each disc into $(BUILD)/asm/DISC/b and $(BUILD)/asm/DISC/master.
+# `make asm` builds the improved game into $(BUILD)/asm/main/b and $(BUILD)/asm/main/master (the same for every
+# DISC, the course names being in its menu), and the course files into $(BUILD)/asm/courses: COURSE_SPLIT files a
+# course (src/layout.6502).
 # `make check` builds the original into $(BUILD)/check/DISC/b and .../master and compares every file with the
 # original disc's, byte for byte. Each build directory gets the files, their .inf, a listing (asm.lst) and Baron's
 # symbol dump (symbols.json).
@@ -80,18 +82,23 @@ CHECK:=$(BUILD)/check
 DISC_NUMBER_main:=0
 DISC_NUMBER_extra1:=1
 DISC_NUMBER_extra2:=2
+COURSE_SPLIT?=2
 
 # $(call ASSEMBLE,DIR,ORIGINAL,DISC): both machines' builds for one disc
 define ASSEMBLE
 mkdir -p $(1)/b $(1)/master
-$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
-$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
+$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
+$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
 
 endef
 
 .PHONY:asm
-asm: baron
-	$(foreach D,$(DISCS),$(call ASSEMBLE,$(ASM)/$(D),0,$(D)))
+asm: baron zx02 orig
+	$(call ASSEMBLE,$(ASM)/main,0,main)
+	rm -rf $(ASM)/courses
+	mkdir -p $(ASM)/courses
+	$(BARON) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(ASM)/courses --inf --symbols $(ASM)/courses/symbols.json -v src/course.6502 > $(ASM)/courses/asm.lst
+	$(PYTHON3) tools/mkcourses.py $(ZX02) $(ASM)/courses/COURSE $(ASM)/courses/symbols.json $(BUILD)/orig $(ASM)/courses
 
 # $(call COMPARE,DISC)
 define COMPARE
@@ -110,23 +117,19 @@ check: baron orig
 	$(foreach D,$(DISCS),$(call COMPARE,$(D)))
 	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
-# each original disc's files with the improved game's in their place (submodules/beeb's ssd_create.py):
-# $(BUILD)/disc/main.ssd, extra1.ssd, extra2.ssd
-define MKDISC
-PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/$(1).ssd $(BUILD)/orig/$(1) $(ASM)/$(1)/b $(ASM)/$(1)/master
-
-endef
-
+# the improved game, all six courses, on one disc (tools/mkdisc.sh, with submodules/beeb's ssd_create.py):
+# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks
+DISC_TRACKS?=80
 .PHONY:disc
 disc: asm orig
 	mkdir -p $(BUILD)/disc
-	$(foreach D,$(DISCS),$(call MKDISC,$(D)))
+	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/courses
 
-# the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B and a
-# Master, improved game against the original discs (tools/view_check.sh); VIEW_MODELS and VIEW_COURSES pick a subset,
-# e.g. VIEW_MODELS=b VIEW_COURSES="main:C", and VIEW_SHOTS=0 just the tees
+# the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B (b), a
+# Model B with sideways RAM (bsw: C.CB) and a Master, improved game against the original discs (tools/view_check.sh);
+# VIEW_MODELS and VIEW_COURSES pick a subset, e.g. VIEW_MODELS=b VIEW_COURSES="main:C", and VIEW_SHOTS=0 just the tees
 VIEW_SHOTS?=4
-VIEW_MODELS?=b master
+VIEW_MODELS?=b bsw master
 VIEW_COURSES?=main:C main:P extra1:G extra1:E extra2:D extra2:O
 .PHONY:views
 views: disc check node_modules/.package-lock.json

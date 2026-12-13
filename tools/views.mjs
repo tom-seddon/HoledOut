@@ -18,39 +18,47 @@
 // The game's random numbers (L2D05, used by some shots and for the greens' slopes) come from a seed at &68-&6B that
 // the BASIC front end sets from TIME, which differs from disc to disc: each hole starts from a fixed seed instead.
 //
-// SYMBOLS is the Baron symbol dump of the build on DISC. COURSE is the course's key in the front end: its letter on a
-// Model B, 1 or 2 on a Master.
+// SYMBOLS is the Baron symbol dump of the build on DISC. MACHINE is b (a Model B with 32K and DFS 1.2, no sideways
+// RAM), bsw (the same with jsbeeb's sideways RAM) or master. COURSE is the course's key: for the original game, its
+// letter in the front end on a Model B, or 1 or 2 in the game's menu on a Master; for the improved game (all six
+// courses on one disc, always chosen from the game's menu), 1 to 6.
 // With SPAN_CHECK=1 in the environment, on a build that keeps a dirty range for the span tables (span_dirty_min and
 // span_dirty_max), it also checks at every clear (L1A8F) that the rows outside the range are clear, and stops at the
 // first that isn't. Rows 0 and 1 of the max table are left out: the clear clears them every time (see L1A8F).
-// usage: node tools/views.mjs DISC SYMBOLS b|master COURSE OUTDIR [FIRST [LAST]]
+// usage: node tools/views.mjs DISC SYMBOLS b|bsw|master COURSE OUTDIR [FIRST [LAST]]
 import { open, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 const [disc, symPath, which, course, outDir, first = "1", last = "18"] = process.argv.slice(2);
 const SHOTS = +(process.env.SHOTS || 0);
 const master = which === "master";
 const L = symbols(symPath);
-const s = await open({ model: master ? "Master" : "B-DFS1.2", disc });
+const s = await open({ model: master ? "Master" : "B-DFS1.2", disc, swram: which !== "b" });
 const c = cpu(s);
+// the improved game has its course menu (a file of its own, H.MENUB or H.MENUS) on every machine; C.CB (the Master's
+// original, any machine with sideways RAM now) keeps the course in a bank
+const improved = L.menu !== undefined, bank = L.M2EEA !== undefined;
 
-// the front end: stroke play, 1 player, the default name, right handed, beginner, (Model B) the course, colour,
-// options OK; on a Master the course comes from the game's own menu
+// the front end: stroke play, 1 player, the default name, right handed, beginner, (the original on a Model B) the
+// course, colour, options OK; otherwise the course comes from the game's own menu
 await s.autoboot();
 await s.runFrames(master ? 900 : 600);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);
-for (const k of master ? ["R", "1", "C", "Y"] : ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
-if (master) {
+const menu = improved || master;
+for (const k of menu ? ["R", "1", "C", "Y"] : ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
+if (menu) {
     for (let f = 0; vduv(s) >= 0x8000; f += 10) {
         if (f > 3000) throw new Error("the game didn't start");
         await s.runFrames(10);
     }
-    await s.runFrames(200);
+    if (improved) await s.runUntilAddress(L.poll, 60); // the menu waiting for a key, once it has loaded
+    else await s.runFrames(200);
     await typeKeys(s, course, 0);
 }
-// L2F0B loads the hole L2F09 says: a letter of "M.x" on a Model B (&41 is hole 1), the hole's page in sideways RAM on
-// a Master (&80, 3 pages a hole, M2EEA its number from 0)
-const hole1 = master ? 0x80 : 0x41;
+// L2F0B loads the hole L2F09 says: on a Model B (C.CD) a letter (&41 is hole 1: the original's file M.x, the improved
+// game's hole in its course file), with sideways RAM (C.CB) the hole's page in the bank (&80, 3 pages a hole, M2EEA
+// its number from 0)
+const hole1 = bank ? 0x80 : 0x41;
 for (let tries = 0; ; tries++) {
     if (tries > 20) throw new Error("never reached the load of hole 1");
     await s.runUntilAddress(L.L2F0B, 120);
@@ -150,7 +158,7 @@ for (let n = +first; n <= +last; n++) {
     upAll();
     state = "idle";
     s.writeMemory(0x68, [n, 0x5a, 0xc3, 0x80]);
-    if (master) {
+    if (bank) {
         s.writeMemory(L.L2F09, [0x80 + 3 * (n - 1)]);
         s.writeMemory(L.M2EEA, [n - 1]);
     } else s.writeMemory(L.L2F09, [0x40 + n]);

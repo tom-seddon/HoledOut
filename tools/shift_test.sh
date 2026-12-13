@@ -16,7 +16,7 @@ BARON=${BARON:-$TOP/build/baron/src/baron}
 "$BARON" -D MASTER=0 -D DISC=0 -D ORIGINAL=1 -p "$OUT/b" --inf "$OUT/holedout.6502" "$TOP/src/driver2.6502" "$TOP/src/ffee.6502"
 "$BARON" -D MASTER=1 -D DISC=0 -D ORIGINAL=1 -p "$OUT/master" --inf "$OUT/holedout.6502"
 if cmp -s "$OUT/b/C.CD" "$ORIG/C_CD"; then echo "padding had no effect"; exit 1; fi
-"$T/mkdisc.sh" "$OUT/holedout.ssd" "$ORIG" "$OUT/b" "$OUT/master"
+"$T/patchdisc.sh" "$OUT/holedout.ssd" "$ORIG" "$OUT/b" "$OUT/master"
 FAIL=0
 for M in b master; do
     ${NODE:-node} "$T/hole_screen.mjs" "$ORIGDISC" "$OUT/orig_$M" $M 2>/dev/null | grep -v '^Loading'

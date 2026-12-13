@@ -1,0 +1,52 @@
+\ Where a course file goes when it loads (ORIGINAL = 0): the screen, while the game is between holes.
+\
+\ A course's 18 holes are COURSE_SPLIT files (-D COURSE_SPLIT=n, 2 by default), each its holes packed as one ZX02
+\ stream followed by the code that unpacks it (course.6502). The game loads a whole file into the screen with OSFILE
+\ (the one call every filing system makes the same way, using no workspace in the game's memory), unpacks it there in
+\ place and takes the hole it wants (the B) or all of them into sideways RAM (C.CB). The view is redrawn completely
+\ after a hole loads, so it is scratch; the panel is not, so the panel's columns that the file will cover are saved
+\ first into a part of the view it won't, and put back afterwards. The display is off meanwhile (CRTC R8).
+\
+\ The screen: MODE 1 from &4400, 24 character rows of 640 bytes; in each, 512 bytes of view then 128 of panel.
+\
+\   SCREEN_OUT                       the unpacked holes, HOLES_PER_FILE * 768 bytes from the top of the screen
+\   the stream                       placed so that it ends just past them (the in-place margin: tools/mkcourses.py)
+\   COURSE_CODE (row KIT_ROW's view) the unpacking code, at the start of the first row whose view the stream leaves
+\   panel columns of rows 0..KIT_ROW-1   overwritten: saved to the views of rows KIT_ROW+1..2*KIT_ROW first
+
+\ (Defined for every build, so that the game's sections can name them; only ORIGINAL = 0 uses them.)
+IF DEFINED(COURSE_SPLIT)
+course_split = COURSE_SPLIT
+ELSE
+course_split = 2
+ENDIF
+SCREEN_OUT = &4400
+SCREEN_ROW = 640
+SCREEN_VIEW = 512                   \ bytes of view in a row; the panel's 128 follow
+HOLE_SIZE = &300
+HOLE_PAGES = 3
+HOLES_PER_FILE = 18 DIV course_split
+ASSERT 18 MOD course_split = 0, "COURSE_SPLIT must divide 18"
+\ the first row whose view starts at or after the unpacked holes plus 128 bytes for the stream's margin and the pad
+KIT_ROW = (HOLES_PER_FILE * HOLE_SIZE + 128 + SCREEN_ROW - 1) DIV SCREEN_ROW
+ASSERT KIT_ROW * 2 <= 22, "too many holes in a file: the panel columns it covers have nowhere to go"
+COURSE_CODE = SCREEN_OUT + KIT_ROW * SCREEN_ROW
+STRIPS = KIT_ROW                    \ the panel columns of rows 0..STRIPS-1
+STRIP_FIRST = SCREEN_OUT + SCREEN_VIEW
+STRIP_SAVE = (KIT_ROW + 1) * SCREEN_ROW - SCREEN_VIEW   \ from a row's panel columns to row + KIT_ROW + 1's view
+
+\ The course file's code (course.6502), entered with the display off and the panel saved:
+\   COURSE_HOLE  A = a hole of the file (0 up): unpack as far as it, copy it to &4100
+\   COURSE_BANK  A = a sideways RAM bank, Y = a page in it: unpack the file's holes and copy them all there
+\ Either puts the panel back and returns; the game then clears the view and turns the display on (load_done).
+COURSE_HOLE = COURSE_CODE
+COURSE_BANK = COURSE_CODE + 3
+
+\ Zero page the loading borrows: the NMI workspace, which the filing system uses only during a disc operation.
+\ To look at again for Econet: its NFS may keep an NMI handler installed between file operations, and that could use
+\ these bytes at any time.
+LOAD_ZP = &A0                       \ 8 bytes
+
+\ The course menu (holedout.6502's section menu), a file loaded at the start of every round into the view of the
+\ screen's bottom row, hidden meanwhile. The course files and the panel's columns stay above it.
+MENU_CODE = SCREEN_OUT + 23 * SCREEN_ROW

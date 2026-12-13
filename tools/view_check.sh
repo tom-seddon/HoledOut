@@ -1,11 +1,12 @@
 #!/bin/sh
 # The views (tools/views.mjs) of every hole of every course, from the tee and after each of SHOTS shots (default 0),
-# on a Model B and a Master: the improved game (build/disc/NAME.ssd, symbols from build/asm/NAME) against the original
-# discs (orig/hfe, symbols from the byte-identical build/check/NAME), compared byte for byte. The original's views are
-# kept in BUILD/views/orig and made only if missing (for that many shots): delete them after changing views.mjs. Runs
-# JOBS emulators at once (default: the number of CPUs). Prints each difference and the mean drawing times, and exits 1
+# on a Model B (b), a Model B with sideways RAM (bsw) and a Master: the improved game (build/disc/holedout.ssd, all six
+# courses; symbols from build/asm/main, C.CD's on b, C.CB's on bsw and master) against the original discs (orig/hfe,
+# symbols from the byte-identical build/check/NAME; bsw is compared with the original on a Model B), byte for byte.
+# The original's views are kept in BUILD/views/orig and made only if missing (for that many shots): delete them after
+# changing views.mjs. Runs JOBS emulators at once (default: the number of CPUs). Prints each difference and the mean drawing times, and exits 1
 # if there is a difference. SPAN_CHECK=1 passes on to views.mjs.
-# usage: view_check.sh BUILD [MODELS [COURSES]]   e.g. view_check.sh build "b" "main:C extra1:E"
+# usage: view_check.sh BUILD [MODELS [COURSES]]   e.g. view_check.sh build "b bsw" "main:C extra1:E"
 set -e
 T=$(cd "$(dirname "$0")" && pwd)
 if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one course's views
@@ -15,34 +16,43 @@ if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one cour
         extra1) HFE=orig/hfe/Holed_Out_Extra_Courses_Vol_1_FSD0298_1.hfe;;
         extra2) HFE=orig/hfe/Holed_Out_Extra_Courses_Vol_2_FSD0299_1.hfe;;
     esac
-    if [ "$WHAT" = orig ]; then DISC=$HFE; SYM=$BUILD/check/$NAME/$MODEL/symbols.json
-    else DISC=$BUILD/disc/$NAME.ssd; SYM=$BUILD/asm/$NAME/$MODEL/symbols.json; fi
-    # a course's key on a Master: 1 for the disc's first course, 2 for its second
-    KEY=$LETTER
-    if [ "$MODEL" = master ]; then case $LETTER in C|G|D) KEY=1;; *) KEY=2;; esac; fi
+    if [ "$WHAT" = orig ]; then
+        DISC=$HFE; SYM=$BUILD/check/$NAME/$MODEL/symbols.json
+        # a course's key: its letter in the front end on a Model B; in the game's menu on a Master, 1 for the disc's
+        # first course, 2 for its second
+        KEY=$LETTER
+        if [ "$MODEL" = master ]; then case $LETTER in C|G|D) KEY=1;; *) KEY=2;; esac; fi
+    else
+        DISC=$BUILD/disc/holedout.ssd
+        if [ "$MODEL" = b ]; then SYM=$BUILD/asm/main/b/symbols.json; else SYM=$BUILD/asm/main/master/symbols.json; fi
+        # the course's key in the game's menu
+        case $LETTER in C) KEY=1;; P) KEY=2;; G) KEY=3;; E) KEY=4;; D) KEY=5;; O) KEY=6;; esac
+    fi
     OUT=$BUILD/views/$WHAT/$NAME-$LETTER-$MODEL
     rm -rf "$OUT"; mkdir -p "$OUT"
     ${NODE:-node} "$T/views.mjs" "$DISC" "$SYM" "$MODEL" "$KEY" "$OUT" > "$OUT.log" 2>&1 ||
         { echo "$OUT: failed"; tail -3 "$OUT.log"; exit 1; }
     exit 0
 fi
-BUILD=$1; MODELS=${2:-"b master"}
+BUILD=$1; MODELS=${2:-"b bsw master"}
 COURSES=${3:-"main:C main:P extra1:G extra1:E extra2:D extra2:O"}
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 SHOTS=${SHOTS:-0}; export SHOTS
 FAIL=0
+# the original's machine for each: bsw is compared with the original on a Model B
+origof() { if [ "$1" = bsw ]; then echo b; else echo "$1"; fi; }
 for M in $MODELS; do for C in $COURSES; do
-    D=${C%%:*}; L=${C##*:}
-    [ -f "$BUILD/views/orig/$D-$L-$M/18-$SHOTS.bin" ] || echo "$BUILD orig $D $L $M"
+    D=${C%%:*}; L=${C##*:}; OM=$(origof "$M")
+    [ -f "$BUILD/views/orig/$D-$L-$OM/18-$SHOTS.bin" ] || echo "$BUILD orig $D $L $OM"
     echo "$BUILD new $D $L $M"
-done; done | xargs -n 5 -P "$JOBS" "$0" --one || FAIL=1
+done; done | sort -u | xargs -n 5 -P "$JOBS" "$0" --one || FAIL=1
 SAME=0
 for M in $MODELS; do for C in $COURSES; do
-    D=${C%%:*}-${C##*:}-$M
+    D=${C%%:*}-${C##*:}-$M; OD=${C%%:*}-${C##*:}-$(origof "$M")
     for N in 01 02 03 04 05 06 07 08 09 10 11 12 13 14 15 16 17 18; do
         S=0
         while [ $S -le $SHOTS ]; do
-            O=$BUILD/views/orig/$D/$N-$S.bin; W=$BUILD/views/new/$D/$N-$S.bin
+            O=$BUILD/views/orig/$OD/$N-$S.bin; W=$BUILD/views/new/$D/$N-$S.bin
             # a hole's shots after one with no view (views.mjs) are skipped: both runs must skip the same ones
             if [ ! -f "$O" ] && [ ! -f "$W" ]; then :
             elif cmp -s "$O" "$W"; then SAME=$((SAME + 1))
@@ -55,7 +65,8 @@ echo "$SAME views the same"
 # the mean time to draw, per machine (views.mjs's times): from loading a hole to its tee view, and from a shot's last
 # key to the next view, flight included
 for M in $MODELS; do for W in orig new; do
-    for C in $COURSES; do cat "$BUILD/views/$W/${C%%:*}-${C##*:}-$M.log"; done |
+    if [ $W = orig ]; then MM=$(origof "$M"); else MM=$M; fi
+    for C in $COURSES; do cat "$BUILD/views/$W/${C%%:*}-${C##*:}-$MM.log"; done |
         sed -n 's/.* shot \([0-9]*\): \([0-9.]*\)s.*/\1 \2/p' |
         awk -v m="$M" -v w="$W" '{ k = $1 ? "after a shot" : "from the tee"; t[k] += $2; n[k]++ }
             END { for (k in t) printf "%s %s, %s: mean %.2f s over %d views\n", m, w, k, t[k] / n[k], n[k] }'
