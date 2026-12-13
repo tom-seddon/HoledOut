@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Extract DFS files to a directory, with .inf files. Skips entries that run off the image."""
+"""Extract DFS files to a directory, with .inf files. Skips entries that run off the image.
+usage: dfsextract.py IMAGE.ssd OUTDIR"""
 import sys, os
 sys.path.insert(0, os.path.dirname(__file__))
 from dfscat import cat
@@ -14,4 +15,5 @@ for name, load, exe, ln, st, locked in fs:
     fn = name.replace('$.', '').replace('.', '_') if not name.startswith('$.') else name[2:]
     fn = fn or 'NONAME'
     open(os.path.join(outdir, fn), 'wb').write(data)
-    open(os.path.join(outdir, fn + '.inf'), 'w').write(f'{name} {load:06X} {exe:06X} {ln:06X}{" L" if locked else ""}\n')
+    # the .inf format of tom-seddon/beeb's ssd_extract.py and ssd_create.py: name load exec [L]
+    open(os.path.join(outdir, fn + '.inf'), 'w').write(f'{name} {load & 0xffffffff:08X} {exe & 0xffffffff:08X}{" L" if locked else ""}\n')

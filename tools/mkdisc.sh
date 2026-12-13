@@ -1,0 +1,16 @@
+#!/bin/sh
+# Make a 40 track SSD from the original main disc's files (ORIGDIR, from dfsextract.py), with the files assembled
+# into BDIR (C.CD, DRIVER, DRIVER2, FFEE) and MASTERDIR (C.CB) in place of the originals.
+# usage: mkdisc.sh OUT.ssd ORIGDIR BDIR MASTERDIR
+set -e
+OUT=$1; ORIG=$2; B=$3; MASTER=$4
+STAGE=$OUT.files
+rm -rf "$STAGE"; mkdir -p "$STAGE"
+cp "$ORIG"/* "$STAGE"/
+cp "$B/C.CD" "$STAGE/C_CD"
+cp "$B/DRIVER" "$STAGE/DRIVER"
+cp "$B/DRIVER2" "$STAGE/DRIVER2"
+cp "$B/FFEE" "$STAGE/FFEE"
+cp "$MASTER/C.CB" "$STAGE/C_CB"
+${PYTHON3:-python3} "$(dirname "$0")/../submodules/beeb/bin/ssd_create.py" --40 -t "HOLED OUT" -4 2 -o "$OUT" \
+    $(ls -d "$STAGE"/* | grep -v '\.inf$')

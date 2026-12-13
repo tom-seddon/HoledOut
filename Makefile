@@ -85,6 +85,19 @@ check: asm orig
 	cmp $(ASM_MASTER)/C.CB $(BUILD)/orig/main/C_CB
 	@echo "C.CD, C.CB, DRIVER, DRIVER2 and FFEE are identical to the originals"
 
+# the original main disc's files with the assembled ones in their place (submodules/beeb's ssd_create.py)
+.PHONY:disc
+disc: asm orig
+	mkdir -p $(BUILD)/disc
+	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(BUILD)/orig/main $(ASM_B) $(ASM_MASTER)
+
+# relocation test: the source assembled with SHIFT_PAD bytes inserted near the start, so nearly everything moves; hole 1
+# played on a Model B and a Master must give the same view as the original disc's
+SHIFT_PAD?=37
+.PHONY:shift_test
+shift_test: orig node_modules/.package-lock.json
+	BEEBASM=$(BEEBASM) NODE=$(NODE) PYTHON3=$(PYTHON3) tools/shift_test.sh $(BUILD) $(BUILD)/orig/main $(ORIG_HFE)/$(DISC_main).hfe $(SHIFT_PAD)
+
 ##########################################################################
 
 # phony: zx02's Makefile decides whether anything needs rebuilding
@@ -119,4 +132,4 @@ node_modules/.package-lock.json: package.json package-lock.json
 
 .PHONY:clean
 clean:
-	rm -rf $(BUILD)/orig $(BUILD)/dis $(BUILD)/asm $(BUILD)/zx02 $(BUILD)/profile
+	rm -rf $(BUILD)/orig $(BUILD)/dis $(BUILD)/asm $(BUILD)/disc $(BUILD)/shift $(BUILD)/zx02 $(BUILD)/profile

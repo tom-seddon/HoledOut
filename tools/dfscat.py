@@ -16,8 +16,9 @@ def cat(d):
         exe = m[2] | m[3] << 8 | ((hi >> 6) & 3) << 16
         ln = m[4] | m[5] << 8 | ((hi >> 4) & 3) << 16
         st = m[7] | (hi & 3) << 8
-        if load & 0x30000: load |= 0xff0000
-        if exe & 0x30000: exe |= 0xff0000
+        # top bits 11 mean an I/O processor address, &FFFFxxxx
+        if load & 0x30000 == 0x30000: load = 0xffff0000 | load & 0xffff
+        if exe & 0x30000 == 0x30000: exe = 0xffff0000 | exe & 0xffff
         files.append((dr + '.' + name, load, exe, ln, st, locked))
     return title, boot, sectors, files
 if __name__ == '__main__':
@@ -26,4 +27,4 @@ if __name__ == '__main__':
         t, b, s, fs = cat(d)
         print(f'== {p}\n   title={t!r} opt4={b} sectors={s}')
         for f in sorted(fs, key=lambda f: f[4]):
-            print(f'   {f[0]:10} {f[1]:06X} {f[2]:06X} {f[3]:06X} sec={f[4]:03X} {"L" if f[5] else ""}')
+            print(f'   {f[0]:10} {f[1]:08X} {f[2]:08X} {f[3]:06X} sec={f[4]:03X} {"L" if f[5] else ""}')

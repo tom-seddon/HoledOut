@@ -23,6 +23,11 @@ compression, and a faster hole redraw, keeping the 32K Model B working. Findings
 - `make` (= `make orig dis check`): decode the HFEs to `build/orig/NAME.ssd` and extract them to `build/orig/NAME/`
   (`main`, `extra1`, `extra2`), trace-disassemble C.CD and C.CB to `build/dis/cd.lst` and `cb.lst`, assemble `src/`
   into `build/asm/b` and `build/asm/master`, and compare every file with the original, byte for byte.
+- `make disc`: `build/disc/holedout.ssd`, the original main disc's files with the assembled ones in their place.
+- `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes
+  inserted before `L1143`, so nearly everything moves, then plays hole 1 on a Model B and a Master and compares the
+  view with the original disc's. Run it after changing the source in ways the byte-for-byte check can't cover. It only
+  exercises start-up and drawing hole 1.
 - `make zx02`: build zx02 with its own Makefile into `build/zx02`. That needs GNU make 3.82 or later; macOS's make
   is 3.81, so the Makefile runs `gmake` for it there (`RECENT_GNU_MAKE`).
 - `make compress_stats`: ZX02 sizes of the courses and code.

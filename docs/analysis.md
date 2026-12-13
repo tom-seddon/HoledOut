@@ -72,3 +72,22 @@ Within MOS time: one call of &1990 (two lines running ~16,000 units off screen, 
 | code (C.CD, C.CB, SCREEN, !BOOT, small files) | 45,300 | 22,516 |
 
 A 40 track single sided disc holds 398 x 256 = 101,888 bytes.
+
+## Reassembly (`src/`)
+
+C.CB and C.CD are the same program; C.CD is longer in places, so most of C.CB sits 25-49 bytes lower. One source
+builds both (`MASTER`), aligned instruction by instruction by `tools/mkmerged.py`. They really differ in:
+
+- choosing the hole's data: on the Model B a letter in the `"M.A"` file name (`L2F09`) and an OSFILE load
+  (block at `L4050`, to &4100); on the Master a sideways RAM address (C.CB &2EE8-&2EEA) and a copy from the bank;
+- start-up: C.CD clears more tables (&1353-&139A, &3B7F-&3B90, &1537-&153A);
+- the B's course reload (`"/ PINE1"`, `"/ CONE1"` OSCLI strings at `L2F9D`, `L2FA5`).
+
+Addresses not found by tracing, made symbolic: word tables at `L3BEB`, `L3BF9` (sprites) and `L3C8B` (messages);
+LDX #/LDY # pairs for OS calls and messages; LDA #/STA pairs setting VDUV (`L1C15`) and a pointer at `L3606`;
+unreachable code at C.CD &1C08. The first shift test failed on the VDUV pair: everything drew except the
+ground and trees.
+
+&1353-&139A holds stale bytes from an earlier assembly in both versions (C.CD clears it at start-up).
+
+Hole 1 takes 18.97 s to draw on a Master (20.47 s on a Model B): the same renderer.
