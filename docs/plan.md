@@ -5,8 +5,9 @@ layout, build and rules, and `docs/analysis.md` for the findings and measurement
 next steps, and should be kept current (cut what's done, add what's decided).
 
 **Where things stand (2026-12-13):** the renderer work is at a good point and merged into `main` (not pushed): Tom
-tried the discs, finds them usefully quicker, and has paused it there. The loader and compression (A below) is next,
-prompted by the load times: start the `loader` branch from `main`.
+tried the discs, finds them usefully quicker, and has paused it there. The loader and compression (A below) is on the
+`loader` branch, not yet merged: all six courses on one 40 track disc (`make disc`), with no `*SAVE`s, loading much
+quicker on a B and starting much sooner on a Master.
 
 ## The goal
 
@@ -74,6 +75,57 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   part of their time. Hole 1 on a B (`make profile`): 20.46 s -> 10.08 s.
 - Free: C.CD 16 bytes below &4100, C.CB 9, DRIVER 3; &03B3-&03DF (45 bytes, the cassette filing system's
   workspace) unused.
+
+## Done on `loader` (not merged)
+
+- `tools/loadtime.mjs` (`make load_times`): where the waiting goes, start to hole 1 and hole by hole, on the original
+  disc and the improved one (`docs/analysis.md`, Loading, has the figures).
+- The front end from source (`src/boot.6502`: Baron's `BASIC` block, the original's listing, byte for byte with the
+  start stub), and an improved listing under `ORIGINAL = 0`: no course question (the game's menu asks), FFEE loaded
+  once and first, no second CHAIN (the start sets OSHWM to &11, so BASIC's PAGE is where the file loads, and OLD
+  repairs the empty-program mark BASIC puts there), SCREEN packed, a sideways RAM probe (`FNsw`, any machine: a bank
+  with no ROM registered, no ROM header, and RAM at &BFFF), and R% loading C.CB (bank found, passed in &8F, which R%
+  copies to &6F) or C.CD, spt and DRIVER itself.
+- Course files (`src/layout.6502` says how it all fits): each course is `COURSE_SPLIT` files (default 2, halves),
+  `H.CONE1`, `H.CONE2` ... `H.OWLE2`, each its holes as one ZX02 stream with the unpacking code behind
+  (`src/course.6502`, the kit's depacker forked in `src/zx02.6502` with an early stop), built by `tools/mkcourses.py`.
+  The game (`load_file`) turns the display off (CRTC R8), saves the panel's columns that the file will cover into
+  the view below, loads the whole file into the screen with OSFILE at its own address, and calls its code, which
+  unpacks in place and takes the hole wanted (C.CD: `COURSE_HOLE`, stopping once it is out) or all nine into a
+  sideways RAM bank (C.CB: `COURSE_BANK`), then puts the panel back; `load_done` clears the view, turns the display
+  on and marks the span tables dirty (the B's DFS puts its catalogue over them). Halves against thirds, measured: 0.2
+  s a hole less in thirds, for 17 more sectors and 6 more files; halves kept.
+- The course menu (all six courses) is a file per build, `H.MENUB` and `H.MENUS`, loaded at the start of every round
+  into the view of the screen's bottom row, hidden meanwhile (CRTC R6 = 23). Both builds start a round there, as the
+  Master's did; the B's round end no longer reloads the course from the front end's files. C.CB loads the course into
+  sideways RAM only when it isn't the one already there (`bank_course`).
+- BREAK: DRIVER pointed the MOS's BREAK intercept at &07E0 as a number, which stopped being `L07E0` when the renderer
+  work moved DRIVER down a byte, so on `main` BREAK in play hangs the improved game. Fixed here (by label): BREAK goes
+  back to the front end on all three machines, as on the original.
+- C.CB is the sideways RAM build on any machine; jsbeeb's DFS Model Bs all have sideways RAM, so `tools/beeb.mjs`'s
+  `open({ swram: false })` makes the plain 32K B. `make views` has three machines: `b` (C.CD), `bsw` (a B running
+  C.CB, compared with the original on a B) and `master`.
+- The disc (`tools/mkdisc.sh`): 21 files, 371 of a 40 track disc's 398 sectors, read only (nothing is saved).
+  `tools/patchdisc.sh` is the old disc builder, which `make shift_test` still uses (the original game).
+- Room after this: C.CD 75 bytes free below &4100, C.CB 48. The loading code is in the game (below &4100), not the
+  stack page; the loading borrows zero page &A0-&A7 (the NMI workspace) and the menu &9F.
+
+## Next on `loader`
+
+- Checks still to do: a whole round played to its end and the next round's menu (checked so far by jumping to the
+  round's start, `M1165`, from hole 1: other courses and the same one again, on a B and a Master), match play and several players (the menu
+  clears the tables a round uses, as C.CB's start did: check it is all of them, on the B too), BREAK from the menu and while loading, a write-protected disc (nothing writes now), and the beeb-target-matrix skill's runs on the other filing systems
+  jsbeeb has them (DFS 0.9, 1770 DFS).
+- Packing C.CD and C.CB (49 sectors each, ~30 packed): not needed for room now, but would cut the 3 s load after
+  the last answer; needs a loader that can unpack over &1100 upwards.
+- The BREAK intercept (Tom: once everything works, think about removing it; it would save a few bytes). DRIVER's
+  start (`L07C8`) points the MOS's BREAK intercept (OSBYTE &F7-&F9) at `L07E0`, which the MOS calls twice on each
+  BREAK. Each time it selects MODE 7 (VDU 22,7) and calls OSBYTE 3 with X=2, which turns the screen output off. As
+  far as seen so far, that hides the MOS's start-up message, and !BOOT's `*FX3` turns the screen on again. It is
+  30 bytes in DRIVER plus 21 to set it up. What it does exactly, and what BREAK looks like without it, still to check.
+- Econet: the loading borrows the NMI workspace (&A0-&A7) between filing system calls. Econet's NFS may keep an NMI
+  handler installed between file operations, so look at this again if Econet matters (noted in `src/layout.6502`).
+- The extend-the-shift-test item below now covers `ORIGINAL = 0`'s new code too: it only runs hole 1 of the original.
 
 ## Next: two pieces of work, each on its own branch
 

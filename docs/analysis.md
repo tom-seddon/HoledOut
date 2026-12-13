@@ -83,6 +83,35 @@ Within MOS time:
 
 A 40 track single sided disc holds 398 x 256 = 101,888 bytes.
 
+Per file of the improved disc (`tools/mkcourses.py`, `tools/mkscreen.py`): a course in halves is 3,433-5,009 bytes
+packed per half (Cone Links and Pine Isles pack best, ~3.5K; the extra courses ~4.7-5K); in thirds 2,281-3,411. All
+six courses: 228 sectors in halves, 245 in thirds. Each file also carries the unpacking code (~330 bytes). SCREEN
+packs from 12,160 to 2,516 bytes.
+
+## Loading (jsbeeb, `tools/loadtime.mjs`, `make load_times`)
+
+jsbeeb times the disc realistically, the motor's spin-up included (about 1 s when it has stopped), and a load can vary
+by up to ~0.8 s with where the disc is in its turn; these are single runs.
+
+The original (main disc):
+- Model B: boot to the first question 5.7-7.2 s (`*RUN !BOOT`, which then CHAINs itself again from &1100, 0.75-1.15
+  s; SCREEN, 12K, 1.5-2.3 s; FFEE loaded twice). From the last answer to hole 1's first triangle 33-35 s: the loading
+  screen ~2.6 s, `RUN CONE1` ~2.5 s, its 18 `*SAVE`s and CONE2 ~17.6 s, DRIVER2, C.CD, spt and DRIVER ~4.9 s, `M.A`
+  0.26 s (the motor still running), a fixed 3 s wait, ~4.45 s of hole setup. Each later hole, the motor stopped
+  (5 s idle): `L2F0B` takes 4.13-4.31 s (~1.1 s to load `M.x`, then the 3 s wait), ~8.6 s to the first triangle.
+- Master: four `*SRLOAD`s of 6.3 s each before the first question (32.7-33.4 s); after the last answer ~6 s to the
+  game (C.CB 3.7 s), from the menu key to hole 1's first triangle ~3.1 s; each later hole 0.01 s from sideways RAM.
+
+The improved game (`build/disc/holedout.ssd`, halves):
+- First question: 3.8 s on a B, 3.9 s on a Master (SCREEN packed and unpacked by FFEE, no second CHAIN, FFEE once,
+  no `*SRLOAD`s). The screen there is byte for byte the original's.
+- Last answer to the course menu ~8.7 s on a B (the loading screen ~2.4 s, C.CD 3.0 s, spt 0.7 s, DRIVER, the menu
+  file 0.5 s); menu key to hole 1's first triangle 3.9 s on a 32K B, ~4.9-5.3 s on a Master for a course not in
+  sideways RAM yet (both halves loaded, ~2.8 s), ~3.1 s for the one already there.
+- Each later hole on a 32K B, the motor stopped: `L2F0B` 2.27-2.52 s (OSFILE of a half, 15-21 sectors, and the
+  unpack, up to ~0.2 s, less for a half's early holes: it stops after the hole wanted), 5.0-5.5 s to the first
+  triangle. In thirds: 2.10-2.32 s, 4.7-5.4 s: about 0.2 s a hole less, for 17 more sectors and 6 more files.
+
 ## Reassembly (`src/`)
 
 C.CB and C.CD are the same program; C.CD is longer in places, so most of C.CB sits 25-49 bytes lower. One source
