@@ -590,10 +590,10 @@ ENDIF
     LDX #&4C                         \ 07CA/07CA A2 4C
     JSR OSBYTE                       \ 07CC/07CC 20 F4 FF
     LDA #&F8                         \ 07CF/07CF A9 F8
-    LDX #&E0                         \ 07D1/07D1 A2 E0
+    LDX #LO(L07E0)                   \ 07D1/07D1 A2 E0  the BREAK intercept: JMP L07E0
     JSR OSBYTE                       \ 07D3/07D3 20 F4 FF
     LDA #&F9                         \ 07D6/07D6 A9 F9
-    LDX #&07                         \ 07D8/07D8 A2 07
+    LDX #HI(L07E0)                   \ 07D8/07D8 A2 07
     JSR OSBYTE                       \ 07DA/07DA 20 F4 FF
     JMP L1143                        \ 07DD/07DD 4C 43 11
 .L07E0
