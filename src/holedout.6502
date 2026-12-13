@@ -502,8 +502,52 @@ SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
 ENDSECTION
 
 \ --------------------------------------------------------------------------------------------------------------
-\ The game: below &4100, where each hole's data goes
-SECTION main, org = &1100, guard = &4100, filename = {"C.CD", "C.CB"}[MASTER], exec = &FFFFFFFF
+\ The game: below &4100, where each hole's data goes (under ORIGINAL = 0, all but the start-up code at its end)
+\ Start-up, run once from DRIVER. Under ORIGINAL = 0 it goes at the end of the file, above &4100, where the first
+\ hole's data overwrites it (see L1143 there). On a Master, M1165 onwards stays: quitting a round comes back to it.
+MACRO startup_a
+    LDA #&C8                         \ 1143/1143 A9 C8
+    LDX #&01                         \ 1145/1145 A2 01
+    LDY #&00                         \ 1147/1147 A0 00
+    JSR OSBYTE                       \ 1149/1149 20 F4 FF
+    LDA #&FF                         \ 114C/114C A9 FF
+    LDX #&00                         \ 114E/114E A2 00
+    LDY #&F7                         \ 1150/1150 A0 F7
+    JSR OSBYTE                       \ 1152/1152 20 F4 FF
+    LDA #&00                         \ 1155/1155 A9 00
+    STA &22                          \ 1157/1157 85 22
+    JSR L1C15                        \ 1159/1159 20 15 1C
+    LDX #&04                         \ 115C/115C A2 04
+.loop
+    TXA                              \ 115E/115E 8A
+    STA L147A,X                      \ 115F/115F 9D 7A 14
+    DEX                              \ 1162/1162 CA
+    BNE loop                         \ 1163/1163 D0 F9
+ENDMACRO
+MACRO startup_b \ Model B
+    LDA #&41                         \ 1165/---- A9 41
+    STA L2F09                        \ 1167/1167 8D 09 2F
+    LDX #&47                         \ 116A/---- A2 47
+    LDA #&00                         \ 116C/---- A9 00
+.clear1
+    STA L1353,X                      \ 116E/---- 9D 53 13
+    DEX                              \ 1171/---- CA
+    BPL clear1                       \ 1172/---- 10 FA
+    STA L123D                        \ 1174/---- 8D 3D 12
+    LDX #&11                         \ 1177/---- A2 11
+.clear2
+    STA L3B7F,X                      \ 1179/---- 9D 7F 3B
+    DEX                              \ 117C/---- CA
+    BPL clear2                       \ 117D/---- 10 FA
+    LDX #&03                         \ 117F/---- A2 03
+    LDA #&FF                         \ 1181/---- A9 FF
+.clear3
+    STA L1537,X                      \ 1183/---- 9D 37 15
+    DEX                              \ 1186/---- CA
+    BPL clear3                       \ 1187/---- 10 FA
+ENDMACRO
+
+SECTION main, org = &1100, guard = {&4400, &4100}[ORIGINAL], filename = {"C.CD", "C.CB"}[MASTER], exec = &FFFFFFFF
 .main_start
 .L1100
     PHA                              \ 1100/1100 48
@@ -543,53 +587,19 @@ SECTION main, org = &1100, guard = &4100, filename = {"C.CD", "C.CB"}[MASTER], e
     LDX #&02                         \ 113E/113E A2 02
     JMP L1124                        \ 1140/1140 4C 24 11
 .L1143
-IF ORIGINAL = 0
-    JSR span_dirty_all
+    \ DRIVER is assembled with the B and used by both machines: what it calls must be at the same place in both
+    ASSERT L1100 = &1100 AND L1124 = &1124 AND L1134 = &1134 AND L1143 = &1143, "DRIVER's calls into C.CD moved"
+IF ORIGINAL
+    startup_a
+ELSE
+    JMP startup                      \ DRIVER, shared by both machines, enters here
 ENDIF
-    LDA #&C8                         \ 1143/1143 A9 C8
-    LDX #&01                         \ 1145/1145 A2 01
-    LDY #&00                         \ 1147/1147 A0 00
-    JSR OSBYTE                       \ 1149/1149 20 F4 FF
-    LDA #&FF                         \ 114C/114C A9 FF
-    LDX #&00                         \ 114E/114E A2 00
-    LDY #&F7                         \ 1150/1150 A0 F7
-    JSR OSBYTE                       \ 1152/1152 20 F4 FF
-    LDA #&00                         \ 1155/1155 A9 00
-    STA &22                          \ 1157/1157 85 22
-    JSR L1C15                        \ 1159/1159 20 15 1C
-    LDX #&04                         \ 115C/115C A2 04
-.L115E
-    TXA                              \ 115E/115E 8A
-    STA L147A,X                      \ 115F/115F 9D 7A 14
-    DEX                              \ 1162/1162 CA
-    BNE L115E                        \ 1163/1163 D0 F9
 IF MASTER
 .M1165
     LDA #&B6                         \ ----/1165 A9 B6
-ELSE
-    LDA #&41                         \ 1165/---- A9 41
-ENDIF
     STA L2F09                        \ 1167/1167 8D 09 2F
-IF MASTER
-ELSE
-    LDX #&47                         \ 116A/---- A2 47
-    LDA #&00                         \ 116C/---- A9 00
-.L116E
-    STA L1353,X                      \ 116E/---- 9D 53 13
-    DEX                              \ 1171/---- CA
-    BPL L116E                        \ 1172/---- 10 FA
-    STA L123D                        \ 1174/---- 8D 3D 12
-    LDX #&11                         \ 1177/---- A2 11
-.L1179
-    STA L3B7F,X                      \ 1179/---- 9D 7F 3B
-    DEX                              \ 117C/---- CA
-    BPL L1179                        \ 117D/---- 10 FA
-    LDX #&03                         \ 117F/---- A2 03
-    LDA #&FF                         \ 1181/---- A9 FF
-.L1183
-    STA L1537,X                      \ 1183/---- 9D 37 15
-    DEX                              \ 1186/---- CA
-    BPL L1183                        \ 1187/---- 10 FA
+ELIF ORIGINAL
+    startup_b
 ENDIF
 .L1189
     JSR L2F0B                        \ 1189/116A 20 0B 2F
@@ -5968,9 +5978,16 @@ ENDIF
     EQUB &19,&04,&38,&00,&44,&02,&19,&05,&C7,&03,&44,&02,&19,&04,&38,&00        \ 3B57/3B44 ..8.D.....D...8.
     EQUB &A4,&01,&19,&05,&C7,&03,&A4,&01,&19,&04,&38,&00,&04,&01,&19,&05        \ 3B67/3B54 ..........8.....
     EQUB &C7,&03,&04,&01,&12,&00,&80,&FF                                        \ 3B77/3B64 ........
+IF ORIGINAL
 .L3B7F
     EQUB &02,&64,&00,&19,&05,&98,&02,&DC,&00,&19,&04,&30,&03,&64,&00,&19        \ 3B7F/3B6C .d.........0.d..
     EQUB &05,&30                                                                \ 3B8F/3B7C .0
+ELSE
+\ A value for each of the 18 holes (L1266 writes, the scorecard at L366C reads), cleared at the start of a round
+\ (startup_b, M2F25): as workspace it needn't be in the file. &03A1-&03DF is the cassette filing system's workspace,
+\ unused with a disc; the game itself uses &0380-&03A0.
+L3B7F = &03A1
+ENDIF
 IF ORIGINAL = 0
 \ L1990's lines, in the order sent, the ends filled in. The right one is drawn upwards (the same pixels: a line
 \ includes both ends), so that with the last MOVE the graphics cursor and the point before it are where the old
@@ -6176,6 +6193,19 @@ ENDIF
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 40B7/409D ................
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 40C7/40AD ................
     EQUB &00,&00                                                                \ 40D7/40BD ..
+IF ORIGINAL = 0
+    ASSERT P% <= &4100, "C.CD reaches the hole data at &4100"
+\ Start-up, entered from DRIVER through L1143: above &4100, overwritten by the first hole's data once it has run.
+.startup
+    JSR span_dirty_all
+    startup_a
+IF MASTER
+    JMP M1165
+ELSE
+    startup_b
+    JMP L1189
+ENDIF
+ENDIF
 .main_end
 ENDSECTION
 
