@@ -52,6 +52,28 @@ the local jsbeeb-mcp. Use the latest versions: when refreshing, check `npm view 
 `tools/beeb.mjs` holds the helpers for headless runs (`startHole1` plays the front end to hole 1 on either machine).
 Its `open()` traps BRKs: any run that meets one throws `BRK at &xxxx` (`make brk_check` proves it still fires).
 
+## Skills
+
+`.claude/skills/` holds Rich Talbot-Watkins's `beeb-baron` (a submodule: write and review `.6502` the way it says,
+but this project's own files win where they differ) and seven skills copied from Kieran Connell's beeb-port-kit
+(`submodules/beeb-port-kit`): `beeb-identical-build`, `beeb-cycle-timing`, `beeb-buffer-oracle`,
+`beeb-oracle-harness`, `beeb-ram-hunt`, `beeb-dataflow`, `beeb-target-matrix`. The kit is about porting games to the
+BBC; this project rebuilds a BBC original and improves it, the job in its `PORTING.md` §2.1c (Stryker's Run). Its
+advice is advice: this file and `docs/` hold this project's way.
+
+What the skills look up, for this project:
+- **Targets**: Model B with 32K and DFS (jsbeeb `B-DFS1.2`), the must-have; Master 128 (`Master`), which has its own
+  build (C.CB) using sideways RAM banks 4 and 5. NMOS opcodes only, in both.
+- **Build**: `make` (assembles and checks), `make disc` for `build/disc/holedout.ssd`. Symbols:
+  `build/asm/b/symbols.json` and `build/asm/master/symbols.json`; listings `asm.lst` beside them. The same label has
+  different addresses in the two builds, so name the build when quoting one.
+- **The kit's tools**: run them in place from `submodules/beeb-port-kit/template/tools`, e.g.
+  `listing.py symbols build/asm/b/symbols.json L1A9F`, `listing.py stream build/asm/b/asm.lst`. Its `harness.mjs`
+  and the others load jsbeeb their own way; this project's harness is `tools/beeb.mjs`.
+- **Oracles**: `make check` (byte for byte against the originals), `make shift_test` (relocation), `make profile`
+  and `make draw_stats` (hole 1's drawing), `make brk_check` (the BRK trap). The original disc,
+  `orig/hfe/Holed_Out_FSD0121_1.hfe`, run in jsbeeb, is the reference for behaviour.
+
 ## Git
 
 - `README.md` is Tom's: don't write or edit it; suggest changes instead.

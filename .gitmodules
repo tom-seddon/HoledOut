@@ -7,3 +7,9 @@
 [submodule "submodules/baron"]
 	path = submodules/baron
 	url = https://github.com/waitingforvsync/baron
+[submodule "submodules/beeb-port-kit"]
+	path = submodules/beeb-port-kit
+	url = https://github.com/kieranhj/beeb-port-kit
+[submodule ".claude/skills/beeb-baron"]
+	path = .claude/skills/beeb-baron
+	url = https://github.com/waitingforvsync/beeb-baron
