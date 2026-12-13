@@ -3,12 +3,14 @@
 # on a Model B (b), a Model B with sideways RAM (bsw) and a Master: the improved game (build/disc/holedout.ssd, all six
 # courses; symbols from build/asm/main, C.CD's on b, C.CB's on bsw and master) against the original discs (orig/hfe,
 # symbols from the byte-identical build/check/NAME; bsw is compared with the original on a Model B), byte for byte.
-# The original's views are kept in BUILD/views/orig and made only if missing (for that many shots): delete them after
-# changing views.mjs. Runs JOBS emulators at once (default: the number of CPUs). Prints each difference and the mean drawing times, and exits 1
-# if there is a difference. SPAN_CHECK=1 passes on to views.mjs.
+# The original's views are kept in BUILD/views/orig and made again only if missing (for that many shots) or made by
+# another harness (stamp, below). Runs JOBS emulators at once (default: the number of CPUs). Prints each difference
+# and the mean drawing times, and exits 1 if there is a difference. SPAN_CHECK=1 passes on to views.mjs.
 # usage: view_check.sh BUILD [MODELS [COURSES]]   e.g. view_check.sh build "b bsw" "main:C extra1:E"
 set -e
 T=$(cd "$(dirname "$0")" && pwd)
+# what made a run's views: the harness and the emulator (the npm lock file pins jsbeeb)
+stamp() { cat "$T/views.mjs" "$T/beeb.mjs" "$T/../package-lock.json" | cksum; }
 if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one course's views
     BUILD=$2; WHAT=$3; NAME=$4; LETTER=$5; MODEL=$6
     case $NAME in
@@ -32,6 +34,7 @@ if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one cour
     rm -rf "$OUT"; mkdir -p "$OUT"
     ${NODE:-node} "$T/views.mjs" "$DISC" "$SYM" "$MODEL" "$KEY" "$OUT" > "$OUT.log" 2>&1 ||
         { echo "$OUT: failed"; tail -3 "$OUT.log"; exit 1; }
+    stamp > "$OUT/stamp"
     exit 0
 fi
 BUILD=$1; MODELS=${2:-"b bsw master"}
@@ -43,7 +46,8 @@ FAIL=0
 origof() { if [ "$1" = bsw ]; then echo b; else echo "$1"; fi; }
 for M in $MODELS; do for C in $COURSES; do
     D=${C%%:*}; L=${C##*:}; OM=$(origof "$M")
-    [ -f "$BUILD/views/orig/$D-$L-$OM/18-$SHOTS.bin" ] || echo "$BUILD orig $D $L $OM"
+    O=$BUILD/views/orig/$D-$L-$OM
+    [ -f "$O/18-$SHOTS.bin" ] && [ "$(cat "$O/stamp" 2>/dev/null)" = "$(stamp)" ] || echo "$BUILD orig $D $L $OM"
     echo "$BUILD new $D $L $M"
 done; done | sort -u | xargs -n 5 -P "$JOBS" "$0" --one || FAIL=1
 SAME=0

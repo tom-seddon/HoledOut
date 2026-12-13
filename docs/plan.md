@@ -133,7 +133,9 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   scores, `L11E8`), on both discs. Those logs dated from before f252d58, the commit that finished `views.mjs`'s
   shot playing. Rerun with the current tools, locally and on agentbox, all 90 views of that job match, and the
   emulator gives the same times on both machines. An old log in `build/views` can outlive the run that wrote it, so
-  check a log's date before reading anything into it.
+  check a log's date before reading anything into it. `view_check.sh` now stamps each run's views with the harness
+  and emulator that made them (`stamp`), and makes the original's again when that changes, rather than comparing
+  with views an older `views.mjs` played.
 - Econet: the loading borrows the NMI workspace (&A0-&A7) between filing system calls. Econet's NFS may keep an NMI
   handler installed between file operations, so look at this again if Econet matters (noted in `src/layout.6502`).
 - The extend-the-shift-test item below now covers `ORIGINAL = 0`'s new code too: it only runs hole 1 of the original.
