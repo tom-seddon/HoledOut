@@ -9,6 +9,7 @@ BUILD=$1; ORIG=$2; ORIGDISC=$3; PAD=${4:-16}
 OUT=$BUILD/shift; T=$(cd "$(dirname "$0")" && pwd); TOP=$(cd "$T/.." && pwd)
 rm -rf "$OUT"; mkdir -p "$OUT/b" "$OUT/master"
 grep -c '^\.L1143$' "$TOP/src/holedout.6502" > /dev/null
+cp "$TOP"/src/*.6502 "$OUT"/   # what holedout.6502 INCLUDEs, beside it
 sed "s/^\.L1143\$/    SKIP $PAD   \\\\ shift test\\
 .L1143/" "$TOP/src/holedout.6502" > "$OUT/holedout.6502"
 BARON=${BARON:-$TOP/build/baron/src/baron}
