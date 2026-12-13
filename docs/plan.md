@@ -56,6 +56,30 @@ The plan, to be costed and agreed before building:
 - RAM on the B is tight (game at &1100-&40D8, hole at &4100-&43FF, screen &4400-&7FFF; `guard`s enforce the first):
   the compressed hole's buffer and the depacker need a home. `beeb-ram-hunt` skill; the old loading code and the
   stale table at &1353 are candidates.
+- Idea (Tom, not yet costed): use screen RAM for the depacker and its buffers. Measured on the original (Cone
+  Links hole 1, Model B): when the hole loads (`L2F0B`), the view is black apart from a "PLEASE WAIT LOADING" box,
+  and the panel shows its labels only; the drawing then covers the whole view. So the view is free scratch space at
+  load time, though anything put there shows on screen until the drawing covers it. The view is 64 of the 80 bytes
+  of each line (256 pixels) by 24 character rows: 12K, as 24 runs of 512 bytes (`&4400 + 640 * row`) with the
+  panel's 128 bytes between them (3K in all). Ways to use it:
+  - Holes packed one at a time: the packed hole (~617 bytes on average) and even the depacker itself (loaded from
+    disc with the hole, so it costs no RAM that lasts) in the view, unpacking to &4100. More than 512 bytes
+    contiguous means running over a panel gap (redraw the panel afterwards) or a depacker that skips the gaps.
+  - Priming each hole with the one before (11K less on disc): copy the old hole from &4100 into the view in front of
+    the output. Holes always load in order (`L2F09` counts up), but hole 1 (and 10?) would have no previous hole.
+  - Whole courses (the best ratio) need 13.5K of output: more than the view, but the whole screen (15K, contiguous)
+    holds it with in-place unpacking, at the cost of redrawing the panel and loading the whole packed course for
+    each hole. ZX02 can stop once hole n is out.
+  - Hiding the noise (Tom): set all four colours to black while loading and unpacking (losing the loading box is
+    acceptable), then put back what was there. Store with the hole a packed copy of the screen as it was over the
+    region the load used (black view, panel labels, the loading box), unpack it over that region, and restore the
+    palette. It should pack to very little. The screen at load time is probably the same for every hole of a course
+    (only the course name in the panel differs), so one copy per course file might do. Don't hard-code the palette:
+    restore what was set. Overlaps to work through: the depacker and the restore data can't be in the region they
+    restore while it runs. So either the depacker lives outside that region (in permanent RAM, or in screen bytes left
+    unrestored, a few bytes of junk until the drawing covers them), or the restore writes over the depacker last.
+  - The Master can stage through screen RAM at course start to unpack into sideways RAM. If the renderer later
+    draws into shadow RAM, check which RAM the screen addresses then mean.
 - A six-course menu: in the BASIC (Baron can hold BASIC as text: `BASIC`...`ENDBASIC`) for the B, and the game's
   own menu for the Master. On the Master, sideways RAM could hold more than two courses (all six packed whole are
   51,142 bytes) or unpack the chosen one into banks 4/5 as now.
@@ -97,4 +121,4 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   reassembly; that passing means the setup is right.
 - jsbeeb's tests (`make profile`, `make shift_test`, `make brk_check`) run headless through the local npm packages.
   `.mcp.json` runs the local jsbeeb-mcp for the jsbeeb MCP tools.
-- The repository had no remote when this was written.
+- The repository has a remote, `origin`.
