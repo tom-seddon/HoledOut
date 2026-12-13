@@ -107,6 +107,10 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   C.CB, compared with the original on a B) and `master`.
 - The disc (`tools/mkdisc.sh`): 21 files, 371 of a 40 track disc's 398 sectors, read only (nothing is saved).
   `tools/patchdisc.sh` is the old disc builder, which `make shift_test` still uses (the original game).
+- `make views` (agentbox, all of the above): 1620 views the same, every hole of all six courses on `b`, `bsw` and
+  `master`. Means from the tee (from the hole's load): b 25.75 s -> 12.65 s (15.00 s before the loader work: each
+  hole now loads in ~2.3 s rather than ~4.1 s), bsw 11.61 s, master 19.40 s -> 11.94 s. After a shot, unchanged by
+  the loader: b 20.81 s, bsw 20.79 s, master 21.09 s.
 - Room after this: C.CD 75 bytes free below &4100, C.CB 48. The loading code is in the game (below &4100), not the
   stack page; the loading borrows zero page &A0-&A7 (the NMI workspace) and the menu &9F.
 
@@ -125,11 +129,9 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   BREAK. Each time it selects MODE 7 (VDU 22,7) and calls OSBYTE 3 with X=2, which turns the screen output off. As
   far as seen so far, that hides the MOS's start-up message, and !BOOT's `*FX3` turns the screen on again. It is
   30 bytes in DRIVER plus 21 to set it up. What it does exactly, and what BREAK looks like without it, still to check.
-- `make views` gap: on a Model B (`b`), Pine Isles hole 16 is holed at its fourth shot, and the game waits at the
-  scores (`L11E8`, a poll for RETURN, or CTRL+Q to quit). `views.mjs` presses RETURN there only after its last
-  planned shot, so the job waits 300 s and stops, on the original disc as on the improved one. Hole 16's fourth view
-  and holes 17-18 go unchecked on that machine. Fix: when the ball is holed early, take the scores as the view and go
-  on to the next hole.
+- Once, in a local `make views` run made while the disc was being rebuilt and other emulators ran, the B's Pine
+  Isles job waited 300 s at hole 16's fourth shot, in the scores' poll (`L11E8`), on both discs. The clean run on
+  agentbox passed there. If it happens again, find out why: the emulator should be deterministic.
 - Econet: the loading borrows the NMI workspace (&A0-&A7) between filing system calls. Econet's NFS may keep an NMI
   handler installed between file operations, so look at this again if Econet matters (noted in `src/layout.6502`).
 - The extend-the-shift-test item below now covers `ORIGINAL = 0`'s new code too: it only runs hole 1 of the original.
