@@ -34,7 +34,7 @@ TRACE_ENTRIES:=--entry 7C8 --entry 7E0 --entry 1143
 TRACE_FILES=--file $(BUILD)/orig/main/$(1)@1100 --file $(BUILD)/orig/main/spt@900 --file $(BUILD)/orig/main/DRIVER@426
 
 .PHONY:all
-all: orig dis check
+all: orig dis check asm
 
 ##########################################################################
 
@@ -68,32 +68,54 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 ##########################################################################
 
 # The reassembled game: src/holedout.6502 is C.CD (Model B) and DRIVER with MASTER=0, C.CB (Master) with
-# MASTER=1. `make check` assembles everything and compares it with the original files, byte for byte. Each build
-# directory gets the files, their .inf, a listing (asm.lst) and Baron's symbol dump (symbols.json).
+# MASTER=1; DISC (0, 1, 2 for main, extra1, extra2) picks the disc's two course names, the only difference between
+# the three discs' code. ORIGINAL=1 builds the game as it was; ORIGINAL=0 is the improved one.
+# `make asm` builds the improved game for each disc into $(BUILD)/asm/DISC/b and $(BUILD)/asm/DISC/master.
+# `make check` builds the original into $(BUILD)/check/DISC/b and .../master and compares every file with the
+# original disc's, byte for byte. Each build directory gets the files, their .inf, a listing (asm.lst) and Baron's
+# symbol dump (symbols.json).
 
-ASM_B:=$(BUILD)/asm/b
-ASM_MASTER:=$(BUILD)/asm/master
+ASM:=$(BUILD)/asm
+CHECK:=$(BUILD)/check
+DISC_NUMBER_main:=0
+DISC_NUMBER_extra1:=1
+DISC_NUMBER_extra2:=2
+
+# $(call ASSEMBLE,DIR,ORIGINAL,DISC): both machines' builds for one disc
+define ASSEMBLE
+mkdir -p $(1)/b $(1)/master
+$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 > $(1)/b/asm.lst
+$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
+
+endef
 
 .PHONY:asm
 asm: baron
-	mkdir -p $(ASM_B) $(ASM_MASTER)
-	$(BARON) -D MASTER=0 -p $(ASM_B) --inf --symbols $(ASM_B)/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 > $(ASM_B)/asm.lst
-	$(BARON) -D MASTER=1 -p $(ASM_MASTER) --inf --symbols $(ASM_MASTER)/symbols.json -v src/holedout.6502 > $(ASM_MASTER)/asm.lst
+	$(foreach D,$(DISCS),$(call ASSEMBLE,$(ASM)/$(D),0,$(D)))
+
+# $(call COMPARE,DISC)
+define COMPARE
+cmp $(CHECK)/$(1)/b/C.CD $(BUILD)/orig/$(1)/C_CD
+cmp $(CHECK)/$(1)/b/DRIVER $(BUILD)/orig/$(1)/DRIVER
+cmp $(CHECK)/$(1)/b/DRIVER2 $(BUILD)/orig/$(1)/DRIVER2
+cmp $(CHECK)/$(1)/b/FFEE $(BUILD)/orig/$(1)/FFEE
+cmp $(CHECK)/$(1)/master/C.CB $(BUILD)/orig/$(1)/C_CB
+
+endef
 
 .PHONY:check
-check: asm orig
-	cmp $(ASM_B)/C.CD $(BUILD)/orig/main/C_CD
-	cmp $(ASM_B)/DRIVER $(BUILD)/orig/main/DRIVER
-	cmp $(ASM_B)/DRIVER2 $(BUILD)/orig/main/DRIVER2
-	cmp $(ASM_B)/FFEE $(BUILD)/orig/main/FFEE
-	cmp $(ASM_MASTER)/C.CB $(BUILD)/orig/main/C_CB
-	@echo "C.CD, C.CB, DRIVER, DRIVER2 and FFEE are identical to the originals"
+check: baron orig
+	$(foreach D,$(DISCS),$(call ASSEMBLE,$(CHECK)/$(D),1,$(D)))
+	$(foreach D,$(DISCS),$(call COMPARE,$(D)))
+	@echo "C.CD, C.CB, DRIVER, DRIVER2 and FFEE are identical to the originals on all three discs"
 
-# the original main disc's files with the assembled ones in their place (submodules/beeb's ssd_create.py)
+# each original disc's files with the improved game's in their place (submodules/beeb's ssd_create.py):
+# $(BUILD)/disc/main.ssd, extra1.ssd, extra2.ssd
 .PHONY:disc
 disc: asm orig
 	mkdir -p $(BUILD)/disc
-	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(BUILD)/orig/main $(ASM_B) $(ASM_MASTER)
+	$(foreach D,$(DISCS),PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/$(D).ssd $(BUILD)/orig/$(D) $(ASM)/$(D)/b $(ASM)/$(D)/master
+	)
 
 # relocation test: the source assembled with SHIFT_PAD bytes inserted near the start, so nearly everything moves; hole 1
 # played on a Model B and a Master must give the same view as the original disc's

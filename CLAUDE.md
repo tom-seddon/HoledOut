@@ -24,10 +24,15 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
 
 ## Build
 
-- `make` (= `make orig dis check`): decode the HFEs to `build/orig/NAME.ssd` and extract them to `build/orig/NAME/`
-  (`main`, `extra1`, `extra2`), trace-disassemble C.CD and C.CB to `build/dis/cd.lst` and `cb.lst`, assemble `src/`
-  into `build/asm/b` and `build/asm/master`, and compare every file with the original, byte for byte.
-- `make disc`: `build/disc/holedout.ssd`, the original main disc's files with the assembled ones in their place.
+- `make` (= `make orig dis check asm`): decode the HFEs to `build/orig/NAME.ssd` and extract them to
+  `build/orig/NAME/` (`main`, `extra1`, `extra2`), trace-disassemble C.CD and C.CB to `build/dis/cd.lst` and
+  `cb.lst`, assemble the original game (`ORIGINAL=1`) for each disc into `build/check/NAME/b` and `.../master` and
+  compare every file with that disc's, byte for byte, then assemble the improved game (`ORIGINAL=0`) into
+  `build/asm/NAME/b` and `.../master`.
+- Source flags: `MASTER` (C.CB, else C.CD), `DISC` (0, 1, 2: whose two course names, the only difference between the
+  three discs' code), `ORIGINAL` (1: the game as it was, byte for byte; 0: improved). Every change to the game goes
+  under `ORIGINAL = 0`, so `make check` keeps proving the original.
+- `make disc`: `build/disc/NAME.ssd`, each original disc's files with the improved game's in their place.
 - `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes
   inserted before `L1143`, so nearly everything moves, then plays hole 1 on a Model B and a Master and compares the
   view with the original disc's. Run it after changing the source in ways the byte-for-byte check can't cover. It only
@@ -67,11 +72,12 @@ advice is advice: this file and `docs/` hold this project's way.
 What the skills look up, for this project:
 - **Targets**: Model B with 32K and DFS (jsbeeb `B-DFS1.2`), the must-have; Master 128 (`Master`), which has its own
   build (C.CB) using sideways RAM banks 4 and 5. NMOS opcodes only, in both.
-- **Build**: `make` (assembles and checks), `make disc` for `build/disc/holedout.ssd`. Symbols:
-  `build/asm/b/symbols.json` and `build/asm/master/symbols.json`; listings `asm.lst` beside them. The same label has
+- **Build**: `make` (assembles and checks), `make disc` for `build/disc/main.ssd` (and `extra1`, `extra2`).
+  Symbols: `build/asm/main/b/symbols.json` and `build/asm/main/master/symbols.json` (the improved game; the
+  original's are under `build/check/`); listings `asm.lst` beside them. The same label has
   different addresses in the two builds, so name the build when quoting one.
 - **The kit's tools**: run them in place from `submodules/beeb-port-kit/template/tools`, e.g.
-  `listing.py symbols build/asm/b/symbols.json L1A9F`, `listing.py stream build/asm/b/asm.lst`. Its `harness.mjs`
+  `listing.py symbols build/asm/main/b/symbols.json L1A9F`, `listing.py stream build/asm/main/b/asm.lst`. Its `harness.mjs`
   and the others load jsbeeb their own way; this project's harness is `tools/beeb.mjs`.
 - **Oracles**: `make check` (byte for byte against the originals), `make shift_test` (relocation), `make profile`
   and `make draw_stats` (hole 1's drawing), `make brk_check` (the BRK trap). The original disc,

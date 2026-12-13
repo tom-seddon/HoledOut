@@ -1,5 +1,5 @@
 #!/bin/sh
-# Make a 40 track SSD from the original main disc's files (ORIGDIR, from dfsextract.py), with the files assembled
+# Make a 40 track SSD from an original disc's files (ORIGDIR, from dfsextract.py), with the files assembled
 # into BDIR (C.CD, DRIVER, DRIVER2, FFEE) and MASTERDIR (C.CB) in place of the originals.
 # usage: mkdisc.sh OUT.ssd ORIGDIR BDIR MASTERDIR
 set -e
