@@ -114,9 +114,9 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 
 - Checked: quitting a round (CTRL+Q at the scores, `L11E8`) brings the menu back, and another course then loads
   and plays, on a B and a Master. Starting a new round from `M1165` also works, with another course or the same one
-  again.
+  again. BREAK at the menu goes back to the front end (B and Master).
 - Checks still to do: a whole round played to its end and the next round's menu, match play and several players (the menu
-  clears the tables a round uses, as C.CB's start did: check it is all of them, on the B too), BREAK from the menu and while loading, a write-protected disc (nothing writes now), and the beeb-target-matrix skill's runs on the other filing systems
+  clears the tables a round uses, as C.CB's start did: check it is all of them, on the B too), BREAK while loading, a write-protected disc (nothing writes now), and the beeb-target-matrix skill's runs on the other filing systems
   jsbeeb has them (DFS 0.9, 1770 DFS).
 - Packing C.CD and C.CB (49 sectors each, ~30 packed): not needed for room now, but would cut the 3 s load after
   the last answer; needs a loader that can unpack over &1100 upwards.
