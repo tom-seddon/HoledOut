@@ -1,0 +1,6 @@
+\ -D DISC=0, 1 or 2: the disc's two courses, whose names are the only difference between the three discs' code
+\ (main disc, Extra Courses Vol 1, Vol 2). The course files are NAME1 and NAME2.
+COURSE1 = {"CONE LINKS", "GLEN AIGRE", "DUNE ROYAL"}[DISC]
+COURSE2 = {"PINE ISLES", "EAGLE PARK", "OWLET WOOD"}[DISC]
+FILE1 = {"CONE", "GLEN", "DUNE"}[DISC]
+FILE2 = {"PINE", "EAGL", "OWLE"}[DISC]

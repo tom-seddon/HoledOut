@@ -84,7 +84,7 @@ DISC_NUMBER_extra2:=2
 # $(call ASSEMBLE,DIR,ORIGINAL,DISC): both machines' builds for one disc
 define ASSEMBLE
 mkdir -p $(1)/b $(1)/master
-$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 > $(1)/b/asm.lst
+$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
 $(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
 
 endef
@@ -99,6 +99,7 @@ cmp $(CHECK)/$(1)/b/C.CD $(BUILD)/orig/$(1)/C_CD
 cmp $(CHECK)/$(1)/b/DRIVER $(BUILD)/orig/$(1)/DRIVER
 cmp $(CHECK)/$(1)/b/DRIVER2 $(BUILD)/orig/$(1)/DRIVER2
 cmp $(CHECK)/$(1)/b/FFEE $(BUILD)/orig/$(1)/FFEE
+cmp "$(CHECK)/$(1)/b/!BOOT" "$(BUILD)/orig/$(1)/!BOOT"
 cmp $(CHECK)/$(1)/master/C.CB $(BUILD)/orig/$(1)/C_CB
 
 endef
@@ -107,7 +108,7 @@ endef
 check: baron orig
 	$(foreach D,$(DISCS),$(call ASSEMBLE,$(CHECK)/$(D),1,$(D)))
 	$(foreach D,$(DISCS),$(call COMPARE,$(D)))
-	@echo "C.CD, C.CB, DRIVER, DRIVER2 and FFEE are identical to the originals on all three discs"
+	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
 # each original disc's files with the improved game's in their place (submodules/beeb's ssd_create.py):
 # $(BUILD)/disc/main.ssd, extra1.ssd, extra2.ssd
