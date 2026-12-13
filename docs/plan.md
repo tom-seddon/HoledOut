@@ -129,9 +129,11 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   BREAK. Each time it selects MODE 7 (VDU 22,7) and calls OSBYTE 3 with X=2, which turns the screen output off. As
   far as seen so far, that hides the MOS's start-up message, and !BOOT's `*FX3` turns the screen on again. It is
   30 bytes in DRIVER plus 21 to set it up. What it does exactly, and what BREAK looks like without it, still to check.
-- Once, in a local `make views` run made while the disc was being rebuilt and other emulators ran, the B's Pine
-  Isles job waited 300 s at hole 16's fourth shot, in the scores' poll (`L11E8`), on both discs. The clean run on
-  agentbox passed there. If it happens again, find out why: the emulator should be deterministic.
+- Not a bug: a `make views` log had the B's Pine Isles job stuck at hole 16's fourth shot (the game waiting at the
+  scores, `L11E8`), on both discs. Those logs dated from before f252d58, the commit that finished `views.mjs`'s
+  shot playing. Rerun with the current tools, locally and on agentbox, all 90 views of that job match, and the
+  emulator gives the same times on both machines. An old log in `build/views` can outlive the run that wrote it, so
+  check a log's date before reading anything into it.
 - Econet: the loading borrows the NMI workspace (&A0-&A7) between filing system calls. Econet's NFS may keep an NMI
   handler installed between file operations, so look at this again if Econet matters (noted in `src/layout.6502`).
 - The extend-the-shift-test item below now covers `ORIGINAL = 0`'s new code too: it only runs hole 1 of the original.
