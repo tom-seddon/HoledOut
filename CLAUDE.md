@@ -1,7 +1,10 @@
 # Holed Out
 
 Improving Holed Out (BBC Micro, 1989, Gordon J Key / The Fourth Dimension): all six courses on one disc by
-compression, and a faster hole redraw, keeping the 32K Model B working. Findings so far: `docs/analysis.md`.
+compression, and a faster hole redraw, keeping the 32K Model B working.
+
+**Start here:** `docs/plan.md` (where the work stands, the next steps, setting up on another computer), then
+`docs/analysis.md` (findings and measurements). Keep `docs/plan.md` current as work lands.
 
 ## Layout
 
@@ -73,6 +76,14 @@ What the skills look up, for this project:
 - **Oracles**: `make check` (byte for byte against the originals), `make shift_test` (relocation), `make profile`
   and `make draw_stats` (hole 1's drawing), `make brk_check` (the BRK trap). The original disc,
   `orig/hfe/Holed_Out_FSD0121_1.hfe`, run in jsbeeb, is the reference for behaviour.
+
+## Tom's preferences (from earlier sessions)
+
+- Everything generated goes under `build/`; nothing generated anywhere else (scratch in `build/work/`).
+- Tools the build needs come as submodules built by `make` (Baron, zx02), not as binaries to install.
+- Use the latest versions of tools when adding or refreshing them (jsbeeb, Baron), pinned exactly.
+- `orig/` is committed: these images have long been freely redistributed; deal with any complaint if one comes.
+- b2's debugger (label formats etc.) isn't a concern for now.
 
 ## Git
 

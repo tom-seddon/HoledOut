@@ -1,0 +1,100 @@
+# Plan: where the work stands, and what's next
+
+Written 2026-12-13 for a new session (on another computer) to pick up from. Read `CLAUDE.md` first for the
+layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
+next steps, and should be kept current (cut what's done, add what's decided).
+
+## The goal
+
+1. **One disc**: compress so the main game and both extra course discs (six courses) fit on one 40 track single
+   sided DFS disc (398 x 256 = 101,888 bytes usable, 31 files at most).
+2. **Faster redraw**: the hole view takes ~20 s to draw on a Model B after each shot.
+
+The 32K Model B with DFS must keep working. Extras that need a Master, sideways RAM or a second processor are fine
+on top. Every improvement so far is still to be built: the work to date is analysis, tooling and a verified
+reassembly.
+
+## Done (all on `main`)
+
+- HFE originals decoded (`make orig`): no protection; code identical across the three discs apart from course
+  names.
+- Analysis and profile of hole 1 (`docs/analysis.md`): where the 20.47 s goes (span fill 39%, MOS 25%, edge walk
+  17%, span clear 11%); the Model B's course start `*SAVE`s the 18 holes as `M.A`-`M.R` (~30 s, disc must be
+  writable); ZX02 sizes.
+- Byte-for-byte reassembly in Baron (`src/`, `make check`): C.CD and C.CB from one source (`MASTER`), DRIVER,
+  DRIVER2, FFEE. Relocatable as far as tested (`make shift_test`: hole 1 identical on a B and a Master with 37 bytes
+  of padding).
+- Tooling: jsbeeb harness with BRK trap (`tools/beeb.mjs`), profiler, disc builder, Baron/zx02/beeb/beeb-port-kit
+  submodules, skills in `.claude/skills/`.
+
+## Next: two pieces of work, each on its own branch
+
+Tom hasn't yet said which comes first. Ask.
+
+### A. Loader and compression (branch e.g. `loader`)
+
+What the original does:
+- `!BOOT` is a `*RUN` binary (load &1A00, exec &3200): a stub at &3200 (OSBYTEs, MODE 135; not yet fully
+  disassembled) then the BASIC front end (PAGE=&1100; text via `submodules/beeb/bin/BBCBasicToText.py`). It
+  asks the questions and picks the path: Master (OSBYTE &81 says &FD/&F5, and OSBYTE &44 says banks 4 and 5 are RAM)
+  `*SRLOAD`s both courses into banks 4/5 at &8000/&9B00 and runs `L. C.CB 1100`, `L. spt`, `*/ driver`; otherwise
+  it asks for the course and `*RUN`s `CONE1`/`PINE1`.
+- A course file (`xxxx1`, `xxxx2`, load &2000) is 9 holes x &300 at &2000-&3AFF plus a stub at &3B00 that `*SAVE`s
+  them as `M.A`-`M.I` (then `M.J`-`M.R`), then `RUN DRIVER2` (`src/driver2.6502`) loads C.CD and spt and runs DRIVER.
+- In the game (C.CD), a hole is loaded by OSFILE (block `L4050`) of the file named at `L2F07` (`"M.A"`, the letter
+  at `L2F09`) to &4100. The B can reload a course with `"/ PINE1"` / `"/ CONE1"` (`L2F9D`, `L2FA5`). C.CB instead
+  copies the hole from sideways RAM (&2EE8-&2EEA hold its address).
+- Course names appear in `!BOOT`, in C.CD/C.CB (`L3D92`, `L3D9D`; the Master's in-game menu at `L3C0E`) and in the
+  OSCLI strings above.
+
+The plan, to be costed and agreed before building:
+- One file per course: an index plus the 18 holes, each ZX02-packed alone (66,662 bytes for all six; priming each
+  hole with the previous one gives 55,306, but needs a second 768-byte buffer). Load hole n by its offset
+  (OSFIND/OSGBPB, or OSWORD &7F) and unpack to &4100 with the kit's `lib/zx02depack.6502`
+  (`submodules/beeb-port-kit/lib`). No more `*SAVE`s, so no writable disc and no ~30 s start.
+- Code packed too (~22.5K for all of it). Estimated total ~89K: fits the 40 track disc.
+- RAM on the B is tight (game at &1100-&40D8, hole at &4100-&43FF, screen &4400-&7FFF; `guard`s enforce the first):
+  the compressed hole's buffer and the depacker need a home. `beeb-ram-hunt` skill; the old loading code and the
+  stale table at &1353 are candidates.
+- A six-course menu: in the BASIC (Baron can hold BASIC as text: `BASIC`...`ENDBASIC`) for the B, and the game's
+  own menu for the Master. On the Master, sideways RAM could hold more than two courses (all six packed whole are
+  51,142 bytes) or unpack the chosen one into banks 4/5 as now.
+- The disc: currently `tools/mkdisc.sh` (ssd_create.py) from the original's files. The new disc needs its own
+  layout; Baron's `-o` could write it if C.CB can join the same run.
+
+### B. Renderer (branch e.g. `renderer`)
+
+How it works (C.CD labels; C.CB's are the same names at other addresses):
+- The game hooks VDUV (set at `L1C15` to `L1A9F`) and handles its own PLOT codes: &F5 clears the span tables
+  (`L1A8F`: &0E00 min x, &0F00 max x, 256 entries each), walks the triangle's three edges into them (`L1C50`,
+  a pixel per step via `L1C20`), then fills rows &20-&FF (`L1B68`) a pixel at a time with read-modify-write, a 2x4
+  dither (`ORA L1C15,X`, a table patched at `L1A81`) and masks at &3FF4. &FD is edges only; &F6/&F7 go to `L34ED`.
+- Screen: MODE 1, CRTC R6=24 and start &4400 (24 character rows, &4400-&7FFF); fill row &20 is the top of the view.
+- Hole 1: 882 filled triangles, median 6 rows tall, 119,422 pixels; ~20,400 OSWRCH calls. Two cheap MOS wastes:
+  `L1990` draws two lines running ~16,000 units off screen (1.27 s, one call), `L06E6` redefines a character on
+  every call (1.07 s, ~80 calls).
+- The fixes: clear and scan only the rows a triangle covers; step edges a row at a time; fill whole bytes in the
+  middle of a row; call the renderer directly rather than through the MOS's VDU queue; fix the two wastes. Rough
+  estimate 20 s -> 3-4 s on a stock B (an estimate, not measured). Master extras: draw into shadow RAM and flip.
+- Checking: the original disc in jsbeeb is the reference. Compare the finished view (`tools/hole_screen.mjs`) for
+  every hole of every course, not just hole 1, and after shots. The beeb-port-kit's Stryker's Run approach
+  (`PORTING.md` §2.1c): keep the original renderer under a flag as the oracle; seed the random numbers (the BASIC
+  seeds &85-&8E from `RND(-TIME)`) so two builds play the same game; compare by game-loop pass, not frame. Measure
+  with `make profile` before and after each change.
+
+### Before either: things worth doing early
+
+- Extend the relocation test beyond hole 1 (shots, holing out, later holes, match play): code not yet run may still
+  hold a literal address. The kit's whole-page shift and lockstep comparison (`template/tools/lockstep.mjs`,
+  `tracediff.mjs`) is stronger than the screen comparison.
+- Give labels real names as routines are understood (labels are `Lxxxx` after their C.CD address).
+
+## Setting up on another computer
+
+- Clone, then `git submodule update --init --recursive` (Baron has its own submodule), then `npm ci`.
+- Needs: Python 3, Node, CMake (and Ninja if available), a C compiler, GNU make 3.82+ for zx02 (on macOS `gmake`
+  from MacPorts or Homebrew; the Makefile calls it there). `make` builds Baron from the submodule and checks the
+  reassembly; that passing means the setup is right.
+- jsbeeb's tests (`make profile`, `make shift_test`, `make brk_check`) run headless through the local npm packages.
+  `.mcp.json` runs the local jsbeeb-mcp for the jsbeeb MCP tools.
+- The repository had no remote when this was written.
