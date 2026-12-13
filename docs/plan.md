@@ -196,9 +196,12 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   `.mcp.json` runs the local jsbeeb-mcp for the jsbeeb MCP tools.
 - The repository has a remote, `origin` (public on GitHub). Local branches may be ahead of it: nothing is pushed
   unless Tom asks.
-- Long emulator runs (`make views` above all) go much faster on a machine with many cores. Tom has a 16-core Apple
-  Silicon Mac reachable as `ssh agentbox` (passwordless, with https access to GitHub and npm) for this; the usual
-  development Mac is a 4-core Intel. How it was used: `rsync -a --delete --exclude /build --exclude /node_modules`
-  the working tree to `~/HoledOut` there (node_modules holds a native module, so run `npm ci` there rather than
-  copying it), `make`, then `make views` under `nohup` with its log in `build/work/`, checking the log for the
-  summary at the end. Its discs come out identical to the local ones. Tom offered it for the long checks.
+- Everything must run locally on one machine with nothing but the above: no target, script or tool may depend on
+  a remote machine. Tom will test a purely local run towards the end of development.
+- Tom's own setup, not part of the project: during development, run long emulator jobs (`make views` above all,
+  one emulator per CPU) on his 16-core Apple Silicon Mac, `ssh agentbox` (passwordless, with https access to GitHub
+  and npm); his usual development Mac is a 4-core Intel, where the full `make views` takes about an hour. How:
+  `rsync -a --delete --exclude /build --exclude /node_modules` the working tree to `~/HoledOut` there (node_modules
+  holds a native module, so run `npm ci` there rather than copying it), `make`, then `make views` under `nohup` with
+  its log in `build/work/`, checking the log for the summary at the end. Its discs come out identical to the local
+  ones. Where `ssh agentbox` doesn't answer, run the same thing locally.
