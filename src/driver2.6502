@@ -1,0 +1,19 @@
+\ DRIVER2: the Model B's last loading step, run by the second course file's stub once it has saved M.J-M.R.
+\ Loads the game and the golfer's sprites, then runs DRIVER, which starts the game.
+
+OSCLI = &FFF7
+
+ORG &0450
+.start
+    LDX #LO(load_game):LDY #HI(load_game):JSR OSCLI
+    LDX #LO(load_sprites):LDY #HI(load_sprites):JSR OSCLI
+    LDX #LO(run_driver):LDY #HI(run_driver):JMP OSCLI
+.load_game
+    EQUS "L. C.CD 1100", 13
+.load_sprites
+    EQUS "L. SPT 900", 13
+.run_driver
+    EQUS "RUN DRIVER", 13
+    EQUB 0                                  \ unused
+.end
+SAVE "DRIVER2", start, end, start

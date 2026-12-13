@@ -2,6 +2,7 @@
 
 PYTHON3?=python3
 NODE?=node
+BEEBASM?=beebasm
 BUILD:=build
 
 # zx02's own Makefile needs GNU make 3.82 or later; macOS's make is 3.81, so use MacPorts' (or Homebrew's) gmake there
@@ -27,7 +28,7 @@ TRACE_ENTRIES:=--entry 7C8 --entry 7E0 --entry 1143
 TRACE_FILES=--file $(BUILD)/orig/main/$(1)@1100 --file $(BUILD)/orig/main/spt@900 --file $(BUILD)/orig/main/DRIVER@426
 
 .PHONY:all
-all: orig dis
+all: orig dis check
 
 ##########################################################################
 
@@ -57,6 +58,32 @@ $(BUILD)/dis/cd.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.py
 	mkdir -p $(dir $@)
 	$(PYTHON3) tools/trace6502.py $@ $(call TRACE_FILES,C_CB) $(TRACE_ENTRIES)
+
+##########################################################################
+
+# The reassembled game: src/holedout.6502 is C.CD (Model B) and DRIVER with MASTER=0, C.CB (Master) with
+# MASTER=1. `make check` assembles everything and compares it with the original files, byte for byte.
+
+ASM_B:=$(BUILD)/asm/b
+ASM_MASTER:=$(BUILD)/asm/master
+SRC_ABS:=$(abspath src)
+
+.PHONY:asm
+asm:
+	mkdir -p $(ASM_B) $(ASM_MASTER)
+	cd $(ASM_B) && $(BEEBASM) -i $(SRC_ABS)/holedout.6502 -D MASTER=0 -v > holedout.lst
+	cd $(ASM_MASTER) && $(BEEBASM) -i $(SRC_ABS)/holedout.6502 -D MASTER=1 -v > holedout.lst
+	cd $(ASM_B) && $(BEEBASM) -i $(SRC_ABS)/driver2.6502 -v > driver2.lst
+	cd $(ASM_B) && $(BEEBASM) -i $(SRC_ABS)/ffee.6502 -v > ffee.lst
+
+.PHONY:check
+check: asm orig
+	cmp $(ASM_B)/C.CD $(BUILD)/orig/main/C_CD
+	cmp $(ASM_B)/DRIVER $(BUILD)/orig/main/DRIVER
+	cmp $(ASM_B)/DRIVER2 $(BUILD)/orig/main/DRIVER2
+	cmp $(ASM_B)/FFEE $(BUILD)/orig/main/FFEE
+	cmp $(ASM_MASTER)/C.CB $(BUILD)/orig/main/C_CB
+	@echo "C.CD, C.CB, DRIVER, DRIVER2 and FFEE are identical to the originals"
 
 ##########################################################################
 
@@ -92,4 +119,4 @@ node_modules/.package-lock.json: package.json package-lock.json
 
 .PHONY:clean
 clean:
-	rm -rf $(BUILD)/orig $(BUILD)/dis $(BUILD)/zx02 $(BUILD)/profile
+	rm -rf $(BUILD)/orig $(BUILD)/dis $(BUILD)/asm $(BUILD)/zx02 $(BUILD)/profile

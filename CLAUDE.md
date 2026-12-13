@@ -7,7 +7,12 @@ compression, and a faster hole redraw, keeping the 32K Model B working. Findings
 
 - `orig/`: the original disc images, never modified. `orig/hfe` are the originals; `orig/bbcmicro.co.uk` are
   repacked copies, for reference only.
-- `tools/`: Python and Node tools (see the top of each file).
+- `src/`: beebasm source, the master copy of the game's code. `holedout.6502` is C.CD (Model B) and DRIVER with
+  `MASTER=0`, C.CB (Master) with `MASTER=1`; `driver2.6502` and `ffee.6502` are the small files. Labels are named
+  after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
+  comments give each line's original C.CD/C.CB address and bytes.
+- `tools/`: Python and Node tools (see the top of each file). `mksrc.py` and `mkmerged.py` generated the first
+  source; edit `src/` by hand from now on rather than regenerating it.
 - `docs/`: notes.
 - `submodules/zx02`: Tom's zx02 fork (`git submodule update --init`).
 - `build/`: everything generated, and nothing else goes anywhere else. `build/work/` is a scratch area for one-off
@@ -15,8 +20,9 @@ compression, and a faster hole redraw, keeping the 32K Model B working. Findings
 
 ## Build
 
-- `make` (= `make orig dis`): decode the HFEs to `build/orig/NAME.ssd` and extract them to `build/orig/NAME/`
-  (`main`, `extra1`, `extra2`), then trace-disassemble C.CD and C.CB to `build/dis/cd.lst` and `cb.lst`.
+- `make` (= `make orig dis check`): decode the HFEs to `build/orig/NAME.ssd` and extract them to `build/orig/NAME/`
+  (`main`, `extra1`, `extra2`), trace-disassemble C.CD and C.CB to `build/dis/cd.lst` and `cb.lst`, assemble `src/`
+  into `build/asm/b` and `build/asm/master`, and compare every file with the original, byte for byte.
 - `make zx02`: build zx02 with its own Makefile into `build/zx02`. That needs GNU make 3.82 or later; macOS's make
   is 3.81, so the Makefile runs `gmake` for it there (`RECENT_GNU_MAKE`).
 - `make compress_stats`: ZX02 sizes of the courses and code.
