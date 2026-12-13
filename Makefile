@@ -169,12 +169,16 @@ compress_stats: zx02 orig
 # hole 1's drawing on a Model B, in jsbeeb: profile by routine, and counts
 
 # where the waiting goes (tools/loadtime.mjs): boot to the first question, the last answer to hole 1's first triangle,
-# and the load of each hole LOAD_HOLES after the drive has stopped, on a Model B and a Master; the original disc
+# and the load of each hole LOAD_HOLES after the drive has stopped: the original disc on a Model B and a Master, then
+# the improved one on a Model B, a Model B with sideways RAM and a Master
 LOAD_HOLES?=1-3
 .PHONY:load_times
-load_times: check node_modules/.package-lock.json
+load_times: check disc node_modules/.package-lock.json
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/b/symbols.json b S,1,RET,R,1,C,C,Y "" $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json bsw S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
 
 .PHONY:profile
 profile: $(BUILD)/dis/cd.lst node_modules/.package-lock.json

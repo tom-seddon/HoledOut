@@ -5364,6 +5364,8 @@ MENU_HOLE = &80 + 18 * HOLE_PAGES
     EQUB &00                         \ the sideways RAM bank: the front end's choice, set at start-up
 .M2EEA
     EQUB &00                         \ the hole, 0-17
+.bank_course
+    EQUB &FF                         \ the course in the bank (the menu's 0-5), none yet
 .L2F0B
     LDA L2F09
     CMP #MENU_HOLE
@@ -6835,7 +6837,11 @@ ENDIF
     BNE file_name
     JSR L2C4C
 IF MASTER
-    LDA #'1'                         \ the course into sideways RAM, a file at a time
+    LDA menu_course                  \ the course into sideways RAM, unless it is there already
+    CMP bank_course
+    BEQ bank_done
+    PHA
+    LDA #'1'                         \ a file at a time
     STA load_name + 6
     LDA #&80
     STA menu_course                  \ now the page for the file's first hole
@@ -6851,6 +6857,9 @@ IF MASTER
     STA menu_course
     CMP #MENU_HOLE
     BNE bank_file
+    PLA
+    STA bank_course
+.bank_done
     LDA #&80
     STA L2F09
     LDA #HI(L2F0B - 1)               \ load_done clears this code away, so it returns to L2F0B instead

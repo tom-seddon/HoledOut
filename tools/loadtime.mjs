@@ -8,14 +8,17 @@
 // is pointed at it, the machine idles for IDLE seconds (default 5, so the drive's motor has stopped, as in play) by
 // waiting for vsyncs from a loop put in the stack page, then L2F0B runs; the time from L2F0B to its return is the load,
 // and to the first filled triangle the setup as well.
-// usage: node tools/loadtime.mjs DISC SYMBOLS b|master KEYS [MENU] [HOLES]
+// The machine: b (a Model B, 32K, no sideways RAM), bsw (with jsbeeb's sideways RAM) or master. Which build runs
+// (C.CD or C.CB, original or improved) comes from SYMBOLS.
+// usage: node tools/loadtime.mjs DISC SYMBOLS b|bsw|master KEYS [MENU] [HOLES]
 import { open, cpu, vduv, typeKeys, symbols } from "./beeb.mjs";
 
 const [disc, symPath, which, keyList, menu = "", holes = ""] = process.argv.slice(2);
 const master = which === "master";
 const IDLE = +(process.env.IDLE || 5);
 const L = symbols(symPath);
-const s = await open({ model: master ? "Master" : "B-DFS1.2", disc });
+const s = await open({ model: master ? "Master" : "B-DFS1.2", disc, swram: which !== "b" });
+const bank = L.M2EEA !== undefined; // C.CB: the course in a sideways RAM bank
 const c = cpu(s);
 const secs = (cy) => (cy / 2e6).toFixed(2);
 const t = () => secs(s.elapsedCycles);
@@ -72,15 +75,15 @@ for (const k of keys) {
 if (menu) {
     await until(() => vduv(s) < 0x8000, "the game");
     log("the game has started");
-    // the menu waits in L2F44's key poll
-    await s.runUntilAddress(L.L2F44, 60);
+    // the menu waits in its key poll: L2F44 in the original, poll in the improved game's menu file
+    await s.runUntilAddress(L.poll ?? L.L2F44, 60);
     log(`course menu: key ${menu}`);
-    await typeKeys(s, menu, 2);
+    await typeKeys(s, menu, 0); // no frames after: the improved menu goes straight on to L2F0B
     last = s.elapsedCycles;
 }
-// the load of hole 1: L2F0B with the hole number at hole 1 (a letter of "M.x" on a Model B, &41; the hole's page in
-// sideways RAM on a Master, &80)
-const hole1 = master ? 0x80 : 0x41;
+// the load of hole 1: L2F0B with the hole number at hole 1 (C.CD: a letter, &41; C.CB: the hole's page in sideways
+// RAM, &80)
+const hole1 = bank ? 0x80 : 0x41;
 for (let tries = 0; ; tries++) {
     if (tries > 20) throw new Error("never reached the load of hole 1");
     await s.runUntilAddress(L.L2F0B, 120);
@@ -106,7 +109,7 @@ if (holes) {
     console.log(`\nhole  load s  to first triangle s   (each after ${IDLE} s idle)`);
     for (let h = h0; h <= h1; h++) {
         s.restore(base);
-        if (master) {
+        if (bank) {
             s.writeMemory(L.L2F09, [0x80 + 3 * (h - 1)]);
             s.writeMemory(L.M2EEA, [h - 1]);
         } else s.writeMemory(L.L2F09, [0x40 + h]);
