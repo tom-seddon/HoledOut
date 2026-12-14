@@ -136,7 +136,18 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   Neither supports a second processor or `*SHADOW`; both could be added (the front end could turn the Tube off, or
   ask for it to be, and the game could select main memory for the display). Untested: other DFSs and MMFS (b2), the
   B+ and the Compact (b-em), real hardware.
-- Checks still to do: whole rounds, `make rounds` (below).
+- Checked: whole rounds (`make rounds`, agentbox): one player on Glen Aigre, match play on Pine Isles and four players
+  on Glen Aigre, each on `b`, `bsw` and `master`, played to the 18th hole's scores and on into the next round from the
+  course menu that follows: 2280 screens the same, the original's against the improved game's (every view, every
+  hole's scores, the next round's first view). After a match play round the next round starts with the other player
+  and another wind: the original does the same (not a bug).
+- `make rounds` times on agentbox (16 cores; jsbeeb runs ~10x real time on one): 100 min in all. The original's
+  rounds, which choose shots by trial: one player 12 min, match play 42, four players 87 (before trials stopped at
+  `L1198`, rather than at the next view, and before the improved game replayed the original's shots: 24, 117 and 218).
+  The improved game's, replaying: 3, 7 and 13 min (before: 18, 84 and 162). The original's are kept until the harness
+  changes, so a run for a change to the game takes ~13 min. Every course (`ROUNDS='$(ROUNDS_ALL)'`, 18 rounds on each
+  machine): about 35 core-hours the first time, so ~2.5-3 h on agentbox; ~7 core-hours, ~30-40 min, after that.
+  Untried yet.
 - Packing C.CD and C.CB (49 sectors each, ~30 packed): not needed for room now, but would cut the 3 s load after
   the last answer; needs a loader that can unpack over &1100 upwards.
 - The BREAK intercept (Tom: once everything works, think about removing it; it would save a few bytes). DRIVER's
