@@ -2,7 +2,8 @@
 """Maps of Holed Out's holes, drawn from above from the original course files (docs/course_format.md says what's in
 them and how the game reads them).
 
-usage: holemap.py ORIGDIR OUTDIR
+usage: holemap.py [--far] ORIGDIR OUTDIR
+  --far    take in the far rough and its trees (below): the maps are then about half as tall again
   ORIGDIR  the original discs' files: main/, extra1/, extra2/ (build/orig, from make orig)
   OUTDIR   gets, for each course NAME (CONE, PINE, GLEN, EAGL, DUNE, OWLE):
              NAME/NN.svg, NAME/NN.png  hole NN's map (01-18)
@@ -13,10 +14,10 @@ The map is the hole as the game has it in its own units (16 to the yard), lookin
 cup, at the origin, at the top; +x is to the right as the golfer at the tee looks at the green, as the game's view
 draws it. Each area is filled as the game fills it, as a fan of triangles from its first point, in the order the
 file has them (later ones over earlier ones), in the mean colour of the game's dither for its type. Nearly every
-hole has a patch of rough far beyond the green (z -6000 to -9600) with trees on it, the wood seen behind the green,
-which makes the maps tall. Trees are the square the ball hits (L2970: within 60 units in x and z). The rings are 50
-yards apart from the cup; the dashed lines are the limits at &43EC-&43F1 (L3043). PNGs are 2 pixels a yard, written
-here without any imaging library; they have no text.
+hole has a patch of rough far beyond the green (z -5264 to -9600) with trees on it, the wood seen behind the green;
+the maps leave it out (anything wholly beyond FAR_Z), unless --far. Trees are the square the ball hits (L2970:
+within 60 units in x and z). The rings are 50 yards apart from the cup; the dashed lines are the limits at
+&43EC-&43F1 (L3043). PNGs are 2 pixels a yard, written here without any imaging library; they have no text.
 """
 import json, math, os, struct, sys, zlib
 
@@ -57,6 +58,9 @@ PNG_PALETTE = [mean_colour(t) for t in range(11)] + [
     (0, 0, 0), (96, 96, 0), (0, 255, 255), (255, 255, 255), (255, 255, 255), (255, 0, 0), (110, 110, 110),
     (200, 200, 200)]
 TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #&3C)
+# Beyond this z (250 yards behind the cup) is the far rough and its trees. In all 108 holes the far patches' points
+# and trees are at z -5264 or beyond, and every other area's points and tree at -2912 or nearer.
+FAR_Z = -4000
 
 
 def hexrgb(c):
@@ -109,19 +113,35 @@ def fan(points):
     return [(a, rim[i], rim[(i + 1) % len(rim)]) for i in range(len(rim))]
 
 
-def frame(hole):
-    """The map's extent in game units: everything, with a margin."""
-    pts = list(hole['trees']) + [hole['tee'], (0, 0)]
+def is_far(points):
+    return all(z < FAR_Z for x, z in points)
+
+
+def far_part(hole):
+    """The far rough's areas and trees: those wholly beyond FAR_Z."""
+    areas = [a for a in hole['areas'] if is_far(a['points'])]
+    trees = [t for t in hole['trees'] if is_far([t])]
+    assert all(is_far(a['points']) or all(z >= FAR_Z for x, z in a['points']) for a in hole['areas']), \
+        f'hole {hole["number"]}: an area straddles FAR_Z'
+    return areas, trees
+
+
+def frame(hole, far):
+    """The map's extent in game units: everything (but the far rough, unless far), with a margin."""
+    pts = [t for t in hole['trees'] if far or not is_far([t])] + [hole['tee'], (0, 0)]
     for a in hole['areas']:
-        pts += a['points']
+        if far or not is_far(a['points']):
+            pts += a['points']
     m = 240
     return (min(p[0] for p in pts) - m, min(p[1] for p in pts) - m,
             max(p[0] for p in pts) + m, max(p[1] for p in pts) + m)
 
 
-def svg(course, hole):
-    x0, z0, x1, z1 = frame(hole)
-    head = 520                                  # room for the title above the map, in game units
+def svg(course, hole, far):
+    x0, z0, x1, z1 = frame(hole, far)
+    far_areas, far_trees = far_part(hole)
+    note = not far and (far_areas or far_trees)
+    head = 700 if note else 520                                 # room for the title above the map, in game units
     w, h = x1 - x0, z1 - z0 + head
     scale = 1 / 8                               # SVG pixels a game unit: 2 a yard
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * scale:.0f}" height="{h * scale:.0f}" '
@@ -172,13 +192,19 @@ def svg(course, hole):
         lx += 170 + 80 * len(kind) + 120
     out.append(f'<text x="{lx}" y="{z0 - head + 430}" fill="#ccc" font-size="130">'
                f'green slope {hole["slope"][0]}, {hole["slope"][1]}</text>')
+    if note:
+        zs = [z for a in far_areas for x, z in a['points']] + [z for x, z in far_trees]
+        yards = (-max(zs) // UNITS_PER_YARD, -min(zs) // UNITS_PER_YARD)
+        out.append(f'<text x="{x0 + 100}" y="{z0 - head + 600}" fill="#999" font-size="120">not shown: the far '
+                   f'rough beyond the green, {yards[0]}-{yards[1]} yards behind the cup, '
+                   f'{len(far_trees)} trees</text>')
     out.append('</svg>')
     return '\n'.join(out) + '\n'
 
 
-def png(hole):
+def png(hole, far):
     """The same map as a palette PNG, 2 pixels a yard (8 units a pixel), without text."""
-    x0, z0, x1, z1 = frame(hole)
+    x0, z0, x1, z1 = frame(hole, far)
     k = 8
     w, h = (x1 - x0) // k + 1, (z1 - z0) // k + 1
     img = [bytearray([P_BG]) * w for _ in range(h)]
@@ -263,9 +289,12 @@ def png(hole):
 
 
 def main():
-    if len(sys.argv) != 3:
+    args = sys.argv[1:]
+    far = '--far' in args
+    args = [a for a in args if a != '--far']
+    if len(args) != 2:
         sys.exit(__doc__)
-    orig, out = sys.argv[1:]
+    orig, out = args
     index = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>Holed Out: hole maps</title><style>',
              'body{background:#222;color:#ddd;font-family:Helvetica,Arial,sans-serif}',
              'div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}img{height:420px}</style></head><body>',
@@ -279,8 +308,8 @@ def main():
             for n, hole in enumerate(holes, 1):
                 assert hole['number'] == n, f'{course} hole {n} says it is hole {hole["number"]}'
                 assert hole['end'] <= 0x43E8, f'{course} hole {n} runs into &43E8'
-                open(os.path.join(out, course, f'{n:02}.svg'), 'w').write(svg(course, hole))
-                open(os.path.join(out, course, f'{n:02}.png'), 'wb').write(png(hole))
+                open(os.path.join(out, course, f'{n:02}.svg'), 'w').write(svg(course, hole, far))
+                open(os.path.join(out, course, f'{n:02}.png'), 'wb').write(png(hole, far))
                 index.append(f'<a href="{course}/{n:02}.svg"><img src="{course}/{n:02}.svg" '
                              f'title="{NAMES[course]} {n}"></a>')
             index.append('</div>')
