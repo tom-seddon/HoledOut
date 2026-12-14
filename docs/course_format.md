@@ -180,6 +180,9 @@ From the data (`tools/holemap.py` prints them):
 
 ## The maps
 
+The maps are for the player, like a real course's map: the distances involved and the general shape of each hole. So
+they leave out what play doesn't reach (below), and `--far` is there for the whole of the data.
+
 `make maps` runs `tools/holemap.py build/orig build/maps`: `build/maps/NAME/NN.svg` and `.png` for every hole,
 `build/maps/NAME.json` (each hole as read, every field above) and `build/maps/index.html` (all of them on a page). A map
 is the hole from above in the game's units, the tee at the bottom and the cup at the top, +x to the right as seen from
