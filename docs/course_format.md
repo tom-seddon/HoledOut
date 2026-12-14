@@ -188,7 +188,8 @@ its dither's mean colour; trees are the square that stops the ball; the rings ar
 labelled where they cross the line to the tee (which is labelled with the hole's length); the dashed lines are the
 limits. The far rough and its trees are left out (anything wholly beyond z = -4000, 250 yards
 behind the cup: in every hole they are beyond -5264 and everything else nearer than -2912), which takes about a third
-off the maps' height; the SVG says what was left out, and `holemap.py --far` keeps it. The PNGs are 2 pixels a yard
+off the maps' height, and so is Owlet Wood 1's tree 394 yards right of the cup (anything beyond x = ±4000; every
+other tree and area is within ±3200). The SVG says what was left out, and `holemap.py --far` keeps it all. The PNGs are 2 pixels a yard
 and have no text; the SVGs have the course, hole, par, length, a legend and the slope, and each area has a tooltip
 with its number and type.
 

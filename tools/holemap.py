@@ -3,7 +3,8 @@
 them and how the game reads them).
 
 usage: holemap.py [--far] ORIGDIR OUTDIR
-  --far    take in the far rough and its trees (below): the maps are then about half as tall again
+  --far    take in the far rough and its trees, and any tree far to the side (below): the maps are then about half
+           as tall again
   ORIGDIR  the original discs' files: main/, extra1/, extra2/ (build/orig, from make orig)
   OUTDIR   gets, for each course NAME (CONE, PINE, GLEN, EAGL, DUNE, OWLE):
              NAME/NN.svg, NAME/NN.png  hole NN's map (01-18)
@@ -15,7 +16,8 @@ cup, at the origin, at the top; +x is to the right as the golfer at the tee look
 draws it. Each area is filled as the game fills it, as a fan of triangles from its first point, in the order the
 file has them (later ones over earlier ones), in the mean colour of the game's dither for its type. Nearly every
 hole has a patch of rough far beyond the green (z -5264 to -9600) with trees on it, the wood seen behind the green;
-the maps leave it out (anything wholly beyond FAR_Z), unless --far. Trees are the square the ball hits (L2970:
+the maps leave it out (anything wholly beyond FAR_Z), and any tree beyond FAR_X to the side (one, on Owlet Wood 1),
+unless --far. Trees are the square the ball hits (L2970:
 within 60 units in x and z). The rings are 50 yards apart from the cup, labelled along the line to the tee; the
 dashed lines are the limits at &43EC-&43F1 (L3043). PNGs are 2 pixels a yard, written here without any imaging
 library; they have no text.
@@ -62,6 +64,9 @@ TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #
 # Beyond this z (250 yards behind the cup) is the far rough and its trees. In all 108 holes the far patches' points
 # and trees are at z -5264 or beyond, and every other area's points and tree at -2912 or nearer.
 FAR_Z = -4000
+# Further than this to the side (250 yards either way) is a stray tree. In all 108 holes one tree is (6304 on Owlet
+# Wood 1), and every other tree and area point is within 3200.
+FAR_X = 4000
 
 
 def hexrgb(c):
@@ -115,20 +120,23 @@ def fan(points):
 
 
 def is_far(points):
-    return all(z < FAR_Z for x, z in points)
+    """Wholly beyond FAR_Z, or wholly beyond FAR_X to one side."""
+    return (all(z < FAR_Z for x, z in points) or all(x > FAR_X for x, z in points) or
+            all(x < -FAR_X for x, z in points))
 
 
 def far_part(hole):
-    """The far rough's areas and trees: those wholly beyond FAR_Z."""
+    """What the maps leave out unless --far: the far rough's areas and trees, and the trees far to the side."""
     areas = [a for a in hole['areas'] if is_far(a['points'])]
-    trees = [t for t in hole['trees'] if is_far([t])]
-    assert all(is_far(a['points']) or all(z >= FAR_Z for x, z in a['points']) for a in hole['areas']), \
-        f'hole {hole["number"]}: an area straddles FAR_Z'
-    return areas, trees
+    behind = [t for t in hole['trees'] if t[1] < FAR_Z]
+    aside = [t for t in hole['trees'] if is_far([t]) and t[1] >= FAR_Z]
+    assert all(is_far(a['points']) or all(z >= FAR_Z and abs(x) <= FAR_X for x, z in a['points'])
+               for a in hole['areas']), f'hole {hole["number"]}: an area straddles FAR_Z or FAR_X'
+    return areas, behind, aside
 
 
 def frame(hole, far):
-    """The map's extent in game units: everything (but the far rough, unless far), with a margin."""
+    """The map's extent in game units: everything (but what far_part has, unless far), with a margin."""
     pts = [t for t in hole['trees'] if far or not is_far([t])] + [hole['tee'], (0, 0)]
     for a in hole['areas']:
         if far or not is_far(a['points']):
@@ -140,8 +148,8 @@ def frame(hole, far):
 
 def svg(course, hole, far):
     x0, z0, x1, z1 = frame(hole, far)
-    far_areas, far_trees = far_part(hole)
-    note = not far and (far_areas or far_trees)
+    far_areas, far_trees, aside = far_part(hole)
+    note = not far and (far_areas or far_trees or aside)
     head = 700 if note else 520                                 # room for the title above the map, in game units
     w, h = x1 - x0, z1 - z0 + head
     scale = 1 / 8                               # SVG pixels a game unit: 2 a yard
@@ -200,11 +208,15 @@ def svg(course, hole, far):
     out.append(f'<text x="{lx}" y="{z0 - head + 430}" fill="#ccc" font-size="130">'
                f'green slope {hole["slope"][0]}, {hole["slope"][1]}</text>')
     if note:
-        zs = [z for a in far_areas for x, z in a['points']] + [z for x, z in far_trees]
-        yards = (-max(zs) // UNITS_PER_YARD, -min(zs) // UNITS_PER_YARD)
-        out.append(f'<text x="{x0 + 100}" y="{z0 - head + 600}" fill="#999" font-size="120">not shown: the far '
-                   f'rough beyond the green, {yards[0]}-{yards[1]} yards behind the cup, '
-                   f'{len(far_trees)} trees</text>')
+        parts = []
+        if far_areas or far_trees:
+            zs = [z for a in far_areas for x, z in a['points']] + [z for x, z in far_trees]
+            yards = (-max(zs) // UNITS_PER_YARD, -min(zs) // UNITS_PER_YARD)
+            parts.append(f'the far rough, {yards[0]}-{yards[1]} yards behind the cup ({len(far_trees)} trees)')
+        for x, z in aside:
+            parts.append(f'a tree {abs(x) // UNITS_PER_YARD} yards {"right" if x > 0 else "left"}')
+        out.append(f'<text x="{x0 + 100}" y="{z0 - head + 600}" fill="#999" font-size="120">not shown: '
+                   f'{"; ".join(parts)}</text>')
     out.append('</svg>')
     return '\n'.join(out) + '\n'
 
