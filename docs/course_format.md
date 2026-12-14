@@ -180,29 +180,27 @@ From the data (`tools/holemap.py` prints them):
 
 ## The maps
 
-The maps are for the player, like a real course's map: the distances involved and the general shape of each hole. So
-each is framed on the part that matters, with ground right up to its edges, and `--far` is there for the whole of the
-data.
+The maps are for the player, like a real course's map: advance warning of the general shape of each hole and the
+distances involved. So each is framed on the part that matters, with ground right up to its edges, and `--far` is there
+for the whole of the data.
 
 `make maps` runs `tools/holemap.py build/orig build/maps`: `build/maps/NAME/NN.svg` and `.png` for every hole,
-`build/maps/NAME.json` (each hole as read, every field above) and `build/maps/index.html` (all of them on a page). A map
-is the hole from above in the game's units, the tee at the bottom and the cup at the top, +x to the right as seen from
-the tee; the areas are filled with the same triangles in the same order as the game fills them, each in its dither's
-mean colour; trees are the square that stops the ball; the rings are 50 yards apart from the cup, labelled where they
-cross the line to the tee (which is labelled with the hole's length); the dashed lines are the limits.
+`build/maps/NAME.json` (each hole as read, every field above), `build/maps/legend.svg` (the key, the same for every map)
+and `build/maps/index.html` (all of them on a page, each course's under its par, length and the key). A map is the hole
+from above in the game's units, the tee at the bottom and the cup at the top, +x to the right as seen from the tee; the
+areas are filled with the same triangles in the same order as the game fills them, each in its dither's mean colour;
+trees are the square that stops the ball; the rings are 50 yards apart from the cup, labelled where they cross the line
+to the tee (which is labelled with the hole's length).
 
-**The frame** starts from the limits' box (x between the two x limits, z from the least z to 10 yards past the tee) and
-grows a yard at a time on each side in turn for as long as all of it is on land, that is inside some area's triangles (a
-yard is counted as land only if the yards round it are too, so the edges are land at any scale). Every hole's limits'
-box is on land, so every map is framed this way; the frames come out about the largest rectangle inside the main rough:
-159 to 167 yards either side of the centre line, from 159 to 180 yards behind the cup (the main rough's back edge is at
-180) to 38 to 83 yards beyond the tee. That leaves out the far rough beyond the green and its trees, the one tree far to
-the side (Owlet Wood 1, 394 yards right of the cup), the trees behind the tee past the end of the rough (Pine Isles 6
-and 17) and the main rough's outer edges with the trees on them. `holemap.py --far` frames everything in the data
-instead.
+**The frame**: the left, right and top edges are the limits (112 yards either side of the centre line and behind the
+cup), and the bottom edge is 10 yards below the tee box, the smallest area the tee is in (a fairway quadrilateral in
+every hole), so all of the tee box shows. Cone Links 14's tee box crosses the left limit by a yard and a half, and that
+map is that much wider. The limits aren't drawn. In every hole all of the frame is on land (no PNG has a background
+pixel). Everything outside is cut off: the far rough beyond the green, the main rough's outer parts and the trees on
+them, the odd stray tree. `holemap.py --far` frames everything in the data instead.
 
-The PNGs are 2 pixels a yard and have no text; the SVGs have the course, hole, par, length, a legend and the slope, and
-each area has a tooltip with its number and type.
+The PNGs are 2 pixels a yard (450 to 453 wide) and have no text; the SVGs have the course, hole, par, length and the
+slope above the map, and each area has a tooltip with its number and type.
 
 ## What was checked, and how
 
