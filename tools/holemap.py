@@ -16,8 +16,9 @@ draws it. Each area is filled as the game fills it, as a fan of triangles from i
 file has them (later ones over earlier ones), in the mean colour of the game's dither for its type. Nearly every
 hole has a patch of rough far beyond the green (z -5264 to -9600) with trees on it, the wood seen behind the green;
 the maps leave it out (anything wholly beyond FAR_Z), unless --far. Trees are the square the ball hits (L2970:
-within 60 units in x and z). The rings are 50 yards apart from the cup; the dashed lines are the limits at
-&43EC-&43F1 (L3043). PNGs are 2 pixels a yard, written here without any imaging library; they have no text.
+within 60 units in x and z). The rings are 50 yards apart from the cup, labelled along the line to the tee; the
+dashed lines are the limits at &43EC-&43F1 (L3043). PNGs are 2 pixels a yard, written here without any imaging
+library; they have no text.
 """
 import json, math, os, struct, sys, zlib
 
@@ -159,12 +160,18 @@ def svg(course, hole, far):
         kind = KIND.get(a['type'], f'type {a["type"]}')
         out.append(f'<path d="{"".join(d)}" fill="{hexrgb(mean_colour(a["type"]))}">'
                    f'<title>area {i}: {kind} (type {a["type"]}, {len(a["points"]) - 1} points)</title></path>')
+    tx, tz = hole['tee']
+    tee_dist = math.hypot(tx, tz)
+    labels = []
     for r in range(1, 12):                      # every 50 yards from the cup
         rad = r * 50 * UNITS_PER_YARD
         out.append(f'<circle cx="0" cy="0" r="{rad}" fill="none" stroke="#6e6e6e" stroke-width="10" '
                    f'stroke-dasharray="{"60 60" if r % 2 else "none"}"/>')
-        if r % 2 == 0:
-            out.append(f'<text x="30" y="{-rad - 30}" fill="#9a9a9a" font-size="130">{r * 50}</text>')
+        if rad < tee_dist - 160:                # labelled where it crosses the line from the cup to the tee
+            lx, lz = tx * rad / tee_dist, tz * rad / tee_dist
+            labels.append(f'<text x="{lx:.0f}" y="{lz:.0f}" fill="#ddd" font-size="120" text-anchor="middle" '
+                          f'dominant-baseline="central" stroke="#000" stroke-width="36" paint-order="stroke">'
+                          f'{r * 50}</text>')
     lim = hole['limits']
     for x in (lim['min_x'], lim['max_x']):
         out.append(f'<line x1="{x}" y1="{z0}" x2="{x}" y2="{z1}" stroke="#c8c8c8" stroke-width="14" '
@@ -174,9 +181,9 @@ def svg(course, hole, far):
     for x, z in hole['trees']:
         out.append(f'<rect x="{x - TREE_HALF}" y="{z - TREE_HALF}" width="{2 * TREE_HALF}" height="{2 * TREE_HALF}"'
                    f' fill="#606000" stroke="#0ff" stroke-width="12"/>')
-    tx, tz = hole['tee']
+    out += labels
     out.append(f'<circle cx="{tx}" cy="{tz}" r="70" fill="#fff"/>'
-               f'<text x="{tx + 110}" y="{tz + 50}" fill="#fff" font-size="150">tee</text>')
+               f'<text x="{tx + 110}" y="{tz + 50}" fill="#fff" font-size="150">tee, {hole["yards"]} yards</text>')
     out.append('<line x1="0" y1="0" x2="0" y2="-360" stroke="#fff" stroke-width="20"/>'
                '<path d="M0,-360 L220,-290 L0,-220Z" fill="#f00"/><circle cx="0" cy="0" r="40" fill="#fff"/>')
     out.append('</g>')
