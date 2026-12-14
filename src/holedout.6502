@@ -6807,6 +6807,10 @@ ENDIF
     BPL key
     BMI poll                         \ always
 .chosen
+    LDA #8                           \ the display off (CRTC R8's display skew 3) until the hole is loaded, so that
+    STA &FE00                        \ the panel's course name appears with it
+    LDA #&30
+    STA &FE01
     LDY menu_course
     LDA course_name,Y                \ its name in the panel: message &0F, pointed at it
     CLC
