@@ -177,8 +177,10 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   kept (the front end loads it all again). The improved game has neither: BREAK in play gives BASIC's prompt, and
   SHIFT+BREAK boots. The intercept's removal frees 54 bytes of DRIVER (it ends at &07CA, shared by both builds, so
   code both use could move there). Left as they were: `*FX200` (the front end's 3: BREAK clears memory, ESCAPE off;
-  the game's 1: ESCAPE off) and !BOOT's `*FX3`. After BREAK, a B's MODE 7 looks ragged (the front end's `*TV255,1`
-  lasts until a hard reset), and a Master keeps MODE 1 (its soft BREAK keeps the mode). Checked: check, shift_test,
+  the game's 1: ESCAPE off) and !BOOT's `*FX3`. After BREAK, MODE 7 keeps the front end's `*TV252,1` (R7 &18, on
+  the last displayed row, R6 &19): jsbeeb's B then draws the text unevenly, a jsbeeb bug (any `*TV252` then MODE 7
+  does it; 253-255 don't; Tom's Master 128 shows `*TV252` then BREAK as normal):
+  https://github.com/mattgodbolt/jsbeeb/issues/2127. A Master keeps MODE 1 (its soft BREAK keeps the mode). Checked: check, shift_test,
   BREAK and CTRL+BREAK in play on b, bsw and master.
 - Not a bug: a `make views` log had the B's Pine Isles job stuck at hole 16's fourth shot (the game waiting at the
   scores, `L11E8`), on both discs. Those logs dated from before f252d58, the commit that finished `views.mjs`'s
