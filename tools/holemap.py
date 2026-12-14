@@ -12,10 +12,11 @@ usage: holemap.py ORIGDIR OUTDIR
 The map is the hole as the game has it in its own units (16 to the yard), looking down: the tee at the bottom and the
 cup, at the origin, at the top; +x is to the right as the golfer at the tee looks at the green, as the game's view
 draws it. Each area is filled as the game fills it, as a fan of triangles from its first point, in the order the
-file has them (later ones over earlier ones), in the mean colour of the game's dither for its type. The first area of
-every hole is rough far beyond the green (z -9600 to -7200), with trees on it: the wood seen behind the green. Trees
-are the square the ball hits (L2970: within 60 units in x and z). The rings are 50 yards apart from the cup; the dashed lines are the limits
-at &43EC-&43F1 (L3043). PNGs are 2 pixels a yard, written here without any imaging library; they have no text.
+file has them (later ones over earlier ones), in the mean colour of the game's dither for its type. Nearly every
+hole has a patch of rough far beyond the green (z -6000 to -9600) with trees on it, the wood seen behind the green,
+which makes the maps tall. Trees are the square the ball hits (L2970: within 60 units in x and z). The rings are 50
+yards apart from the cup; the dashed lines are the limits at &43EC-&43F1 (L3043). PNGs are 2 pixels a yard, written
+here without any imaging library; they have no text.
 """
 import json, math, os, struct, sys, zlib
 
