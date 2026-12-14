@@ -7,11 +7,24 @@
 # main:P:M,RET,R,1,RET,L,4); NAME names its output (BUILD/rounds/WHAT/NAME-MODEL). The improved game's round plays the
 # original's shots (its shots.json, round.mjs's PLAN), so it runs once the original's has finished. The original's
 # rounds are kept: one is played again only if it didn't finish or round.mjs, beeb.mjs, the jsbeeb version
-# (package-lock.json) or the round's arguments have changed since (its stamp). Runs JOBS rounds at once (default: the
-# number of CPUs); exits 1 on any difference.
+# (package-lock.json) or the round's arguments have changed since (its stamp). Runs up to JOBS emulators at once
+# (default: the number of CPUs; each takes a slot, a directory in BUILD/rounds/slots), the longest rounds started first
+# (originals to play before kept ones, then by players, RETURNs in FRONT) so that they get the fast cores; exits 1 on
+# any difference.
 # usage: round_check.sh BUILD "MODELS" "NAME=ROUND ..."
 set -e
 T=$(cd "$(dirname "$0")" && pwd)
+# a slot for one emulator: wait for one of JOBS to be free
+acquire() {
+    while :; do
+        i=1
+        while [ $i -le "$JOBS" ]; do
+            if mkdir "$BUILD/rounds/slots/$i" 2>/dev/null; then SLOT=$i; return; fi
+            i=$((i + 1))
+        done
+        sleep 2
+    done
+}
 stamp() { { cat "$T/round.mjs" "$T/beeb.mjs" "$T/../package-lock.json"; echo "$* ${HOLES:-18}"; } | cksum; }
 if [ "$1" = --group ]; then # --group BUILD NAME DISCNAME LETTER FRONT ORIGMODEL "MODELS": the original, then the improved
     BUILD=$2; NAME=$3; DNAME=$4; LETTER=$5; FRONT=$6; OM=$7
@@ -49,22 +62,31 @@ if [ "$1" = --one ]; then # --one BUILD orig|new NAME DISCNAME LETTER FRONT MODE
     fi
     OUT=$BUILD/rounds/$WHAT/$NAME-$MODEL
     rm -rf "$OUT"; mkdir -p "$OUT"
+    acquire
+    trap 'rmdir "$BUILD/rounds/slots/$SLOT"' EXIT
     ${NODE:-node} "$T/round.mjs" "$DISC" "$SYM" "$MODEL" "$KEY" "$FRONT" "$OUT" > "$OUT.log" 2>&1 ||
         { echo "$OUT: failed"; tail -3 "$OUT.log"; exit 1; }
     exit 0
 fi
 BUILD=$1; MODELS=${2:-"b bsw master"}; ROUNDS=$3
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
+export JOBS
+rm -rf "$BUILD/rounds/slots"; mkdir -p "$BUILD/rounds/slots"
 FAIL=0
 origof() { if [ "$1" = bsw ]; then echo b; else echo "$1"; fi; }
-# a group per round and original machine: the original's round, then the improved game's on each machine compared with it
+# a group per round and original machine: the original's round, then the improved game's on each machine compared with
+# it. Longest first: a sort key (1 if the original is to be played, then the number of players), then the group's
+# arguments, a tab between each. Every group may start at once: the slots limit the emulators.
 for R in $ROUNDS; do
     N=${R%%=*}; R=${R#*=}; D=${R%%:*}; R=${R#*:}; L=${R%%:*}; F=${R#*:}
+    P=$(printf '%s' "$F" | tr ',' '\n' | grep -c '^RET$' || true)
     for OM in $(for M in $MODELS; do origof "$M"; done | sort -u); do
         NEW=$(for M in $MODELS; do if [ "$(origof "$M")" = "$OM" ]; then printf '%s ' "$M"; fi; done)
-        printf '%s\n' "$BUILD" "$N" "$D" "$L" "$F" "$OM" "${NEW% }"
+        O=$BUILD/rounds/orig/$N-$OM
+        if [ -f "$O/stamp" ] && [ "$(cat "$O/stamp")" = "$(stamp "$D" "$L" "$F" "$OM")" ]; then K=0; else K=1; fi
+        printf '%s%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$K" "$P" "$BUILD" "$N" "$D" "$L" "$F" "$OM" "${NEW% }"
     done
-done | tr '\n' '\0' | xargs -0 -n 7 -P "$JOBS" "$0" --group || FAIL=1
+done | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | tr '\t\n' '\0\0' | xargs -0 -n 7 -P 1000 "$0" --group || FAIL=1
 SAME=0
 for M in $MODELS; do for R in $ROUNDS; do
     N=${R%%=*}; O=$BUILD/rounds/orig/$N-$(origof "$M"); W=$BUILD/rounds/new/$N-$M
