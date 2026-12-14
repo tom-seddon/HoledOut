@@ -150,6 +150,15 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   Untried yet.
 - Packing C.CD and C.CB (49 sectors each, ~30 packed): not needed for room now, but would cut the 3 s load after
   the last answer; needs a loader that can unpack over &1100 upwards.
+- Tom's try on jsbeeb (a B with sideways RAM), fixed on `loader-fixes`: the panel's bottom row went while the course
+  menu showed (the menu was in the screen's bottom row, hidden by CRTC R6 = 23: it now loads at &4100); the course's
+  name appeared in the panel before the display went off (now off first); CTRL+BREAK hung (BASIC with the screen
+  output off: CTRL+BREAK reads the start-up options again, so nothing booted; the BREAK intercept now clears the boot
+  bit too, and goes back to the front end). Checked: check, shift_test, views (1620), rounds (2280) on agentbox.
+- Open (Tom to choose): after a course file loads, the view is cleared and stays blank for ~2.6 s while the renderer
+  sets up, before the first row is drawn (at each round's start with sideways RAM; at every hole on a 32K B). The
+  original shows its "PLEASE WAIT LOADING" box over a blank view then. Options: the box again (~45 bytes), the
+  display off until drawing starts, or leave it. Room: C.CD 96 bytes below &4100, C.CB 65.
 - The BREAK intercept (Tom: once everything works, think about removing it; it would save a few bytes). DRIVER's
   start (`L07C8`) points the MOS's BREAK intercept (OSBYTE &F7-&F9) at `L07E0`, which the MOS calls twice on each
   BREAK. Each time it selects MODE 7 (VDU 22,7) and calls OSBYTE 3 with X=2, which turns the screen output off. As
