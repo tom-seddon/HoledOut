@@ -3427,11 +3427,29 @@ ENDIF
     BEQ L22C3                        \ 2261/2242 F0 60
     LDX #&03                         \ 2263/2244 A2 03
     JSR L22C4                        \ 2265/2246 20 C4 22
+IF ORIGINAL = 0
+    \ A dividend's top byte is usually 0 (most are 20-23 bits): its first 8 steps would only shift it up a byte, the
+    \ remainder staying 0, so do that and 24 steps.
+    LDX #&20
+    LDA &53
+    BNE div_steps
+    LDY &52
+    STY &53
+    LDY &51
+    STY &52
+    LDY &50
+    STY &51
+    STA &50
+    LDX #&18
+.div_steps
+ENDIF
     LDA #&00                         \ 2268/2249 A9 00
     STA &A8                          \ 226A/224B 85 A8
     STA &A9                          \ 226C/224D 85 A9
     STA &AA                          \ 226E/224F 85 AA
+IF ORIGINAL
     LDX #&20                         \ 2270/2251 A2 20
+ENDIF
 .L2272
     ASL &50                          \ 2272/2253 06 50
     ROL &51                          \ 2274/2255 26 51
