@@ -14,5 +14,3 @@ OSBYTE = &FFF4
 OSCLI = &FFF7
 
 \ The MOS's variables (the same on a B and a Master).
-BREAK_INTERCEPT = &0287             \ JMP to call on BREAK (OSBYTE &F7-&F9)
-STARTUP_OPTIONS = &028F             \ OSBYTE &FF: bit 3 clear, BREAK alone boots the disc

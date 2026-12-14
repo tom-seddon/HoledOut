@@ -596,15 +596,12 @@ IF ORIGINAL
     LDA #&F9                         \ 07D6/07D6 A9 F9
     LDX #HI(L07E0)                   \ 07D8/07D8 A2 07
     JSR OSBYTE                       \ 07DA/07DA 20 F4 FF
-ELSE
-    LDA #&4C                         \ the BREAK intercept, JMP L07E0, written where OSBYTE &F7-&F9 would put it
-    STA BREAK_INTERCEPT
-    LDA #LO(L07E0)
-    STA BREAK_INTERCEPT + 1
-    LDA #HI(L07E0)
-    STA BREAK_INTERCEPT + 2
 ENDIF
     JMP L1143                        \ 07DD/07DD 4C 43 11
+IF ORIGINAL
+\ The BREAK intercept (the improved game has none): MODE 7 and the screen output off, hiding the MOS's start-up
+\ message until !BOOT's *FX3. The game's start-up has set BREAK to keep memory and boot the disc without SHIFT
+\ (*FX200,1, *FX255), so BREAK goes back to the front end, which loads the game again.
 .L07E0
     PHA                              \ 07E0/07E0 48
     TXA                              \ 07E1/07E1 8A
@@ -612,11 +609,6 @@ ENDIF
     TYA                              \ 07E3/07E3 98
     PHA                              \ 07E4/07E4 48
     PHP                              \ 07E5/07E5 08
-IF ORIGINAL = 0
-    LDA STARTUP_OPTIONS              \ boot without SHIFT, as the front end's *FX255 set them: a CTRL+BREAK reads the
-    AND #&F7                         \ start-up options from the keyboard links (B) or CMOS (Master) again, and would
-    STA STARTUP_OPTIONS              \ leave BASIC with the screen output off
-ENDIF
     LDA #&16                         \ 07E6/07E6 A9 16
     JSR OSWRCH                       \ 07E8/07E8 20 EE FF
     LDA #&07                         \ 07EB/07EB A9 07
@@ -631,6 +623,7 @@ ENDIF
     TAX                              \ 07FB/07FB AA
     PLA                              \ 07FC/07FC 68
     RTS                              \ 07FD/07FD 60
+ENDIF
 .driver_end
 ENDSECTION
 
