@@ -3,8 +3,7 @@
 them and how the game reads them).
 
 usage: holemap.py [--far] ORIGDIR OUTDIR
-  --far    take in the far rough and its trees, and the stray trees to the side and behind the tee (below): the maps
-           are then about half as tall again
+  --far    the whole hole, everything in the data, rather than the land round the limits (below)
   ORIGDIR  the original discs' files: main/, extra1/, extra2/ (build/orig, from make orig)
   OUTDIR   gets, for each course NAME (CONE, PINE, GLEN, EAGL, DUNE, OWLE):
              NAME/NN.svg, NAME/NN.png  hole NN's map (01-18)
@@ -14,13 +13,12 @@ usage: holemap.py [--far] ORIGDIR OUTDIR
 The map is the hole as the game has it in its own units (16 to the yard), looking down: the tee at the bottom and the
 cup, at the origin, at the top; +x is to the right as the golfer at the tee looks at the green, as the game's view draws
 it. Each area is filled as the game fills it, as a fan of triangles from its first point, in the order the file has them
-(later ones over earlier ones), in the mean colour of the game's dither for its type. Nearly every hole has a patch of
-rough far beyond the green (z -5264 to -9600) with trees on it, the wood seen behind the green; the maps leave it out
-(anything wholly beyond FAR_Z), with any tree beyond FAR_X to the side (one, on Owlet Wood 1) and any tree behind the
-tee beyond the end of the rough (six, on Pine Isles 6 and 17), unless --far. Trees are the square the ball hits (L2970:
-within 60 units in x and z). The rings are 50 yards apart from the cup, labelled along the line to the tee; the dashed
-lines are the limits at &43EC-&43F1 (L3043). PNGs are 2 pixels a yard, written here without any imaging library; they
-have no text.
+(later ones over earlier ones), in the mean colour of the game's dither for its type. Each map shows the limits' box
+(with the tee) grown as far as it can go while all of it is on land (some area), so there is ground right up to the
+map's edges: the far rough behind the green, the odd tree far to the side or behind the tee and the edges of the main
+rough fall outside it, unless --far. Trees are the square the ball hits (L2970: within 60 units in x and z). The rings
+are 50 yards apart from the cup, labelled along the line to the tee; the dashed lines are the limits at &43EC-&43F1
+(L3043). PNGs are 2 pixels a yard, written here without any imaging library; they have no text.
 """
 import json, math, os, struct, sys, zlib
 
@@ -61,12 +59,8 @@ PNG_PALETTE = [mean_colour(t) for t in range(11)] + [
     (0, 0, 0), (96, 96, 0), (0, 255, 255), (255, 255, 255), (255, 255, 255), (255, 0, 0), (110, 110, 110),
     (200, 200, 200)]
 TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #&3C)
-# Beyond this z (250 yards behind the cup) is the far rough and its trees. In all 108 holes the far patches' points
-# and trees are at z -5264 or beyond, and every other area's points and tree at -2912 or nearer.
-FAR_Z = -4000
-# Further than this to the side (250 yards either way) is a stray tree. In all 108 holes one tree is (6304 on Owlet
-# Wood 1), and every other tree and area point is within 3200.
-FAR_X = 4000
+LAND_CELL = 16          # the land frame's resolution, in game units (a yard)
+TEE_MARGIN = 160        # how much of the tee's end the land frame takes in at least, beyond the tee
 
 
 def hexrgb(c):
@@ -119,44 +113,87 @@ def fan(points):
     return [(a, rim[i], rim[(i + 1) % len(rim)]) for i in range(len(rim))]
 
 
-def is_far(points):
-    """Wholly beyond FAR_Z, or wholly beyond FAR_X to one side."""
-    return (all(z < FAR_Z for x, z in points) or all(x > FAR_X for x, z in points) or
-            all(x < -FAR_X for x, z in points))
+def fill_triangle(img, w, h, pts, c):
+    """Fill a triangle, given in pixels, into rows of bytes: the pixels whose centres are inside it."""
+    ylo = max(0, math.ceil(min(p[1] for p in pts) - 0.5))
+    yhi = min(h - 1, math.floor(max(p[1] for p in pts) - 0.5))
+    edges = [(pts[i], pts[(i + 1) % 3]) for i in range(3)]
+    for y in range(ylo, yhi + 1):
+        yc = y + 0.5
+        xs = []
+        for (ax, ay), (bx, by) in edges:
+            if (ay <= yc < by) or (by <= yc < ay):
+                xs.append(ax + (yc - ay) * (bx - ax) / (by - ay))
+        if len(xs) >= 2:
+            lo = max(0, math.ceil(min(xs) - 0.5))
+            hi = min(w - 1, math.floor(max(xs) - 0.5))
+            if hi >= lo:
+                img[y][lo:hi + 1] = bytes([c]) * (hi - lo + 1)
 
 
-def far_part(hole):
-    """What the maps leave out unless --far: the far rough's areas and the trees beyond the green, the trees far to
-    the side, and the trees behind the tee that stand beyond the end of every area (the game's view looks forward
-    from the ball, so it never shows them)."""
-    areas = [a for a in hole['areas'] if is_far(a['points'])]
-    assert all(is_far(a['points']) or all(z >= FAR_Z and abs(x) <= FAR_X for x, z in a['points'])
-               for a in hole['areas']), f'hole {hole["number"]}: an area straddles FAR_Z or FAR_X'
-    end = max(z for a in hole['areas'] if a not in areas for x, z in a['points'])
-    beyond = [t for t in hole['trees'] if t[1] < FAR_Z]
-    aside = [t for t in hole['trees'] if is_far([t]) and t[1] >= FAR_Z]
-    past_tee = [t for t in hole['trees'] if t[1] > end and t not in aside]
-    return areas, beyond, aside, past_tee
-
-
-def frame(hole, far):
-    """The map's extent in game units: everything (but what far_part has, unless far), with a margin."""
-    areas, *trees = far_part(hole)
-    left_out = [] if far else [t for group in trees for t in group]
-    pts = [t for t in hole['trees'] if t not in left_out] + [hole['tee'], (0, 0)]
-    for a in hole['areas']:
-        if far or a not in areas:
-            pts += a['points']
+def whole_frame(hole):
+    """Everything in the hole's data, with a margin."""
+    pts = list(hole['trees']) + [hole['tee'], (0, 0)] + [p for a in hole['areas'] for p in a['points']]
     m = 240
     return (min(p[0] for p in pts) - m, min(p[1] for p in pts) - m,
             max(p[0] for p in pts) + m, max(p[1] for p in pts) + m)
 
 
-def svg(course, hole, far):
-    x0, z0, x1, z1 = frame(hole, far)
-    far_areas, far_trees, aside, past_tee = far_part(hole)
-    note = not far and (far_areas or far_trees or aside or past_tee)
-    head = 700 if note else 520                                 # room for the title above the map, in game units
+def land_frame(hole):
+    """The limits' box, taking in the tee and TEE_MARGIN beyond it, grown a yard at a time on each side in turn for as
+    long as all of it is on land (inside some area's triangles), or None if the box itself isn't all on land."""
+    k = LAND_CELL
+    pts = [p for a in hole['areas'] for p in a['points']]
+    X0, Z0 = min(p[0] for p in pts), min(p[1] for p in pts)
+    w, h = (max(p[0] for p in pts) - X0) // k + 1, (max(p[1] for p in pts) - Z0) // k + 1
+    land = [bytearray(w) for _ in range(h)]
+    for a in hole['areas']:
+        for tri in fan(a['points']):
+            fill_triangle(land, w, h, [((x - X0) / k, (z - Z0) / k) for x, z in tri], 1)
+    # Only cells whose neighbours are all land count, so that the frame's edge cells are wholly on land. (Each byte is
+    # 0 or 1, so a row read as one integer ANDs byte by byte, and shifting it 8 bits moves it a cell.)
+    rows = [int.from_bytes(r, 'big') for r in land]
+    rows = [r & (r << 8) & (r >> 8) for r in rows]
+    full = (1 << (8 * w)) - 1
+    land = [((rows[y - 1] if y else 0) & rows[y] & (rows[y + 1] if y + 1 < h else 0) & full).to_bytes(w, 'big')
+            for y in range(h)]
+    s = [[0] * (w + 1) for _ in range(h + 1)]   # s[r][c]: land cells in rows < r, columns < c
+    for y in range(h):
+        acc = 0
+        for x in range(w):
+            acc += land[y][x]
+            s[y + 1][x + 1] = s[y][x + 1] + acc
+
+    def all_land(c0, r0, c1, r1):
+        return (0 <= c0 and 0 <= r0 and c1 <= w and r1 <= h and
+                s[r1][c1] - s[r0][c1] - s[r1][c0] + s[r0][c0] == (c1 - c0) * (r1 - r0))
+    lim, (tx, tz) = hole['limits'], hole['tee']
+    box = [math.floor((min(lim['min_x'], tx) - X0) / k), math.floor((lim['min_z'] - Z0) / k),
+           math.ceil((max(lim['max_x'], tx) - X0) / k), math.ceil((tz + TEE_MARGIN - Z0) / k)]
+    if not all_land(*box):
+        return None
+    grown = True
+    while grown:
+        grown = False
+        for side in range(4):
+            bigger = list(box)
+            bigger[side] += -1 if side < 2 else 1
+            if all_land(*bigger):
+                box, grown = bigger, True
+    return (X0 + box[0] * k, Z0 + box[1] * k, X0 + box[2] * k, Z0 + box[3] * k)
+
+
+def frame(hole, far):
+    """The map's extent in game units: the land round the limits, or with far (or if that can't be had) the whole."""
+    f = None if far else land_frame(hole)
+    if f is None and not far:
+        print(f'hole {hole["number"]}: the limits aren\'t all on land, so the map has the whole hole', file=sys.stderr)
+    return f or whole_frame(hole)
+
+
+def svg(course, hole, extent):
+    x0, z0, x1, z1 = extent
+    head = 700                                 # room for the title above the map, in game units
     w, h = x1 - x0, z1 - z0 + head
     scale = 1 / 8                               # SVG pixels a game unit: 2 a yard
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * scale:.0f}" height="{h * scale:.0f}" '
@@ -201,8 +238,7 @@ def svg(course, hole, far):
     out.append('<line x1="0" y1="0" x2="0" y2="-360" stroke="#fff" stroke-width="20"/>'
                '<path d="M0,-360 L220,-290 L0,-220Z" fill="#f00"/><circle cx="0" cy="0" r="40" fill="#fff"/>')
     out.append('</g>')
-    title = (f'{NAMES[course]}, hole {hole["number"]}: par {hole["par"]}, {hole["yards"]} yards '
-             f'({len(hole["trees"])} trees, {len(hole["areas"])} areas)')
+    title = f'{NAMES[course]}, hole {hole["number"]}: par {hole["par"]}, {hole["yards"]} yards'
     out.append(f'<text x="{x0 + 100}" y="{z0 - head + 220}" fill="#fff" font-size="190">{title}</text>')
     legend = [(t, KIND[t]) for t in (9, 7, 5, 1, 2, 6) if any(a['type'] == t for a in hole['areas'])]
     lx = x0 + 100
@@ -211,53 +247,21 @@ def svg(course, hole, far):
                    f'fill="{hexrgb(mean_colour(t))}" stroke="#888" stroke-width="8"/>'
                    f'<text x="{lx + 170}" y="{z0 - head + 430}" fill="#ccc" font-size="130">{kind}</text>')
         lx += 170 + 80 * len(kind) + 120
-    out.append(f'<text x="{lx}" y="{z0 - head + 430}" fill="#ccc" font-size="130">'
+    out.append(f'<text x="{x0 + 100}" y="{z0 - head + 610}" fill="#ccc" font-size="130">'
                f'green slope {hole["slope"][0]}, {hole["slope"][1]}</text>')
-    if note:
-        parts = []
-        if far_areas or far_trees:
-            zs = [z for a in far_areas for x, z in a['points']] + [z for x, z in far_trees]
-            yards = (-max(zs) // UNITS_PER_YARD, -min(zs) // UNITS_PER_YARD)
-            parts.append(f'the far rough, {yards[0]}-{yards[1]} yards behind the cup ({len(far_trees)} trees)')
-        for x, z in aside:
-            parts.append(f'a tree {abs(x) // UNITS_PER_YARD} yards {"right" if x > 0 else "left"}')
-        if past_tee:
-            yards = sorted((z - hole['tee'][1]) // UNITS_PER_YARD for x, z in past_tee)
-            span = f'{yards[0]}' if len(yards) == 1 else f'{yards[0]}-{yards[-1]}'
-            count = 'a tree' if len(yards) == 1 else f'{len(yards)} trees'
-            parts.append(f'{count} {span} yards behind the tee')
-        out.append(f'<text x="{x0 + 100}" y="{z0 - head + 600}" fill="#999" font-size="120">not shown: '
-                   f'{"; ".join(parts)}</text>')
     out.append('</svg>')
     return '\n'.join(out) + '\n'
 
 
-def png(hole, far):
+def png(hole, extent):
     """The same map as a palette PNG, 2 pixels a yard (8 units a pixel), without text."""
-    x0, z0, x1, z1 = frame(hole, far)
+    x0, z0, x1, z1 = extent
     k = 8
-    w, h = (x1 - x0) // k + 1, (z1 - z0) // k + 1
+    w, h = math.ceil((x1 - x0) / k), math.ceil((z1 - z0) / k)    # whole pixels inside the frame
     img = [bytearray([P_BG]) * w for _ in range(h)]
 
     def px(x, z):
         return (x - x0) / k, (z - z0) / k
-
-    def fill_triangle(tri, c):
-        pts = [px(*p) for p in tri]
-        ylo = max(0, math.ceil(min(p[1] for p in pts) - 0.5))
-        yhi = min(h - 1, math.floor(max(p[1] for p in pts) - 0.5))
-        edges = [(pts[i], pts[(i + 1) % 3]) for i in range(3)]
-        for y in range(ylo, yhi + 1):
-            yc = y + 0.5
-            xs = []
-            for (ax, ay), (bx, by) in edges:
-                if (ay <= yc < by) or (by <= yc < ay):
-                    xs.append(ax + (yc - ay) * (bx - ax) / (by - ay))
-            if len(xs) >= 2:
-                lo = max(0, math.ceil(min(xs) - 0.5))
-                hi = min(w - 1, math.floor(max(xs) - 0.5))
-                if hi >= lo:
-                    img[y][lo:hi + 1] = bytes([c]) * (hi - lo + 1)
 
     def rect(xa, za, xb, zb, c):
         (ca, ra), (cb, rb) = px(xa, za), px(xb, zb)
@@ -282,7 +286,7 @@ def png(hole, far):
 
     for i, a in enumerate(hole['areas']):
         for tri in fan(a['points']):
-            fill_triangle(tri, a['type'])
+            fill_triangle(img, w, h, [px(*p) for p in tri], a['type'])
     for r in range(1, 12):
         rad = r * 50 * UNITS_PER_YARD / k
         cx, cy = px(0, 0)
@@ -338,8 +342,9 @@ def main():
             for n, hole in enumerate(holes, 1):
                 assert hole['number'] == n, f'{course} hole {n} says it is hole {hole["number"]}'
                 assert hole['end'] <= 0x43E8, f'{course} hole {n} runs into &43E8'
-                open(os.path.join(out, course, f'{n:02}.svg'), 'w').write(svg(course, hole, far))
-                open(os.path.join(out, course, f'{n:02}.png'), 'wb').write(png(hole, far))
+                extent = frame(hole, far)
+                open(os.path.join(out, course, f'{n:02}.svg'), 'w').write(svg(course, hole, extent))
+                open(os.path.join(out, course, f'{n:02}.png'), 'wb').write(png(hole, extent))
                 index.append(f'<a href="{course}/{n:02}.svg"><img src="{course}/{n:02}.svg" '
                              f'title="{NAMES[course]} {n}"></a>')
             index.append('</div>')
