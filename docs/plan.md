@@ -158,15 +158,19 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 - Open (Tom to choose): after a course file loads, the view is cleared and stays blank for ~2.6 s while the renderer
   sets up, before the first row is drawn (at each round's start with sideways RAM; at every hole on a 32K B). The
   original shows its "PLEASE WAIT LOADING" box over a blank view then. Options: the box again (~45 bytes), the
-  display off until drawing starts, or leave it. Room: C.CD 96 bytes below &4100, C.CB 65.
+  display off until drawing starts, or leave it.
   On a 32K B, from RETURN at a hole's scores (measured, hole 1 to 2 of Glen Aigre): the improved game has the
   display off for 2.2 s (the hole loading into the screen), the panel over a blank view for 2.9 s, then draws (the
   view done at 17.2 s); the original keeps the scorecard up for 7.6 s while it loads from disc, then draws over it
   (32.6 s). Tom didn't notice the blank view in play.
-- The same in the original (Tom noticed it on a 32K B): while a hole's first view is drawn, the panel's slope,
-  club, score and range are still the last hole's last shot's; the game updates them after the drawing (L126A,
-  L048F). Only the lie's two rows are cleared before each view (L11A0). Clearing more at a new hole would cost
-  ~15-30 bytes (the slope's dial is graphics, not text).
+- Fixed on `loader-fixes` (Tom noticed it on a 32K B; the original does the same): while a hole's first view was
+  drawn, the panel's slope, club, score and range were still the last hole's last shot's; the game updates them only
+  after the drawing (L2DAC, L048F, L1134). Now `clear_boxes` clears them at each hole's start (a B: in `load_done`,
+  before the display comes back on; C.CB: after L2F0B, as its holes come from sideways RAM) by CLG in graphics windows
+  inside the boxes' borders: L2EF9's own window for the slope's box (label and dial), and `new_hole_boxes` for the
+  club, the score and the range's number. The "RANGE" label stays (it isn't printed again after the first hole); the
+  slope's label is (WIND or SLOPE, by L2DAC each turn). 47 bytes in C.CD, 50 in C.CB. Room now: C.CD 49 bytes below
+  &4100, C.CB 15.
 - The BREAK intercept (Tom: once everything works, think about removing it; it would save a few bytes). DRIVER's
   start (`L07C8`) points the MOS's BREAK intercept (OSBYTE &F7-&F9) at `L07E0`, which the MOS calls twice on each
   BREAK. Each time it selects MODE 7 (VDU 22,7) and calls OSBYTE 3 with X=2, which turns the screen output off. As
