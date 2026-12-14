@@ -159,6 +159,14 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   sets up, before the first row is drawn (at each round's start with sideways RAM; at every hole on a 32K B). The
   original shows its "PLEASE WAIT LOADING" box over a blank view then. Options: the box again (~45 bytes), the
   display off until drawing starts, or leave it. Room: C.CD 96 bytes below &4100, C.CB 65.
+  On a 32K B, from RETURN at a hole's scores (measured, hole 1 to 2 of Glen Aigre): the improved game has the
+  display off for 2.2 s (the hole loading into the screen), the panel over a blank view for 2.9 s, then draws (the
+  view done at 17.2 s); the original keeps the scorecard up for 7.6 s while it loads from disc, then draws over it
+  (32.6 s). Tom didn't notice the blank view in play.
+- The same in the original (Tom noticed it on a 32K B): while a hole's first view is drawn, the panel's slope,
+  club, score and range are still the last hole's last shot's; the game updates them after the drawing (L126A,
+  L048F). Only the lie's two rows are cleared before each view (L11A0). Clearing more at a new hole would cost
+  ~15-30 bytes (the slope's dial is graphics, not text).
 - The BREAK intercept (Tom: once everything works, think about removing it; it would save a few bytes). DRIVER's
   start (`L07C8`) points the MOS's BREAK intercept (OSBYTE &F7-&F9) at `L07E0`, which the MOS calls twice on each
   BREAK. Each time it selects MODE 7 (VDU 22,7) and calls OSBYTE 3 with X=2, which turns the screen output off. As
