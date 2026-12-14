@@ -586,6 +586,7 @@ IF ORIGINAL
     EQUB &9F,&FF,&FF,&FF,&FF,&FF,&FF,&FF,&FF,&9F,&17,&00                        \ 07BC/07BC ............
 ENDIF
 .L07C8
+IF ORIGINAL
     LDA #&F7                         \ 07C8/07C8 A9 F7
     LDX #&4C                         \ 07CA/07CA A2 4C
     JSR OSBYTE                       \ 07CC/07CC 20 F4 FF
@@ -5421,13 +5422,8 @@ MENU_HOLE = &41 + 18
     JMP load_done
 ENDIF
 
-\ The course menu, a file of its own (the section menu, below) loaded into the view of the screen's bottom row, which
-\ is hidden meanwhile (CRTC R6) and cleared by load_done.
+\ The course menu, a file of its own (the section menu, below) loaded into &4100, where hole 1 then goes.
 .load_menu
-    LDA #6
-    STA &FE00
-    LDA #23
-    STA &FE01
     LDX #LO(menu_name)
     LDY #HI(menu_name)
     JSR load_named
@@ -5481,7 +5477,7 @@ ENDIF
     LDY #HI(load_block)
     JMP OSFILE
 
-\ After a course file's code: clear the view, show the bottom row again and turn the display back on. And on a B, the
+\ After a course file's code: clear the view and turn the display back on. And on a B, the
 \ DFS has read its catalogue into &0E00-&0FFF, over the span tables.
 .load_done
 {
@@ -5511,10 +5507,6 @@ ENDIF
     STA LOAD_ZP + 1
     DEX
     BNE row
-    LDA #6
-    STA &FE00
-    LDA #24
-    STA &FE01
     LDA #8                           \ CRTC R8 as the MOS sets it for MODE 1, from *TV's interlace
     STA &FE00
     LDA &0291
@@ -6734,11 +6726,11 @@ ENDIF
 .main_end
 ENDSECTION
 
-\ The course menu (ORIGINAL = 0), a file loaded by load_menu into the view of the screen's bottom row at the start of
-\ every round: clears the round's tables, offers the six courses, prints the one chosen in the panel and sets the
+\ The course menu (ORIGINAL = 0), a file loaded by load_menu into &4100 (where each hole goes) at the start of every
+\ round: clears the round's tables, offers the six courses, prints the one chosen in the panel and sets the
 \ course files' name; with sideways RAM (C.CB), loads the course into the bank. Then hole 1. (A section can't be in
 \ an IF, so the original builds write it too, empty.)
-SECTION menu, org = MENU_CODE, guard = MENU_CODE + SCREEN_VIEW, filename = MENU_FILE
+SECTION menu, org = MENU_CODE, guard = MENU_CODE + MENU_SIZE, filename = MENU_FILE
 IF ORIGINAL = 0
 .menu
     LDX #&47                         \ the round's tables, as C.CB's M2F25 clears them
@@ -6862,7 +6854,7 @@ IF MASTER
 .bank_done
     LDA #&80
     STA L2F09
-    LDA #HI(L2F0B - 1)               \ load_done clears this code away, so it returns to L2F0B instead
+    LDA #HI(L2F0B - 1)               \ load_done returns to L2F0B, which copies hole 1 over this code
     PHA
     LDA #LO(L2F0B - 1)
     PHA

@@ -47,6 +47,7 @@ COURSE_BANK = COURSE_CODE + 3
 \ these bytes at any time.
 LOAD_ZP = &A0                       \ 8 bytes
 
-\ The course menu (holedout.6502's section menu), a file loaded at the start of every round into the view of the
-\ screen's bottom row, hidden meanwhile. The course files and the panel's columns stay above it.
-MENU_CODE = SCREEN_OUT + 23 * SCREEN_ROW
+\ The course menu (holedout.6502's section menu), a file loaded at the start of every round into &4100, where each
+\ hole goes: free until L2F0B copies hole 1 there, once the menu is done with.
+MENU_CODE = &4100
+MENU_SIZE = HOLE_PAGES * 256
