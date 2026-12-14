@@ -227,3 +227,4 @@ node_modules/.package-lock.json: package.json package-lock.json
 .PHONY:clean
 clean:
 	rm -rf $(BUILD)/orig $(BUILD)/dis $(BUILD)/asm $(BUILD)/disc $(BUILD)/shift $(BUILD)/zx02 $(BUILD)/baron $(BUILD)/profile
+	rm -rf $(BUILD)/maps
