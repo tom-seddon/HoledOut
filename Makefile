@@ -136,6 +136,23 @@ VIEW_COURSES?=main:C main:P extra1:G extra1:E extra2:D extra2:O
 views: disc check node_modules/.package-lock.json
 	NODE=$(NODE) SHOTS=$(VIEW_SHOTS) tools/view_check.sh $(BUILD) "$(VIEW_MODELS)" "$(VIEW_COURSES)"
 
+# whole rounds, the improved game against the original discs (tools/round_check.sh, tools/round.mjs): each of ROUNDS
+# (NAME=DISCNAME:COURSE:FRONT, the front end's answers) on each of ROUND_MODELS, every view and each hole's scores
+# compared, and the improved game's next round started from its menu. The original's rounds choose shots by trial and
+# are kept until the harness changes; the improved game's replay them. One round per CPU at once. ROUNDS_ALL: each kind
+# of round on every course (make rounds ROUNDS='$(ROUNDS_ALL)'). ROUND_HOLES ends each round sooner, at that hole.
+ROUND_MODELS?=b bsw master
+ROUND_HOLES?=18
+ROUND_stroke=S,1,RET,R,1
+ROUND_match=M,RET,R,1,RET,L,4
+ROUND_four=S,4,RET,R,1,RET,L,2,RET,R,3,RET,L,4
+ROUNDS?=stroke=main:C:$(ROUND_stroke) match=main:P:$(ROUND_match) four=extra1:G:$(ROUND_four)
+ROUND_COURSES=main:C main:P extra1:G extra1:E extra2:D extra2:O
+ROUNDS_ALL=$(foreach c,$(ROUND_COURSES),$(foreach k,stroke match four,$(k)$(lastword $(subst :, ,$(c)))=$(c):$(ROUND_$(k))))
+.PHONY:rounds
+rounds: disc check node_modules/.package-lock.json
+	NODE=$(NODE) HOLES=$(ROUND_HOLES) tools/round_check.sh $(BUILD) "$(ROUND_MODELS)" "$(ROUNDS)"
+
 # relocation test: the source assembled with SHIFT_PAD bytes inserted near the start, so nearly everything moves; hole 1
 # played on a Model B and a Master must give the same view as the original disc's
 SHIFT_PAD?=37

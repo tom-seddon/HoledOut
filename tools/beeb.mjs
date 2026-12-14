@@ -9,9 +9,10 @@ const hex = (v) => "&" + v.toString(16).toUpperCase().padStart(4, "0");
 // Open a machine with a disc in drive 0. Unless trapBrk is false, a BRK anywhere (a crash, or an error such as Disc
 // fault) makes the run that met it throw "BRK at &xxxx", so a crash can't pass as a result.
 // swram: false takes away the sideways RAM jsbeeb gives every DFS Model B (banks 0-7), for the plain 32K B: those
-// banks then read as the empty sockets they would be (zeros) and ignore writes.
-export async function open({ model = "B-DFS1.2", disc = ORIGINAL_DISC, trapBrk = true, swram = true } = {}) {
-    const s = new MachineSession(model, {});
+// banks then read as the empty sockets they would be (zeros) and ignore writes. tube: true fits the model's second
+// processor (jsbeeb's MachineSession option).
+export async function open({ model = "B-DFS1.2", disc = ORIGINAL_DISC, trapBrk = true, swram = true, tube = false } = {}) {
+    const s = new MachineSession(model, { tube });
     await s.initialise();
     if (!swram) {
         const p = s._machine.processor;

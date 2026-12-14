@@ -53,6 +53,13 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
   both (`tools/views.mjs`), with mean drawing times. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
   adds the span tables' check. It runs one emulator per CPU: a machine with many cores helps a lot (`docs/plan.md`,
   setting up, says how the many-core Mac was used).
+- `make rounds`: whole rounds, the improved game against the original discs (`tools/round_check.sh`,
+  `tools/round.mjs`): each of `ROUNDS` (default: one player on Glen Aigre, match play on Pine Isles, four players on
+  Glen Aigre) on each of `ROUND_MODELS` (as for `make views`) played to the 18th hole's scores (`ROUND_HOLES` ends
+  them sooner), every view and the scores compared, and the next round's first view, the same course chosen again from
+  the menu that follows. The original's rounds choose shots by trial and are kept in `build/rounds/orig` until
+  `round.mjs`, `beeb.mjs` or jsbeeb change; the improved game's replay the original's shots.
+  `ROUNDS='$(ROUNDS_ALL)'` has all three kinds on every course. Times are in `docs/plan.md`.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
 - `make draw_stats`: counts for the same drawing (triangles, rows, pixels, OSWRCH calls).
 - `make clean`.
@@ -93,7 +100,7 @@ What the skills look up, for this project:
   `listing.py symbols build/asm/main/b/symbols.json L1A9F`, `listing.py stream build/asm/main/b/asm.lst`. Its `harness.mjs`
   and the others load jsbeeb their own way; this project's harness is `tools/beeb.mjs`.
 - **Oracles**: `make check` (byte for byte against the originals), `make views` (every view, tees and shots, against
-  the original discs), `make shift_test` (relocation), `make profile`
+  the original discs), `make rounds` (whole rounds), `make shift_test` (relocation), `make profile`
   and `make draw_stats` (hole 1's drawing), `make brk_check` (the BRK trap). The original disc,
   `orig/hfe/Holed_Out_FSD0121_1.hfe`, run in jsbeeb, is the reference for behaviour.
 
