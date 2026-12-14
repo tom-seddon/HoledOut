@@ -157,9 +157,15 @@ lie as green, and no trees are drawn.
   (`L3083`: the landing point's projection has a non-zero high byte): `L3043` passes it if it is within them (z
   isn't tested when it is positive, so the tee's end has no limit); outside them, it passes it only if the lie last
   read is one `L2A3C` knows and isn't water (&12); otherwise the ball is lost as in water.
-- **The slope** (&43F4, &43F6): two words, -7 to 7. In the view of the green `L1578` uses them as the drift on the
-  ball (`L153B`, `L153D`), in place of `L153F`/`L1541` (presumably the wind's) elsewhere. Which way is downhill
-  hasn't been checked; the maps print the two numbers.
+- **The slope** (&43F4, &43F6): two words, x then z, -7 to 7 (in all 108 holes the slope is 4.1 to 9.2 long, never 0).
+  In the view of the green `L1578` uses them as the drift on the ball (`L153B`, `L153D`), in place of the wind's
+  (`L153F`, `L1541`, random at each shot, `L1547`) elsewhere. `L263B` adds the drift into &2A-&2D (x, z) in steps. The
+  panel's dial (`L2DAC`) adds it up the same way from nothing (11 steps for the wind, 21 for the slope), projects it
+  into the view (`L2EEB`, `L2EDA`, through `L2007`) and draws a line from that point to the dial's centre (`L19D2`,
+  `L1978`), with a mark (character &3A) at the centre: a needle from the centre in the drift's direction, as the view
+  sees it. Checked in jsbeeb (Cone Links 1 from its tee, which looks straight along -z, with L153B-L153E set at `L15A2`
+  to +14 or -14 in x or z in turn): +x points right, -x left, +z (toward the tee) down, -z up. So on a map, tee at the
+  bottom, the needle points along (x, z) as stored.
 - **The number** (&43F8) and **length** (&43FA) are only printed in the panel (`L0437`). The game counts the holes
   itself (`L2F09`, C.CB `M2EEA`).
 - **Par** (&43F9): printed by `L0437`, kept per hole in `L3B7F` (`L125C`) for the scores, and compared with the
@@ -200,8 +206,12 @@ map is that much wider. The limits aren't drawn. In every hole all of the frame 
 pixel). Everything outside is cut off: the far rough beyond the green, the main rough's outer parts and the trees on
 them, the odd stray tree. `holemap.py --far` frames everything in the data instead.
 
-The PNGs are 2 pixels a yard (450 to 453 wide) and have no text; the SVGs have the course, hole, par, length and the
-slope above the map, and each area has a tooltip with its number and type.
+**The slope** is an arrow across the green, centred on the cup, pointing along (x, z) as the panel's dial would from the
+tee, and 70 units (4 3/8 yards) long a step of slope, the same scale on every map (18 to 40 yards). `legend.svg` calls
+it downhill: the drift pushes the ball that way, from the code; no putt was played to see it.
+
+The PNGs are 2 pixels a yard (450 to 453 wide) and have no text; the SVGs have the course, hole, par and length above
+the map, and each area has a tooltip with its number and type.
 
 ## What was checked, and how
 
@@ -229,8 +239,9 @@ slope above the map, and each area has a tooltip with its number and type.
 
   The colours agree too (the game's MODE 1 palette read from the screenshots: black, red, green, cyan; each area's
   dither as in the table).
-- Not checked against the game: the slope's direction; the limits' effect (no shot was played off the screen);
-  the trees' drawn size (the maps show only the square that stops the ball); the monochrome option's colours.
+- Not checked against the game: which way the slope moves a putt (the dial's direction was checked); the limits' effect
+  (no shot was played off the screen); the trees' drawn size (the maps show only the square that stops the ball); the
+  monochrome option's colours.
 
 ## Still unknown
 

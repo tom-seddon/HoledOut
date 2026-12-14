@@ -18,8 +18,9 @@ it. Each area is filled as the game fills it, as a fan of triangles from its fir
 edges are the hole's limits (&43EC-&43F1, L3043), and its bottom edge is TEE_MARGIN below the tee box (the smallest area
 the tee is in); the sides widen if the tee box crosses them (Cone Links 14, by a yard and a half). Everything else is
 cut off at the edges, unless --far. Trees are the square the ball hits (L2970: within 60 units in x and z). The rings
-are 50 yards apart from the cup, labelled along the line to the tee. PNGs are 2 pixels a yard, written here without any
-imaging library; they have no text.
+are 50 yards apart from the cup, labelled along the line to the tee. The arrow on the green is its slope (&43F4, L1578),
+pointing as the panel's dial would from the tee and SLOPE_SCALE long a step. PNGs are 2 pixels a yard, written here
+without any imaging library; they have no text.
 """
 import json, math, os, struct, sys, zlib
 
@@ -55,11 +56,12 @@ def mean_colour(t):
 
 
 # PNG palette indexes: the area types' mean colours, then the map's own.
-P_BG, P_TREE, P_TREE_EDGE, P_TEE, P_CUP, P_FLAG, P_RING = range(11, 18)
+P_BG, P_TREE, P_TREE_EDGE, P_TEE, P_CUP, P_FLAG, P_RING, P_SLOPE = range(11, 19)
 PNG_PALETTE = [mean_colour(t) for t in range(11)] + [
-    (0, 0, 0), (96, 96, 0), (0, 255, 255), (255, 255, 255), (255, 255, 255), (255, 0, 0), (110, 110, 110)]
+    (0, 0, 0), (96, 96, 0), (0, 255, 255), (255, 255, 255), (255, 255, 255), (255, 0, 0), (110, 110, 110), (0, 0, 0)]
 TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #&3C)
 THUMB = 0.5             # index.html's maps, at this fraction of their size: all to the same scale
+SLOPE_SCALE = 70        # the slope's arrow: game units long a step of slope (4.1 to 9.2: 18 to 40 yards)
 TEE_MARGIN = 160        # the map's bottom edge, beyond the tee box's end (10 yards)
 
 
@@ -131,6 +133,25 @@ def fill_triangle(img, w, h, pts, c):
                 img[y][lo:hi + 1] = bytes([c]) * (hi - lo + 1)
 
 
+def slope_arrow(hole):
+    """The green's slope as an arrow centred on the cup, pointing the way it pushes the ball (as the panel's dial
+    points, L2DAC, in a view from the tee), SLOPE_SCALE a step long: triangles in game units."""
+    sx, sz = hole['slope']
+    n = math.hypot(sx, sz)
+    if n == 0:
+        return []
+    ux, uz = sx / n, sz / n                     # along the arrow
+    vx, vz = -uz, ux                            # across it
+    half, head, shaft, wing = n * SLOPE_SCALE / 2, 170, 32, 110
+
+    def at(a, b):                               # a along the arrow from the cup, b across
+        return (a * ux + b * vx, a * uz + b * vz)
+    neck = half - head
+    return [(at(-half, -shaft), at(neck, -shaft), at(neck, shaft)),
+            (at(-half, -shaft), at(neck, shaft), at(-half, shaft)),
+            (at(neck, -wing), at(half, 0), at(neck, wing))]
+
+
 def whole_frame(hole):
     """Everything in the hole's data, with a margin."""
     pts = list(hole['trees']) + [hole['tee'], (0, 0)] + [p for a in hole['areas'] for p in a['points']]
@@ -172,8 +193,8 @@ def frame(hole, far):
 
 
 def legend_svg():
-    """The key, the same for every map (legend.svg): the area types, a tree, the tee, the cup and the rings, at the
-    maps' scale."""
+    """The key, the same for every map (legend.svg): the area types, a tree, the tee, the cup, the rings and the
+    green's slope, at the maps' scale."""
     items = [(f'<rect x="{{x}}" y="40" width="130" height="130" fill="{hexrgb(mean_colour(t))}" stroke="#888" '
               f'stroke-width="8"/>', KIND[t]) for t in (9, 7, 5, 1, 2, 6)]
     items += [(f'<rect x="{{x}}" y="45" width="{2 * TREE_HALF}" height="{2 * TREE_HALF}" fill="#606000" '
@@ -182,12 +203,17 @@ def legend_svg():
               ('<line x1="{x40}" y1="170" x2="{x40}" y2="0" stroke="#fff" stroke-width="20"/>'
                '<polygon points="{x40},0 {x140},35 {x40},70" fill="#f00"/>', 'cup'),
               ('<path d="M{x0} 170 A 300 300 0 0 1 {x130} 40" fill="none" stroke="#6e6e6e" stroke-width="14"/>',
-               'rings 50 yards apart')]
+               'rings 50 yards apart'),
+              ('<rect x="{x0}" y="40" width="200" height="130" fill="#0f0"/><polygon points="{x20},90 {x110},90 '
+               '{x110},60 {x180},105 {x110},150 {x110},120 {x20},120" fill="#000"/>',
+               'green\'s slope: downhill, longer is steeper')]
     out, x = [], 100
     for mark, label in items:
-        out.append(mark.format(x=x, x0=x, x40=x + 40, x65=x + 65, x130=x + 130, x140=x + 140) +
-                   f'<text x="{x + 170}" y="{150}" fill="#ccc" font-size="130">{label}</text>')
-        x += 170 + 75 * len(label) + 150
+        lx = x + (240 if 'slope' in label else 170)
+        out.append(mark.format(x=x, x0=x, x20=x + 20, x40=x + 40, x65=x + 65, x110=x + 110, x130=x + 130,
+                               x140=x + 140, x180=x + 180) +
+                   f'<text x="{lx}" y="{150}" fill="#ccc" font-size="130">{label}</text>')
+        x += (240 if 'slope' in label else 170) + 75 * len(label) + 150
     w, h = x - 50, 220
     return '\n'.join([f'<svg xmlns="http://www.w3.org/2000/svg" width="{w / 8:.0f}" height="{h / 8:.0f}" '
                       f'viewBox="0 -10 {w} {h}" font-family="Helvetica, Arial, sans-serif">',
@@ -196,7 +222,7 @@ def legend_svg():
 
 def svg(course, hole, extent):
     x0, z0, x1, z1 = extent
-    head = 520                                  # room for the title and slope above the map, in game units
+    head = 330                                  # room for the title above the map, in game units
     w, h = x1 - x0, z1 - z0 + head
     scale = 1 / 8                               # SVG pixels a game unit: 2 a yard
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{w * scale:.0f}" height="{h * scale:.0f}" '
@@ -234,13 +260,13 @@ def svg(course, hole, extent):
                + (f'<text x="{tx + 110}" y="{tz + 50}"' if tx + 110 + 85 * len(f'tee, {hole["yards"]} yards') < x1 else
                   f'<text x="{tx - 110}" y="{tz + 50}" text-anchor="end"') +   # to the tee's left if it won't fit
                f' fill="#fff" font-size="150">tee, {hole["yards"]} yards</text>')
+    for tri in slope_arrow(hole):
+        out.append('<polygon points="' + ' '.join(f'{x:.0f},{z:.0f}' for x, z in tri) + '" fill="#000"/>')
     out.append('<line x1="0" y1="0" x2="0" y2="-360" stroke="#fff" stroke-width="20"/>'
                '<path d="M0,-360 L220,-290 L0,-220Z" fill="#f00"/><circle cx="0" cy="0" r="40" fill="#fff"/>')
     out.append('</g>')
     title = f'{NAMES[course]}, hole {hole["number"]}: par {hole["par"]}, {hole["yards"]} yards'
     out.append(f'<text x="{x0 + 100}" y="{z0 - head + 220}" fill="#fff" font-size="190">{title}</text>')
-    out.append(f'<text x="{x0 + 100}" y="{z0 - head + 430}" fill="#ccc" font-size="130">'
-               f'green slope {hole["slope"][0]}, {hole["slope"][1]}</text>')
     out.append('</svg>')
     return '\n'.join(out) + '\n'
 
@@ -291,6 +317,8 @@ def png(hole, extent):
         rect(x - TREE_HALF, z - TREE_HALF, x + TREE_HALF, z + TREE_HALF, P_TREE_EDGE)
         rect(x - TREE_HALF + 12, z - TREE_HALF + 12, x + TREE_HALF - 12, z + TREE_HALF - 12, P_TREE)
     dot(*hole['tee'], 70 / k, P_TEE)
+    for tri in slope_arrow(hole):
+        fill_triangle(img, w, h, [px(*p) for p in tri], P_SLOPE)
     rect(-10, -360, 10, 0, P_CUP)
     for i in range(28):                         # the flag: a triangle off the pole's top
         rect(0, -360 + 5 * i, 220 - 16 * i, -355 + 5 * i, P_FLAG)
