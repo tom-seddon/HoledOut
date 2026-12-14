@@ -193,6 +193,31 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   handler installed between file operations, so look at this again if Econet matters (noted in `src/layout.6502`).
 - The extend-the-shift-test item below now covers `ORIGINAL = 0`'s new code too: it only runs hole 1 of the original.
 
+## Done on `maths` (not merged): speed for the 32K B within its RAM
+
+- Where a view's time goes now, hole 1's tee view on a 32K B from the course key (`build/work/prof/view.mjs`, a
+  scratch script: by phase, each routine's time with the MOS's charged to its caller): before this branch, load 1.22
+  s, set-up before the first PLOT 2.90 s (multiply and divide 1.4 s, panel printing 0.35 s), drawing 10.09 s (edges
+  2.6 s, fill 2.5 s, the triangles' VDU through the MOS 1.6 s, panel printing 1.1 s, multiply and divide 0.5 s, IRQ
+  0.3 s).
+- RAM free in play on a 32K B: C.CD 36 bytes below &4100, C.CB 2, DRIVER 10, &03B3-&03DF (45), the stack page below
+  &01AF in principle. Page &0C isn't free: it holds the panel's font (junk there changes every panel). Too little for
+  tables (a multiply table is ~1 KB); a B with sideways RAM could have them.
+- Room: the new-hole boxes' clearing (30 bytes of VDU and its loop) moved to DRIVER, freed by the BREAK intercept.
+- The multiply (`L2303`, 24 x 24 bits; 1684 calls in hole 1's tee view, multipliers mostly 9-14 bits, a third 0): a
+  byte of the multiplier at a time, zero bytes skipped. 1.38 s -> 0.58 s.
+- The divide (`L2259`, 32 / 32 bits; 610 calls, dividends mostly 20-23 bits): a zero top byte moved up rather than
+  shifted 8 times. 0.83 s -> 0.67 s.
+- Each checked against the original's routine on 3000 random inputs (`build/work/maths/multest.mjs`, scratch: both
+  discs run to the club menu, the routine called with the same inputs, every byte it changes and every register
+  compared; a deliberate fault shows), then on agentbox: check, shift_test, views (1620), rounds (2280). Means from
+  the tee: b 12.71 -> 11.82 s, bsw 11.68 -> 10.80, master 12.00 -> 11.11; after a shot: b 20.80 -> 19.55, bsw 20.79
+  -> 19.42, master 21.09 -> 20.13.
+- Next, by the profile: the panel's text straight to the screen from its font in page &0C (~1.4 s a view, in
+  DRIVER, where the old printer's code would make room), then the triangles' PLOTs straight to the renderer rather
+  than through OSWRCH (up to ~1.6 s; the MOS's graphics cursor must end up the same). The divide could skip leading
+  zero bits too, given room.
+
 ## Next: two pieces of work, each on its own branch
 
 Tom chose the renderer first (B, on `renderer`); it's paused at a good point, and the loader (A) is next.
