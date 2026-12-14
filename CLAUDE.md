@@ -58,7 +58,8 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
   Glen Aigre) on each of `ROUND_MODELS` (as for `make views`) played to the 18th hole's scores (`ROUND_HOLES` ends
   them sooner), every view and the scores compared, and the next round's first view, the same course chosen again from
   the menu that follows. The original's rounds choose shots by trial and are kept in `build/rounds/orig` until
-  `round.mjs`, `beeb.mjs` or jsbeeb change; the improved game's replay the original's shots.
+  `round.mjs`, `beeb.mjs` or jsbeeb change; the improved game's replay the original's shots. Shorter rounds
+  (`ROUND_HOLES=N`) go in `build/rounds/holesN`, so they don't replace the whole rounds' originals.
   `ROUNDS='$(ROUNDS_ALL)'` has all three kinds on every course. Times are in `docs/plan.md`.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
 - `make draw_stats`: counts for the same drawing (triangles, rows, pixels, OSWRCH calls).

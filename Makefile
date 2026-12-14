@@ -139,8 +139,9 @@ views: disc check node_modules/.package-lock.json
 # whole rounds, the improved game against the original discs (tools/round_check.sh, tools/round.mjs): each of ROUNDS
 # (NAME=DISCNAME:COURSE:FRONT, the front end's answers) on each of ROUND_MODELS, every view and each hole's scores
 # compared, and the improved game's next round started from its menu. The original's rounds choose shots by trial and
-# are kept until the harness changes; the improved game's replay them. One emulator per CPU at once, the longest rounds first. ROUNDS_ALL: each kind
-# of round on every course (make rounds ROUNDS='$(ROUNDS_ALL)'). ROUND_HOLES ends each round sooner, at that hole.
+# are kept until the harness changes; the improved game's replay them. One emulator per CPU at once, the longest
+# rounds first. ROUNDS_ALL: each kind of round on every course (make rounds ROUNDS='$(ROUNDS_ALL)'). ROUND_HOLES ends
+# each round sooner, at that hole (kept apart, in build/rounds/holesN).
 ROUND_MODELS?=b bsw master
 ROUND_HOLES?=18
 ROUND_stroke=S,1,RET,R,1

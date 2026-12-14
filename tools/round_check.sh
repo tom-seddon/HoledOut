@@ -1,14 +1,15 @@
 #!/bin/sh
-# Whole rounds (tools/round.mjs), the improved game against the original, byte for byte: for each machine in MODELS
-# (b, bsw, master, as for view_check.sh: bsw is compared with the original on a Model B) and each ROUND in ROUNDS, a
-# round played on both, every saved screen compared (each view, each hole's scores, and the next round's first view, the
-# same course chosen again from the menu that follows the round). HOLES (env, default 18) ends each round sooner. A ROUND is
+# Whole rounds (tools/round.mjs), the improved game against the original, byte for byte: for each machine in MODELS (b,
+# bsw, master, as for view_check.sh: bsw is compared with the original on a Model B) and each ROUND in ROUNDS, a round
+# played on both, every saved screen compared (each view, each hole's scores, and the next round's first view, the same
+# course chosen again from the menu that follows the round). HOLES (env, default 18) ends each round sooner. A ROUND is
 # DISCNAME:LETTER:FRONT, the course and the front end's answers for round.mjs (e.g. main:C:S,1,RET,R,1 or
-# main:P:M,RET,R,1,RET,L,4); NAME names its output (BUILD/rounds/WHAT/NAME-MODEL). The improved game's round plays the
-# original's shots (its shots.json, round.mjs's PLAN), so it runs once the original's has finished. The original's
-# rounds are kept: one is played again only if it didn't finish or round.mjs, beeb.mjs, the jsbeeb version
-# (package-lock.json) or the round's arguments have changed since (its stamp). Runs up to JOBS emulators at once
-# (default: the number of CPUs; each takes a slot, a directory in BUILD/rounds/slots), the longest rounds started first
+# main:P:M,RET,R,1,RET,L,4); NAME names its output (RD/WHAT/NAME-MODEL, RD being BUILD/rounds for whole rounds and
+# BUILD/rounds/holesN for HOLES=N, so that shorter rounds keep their own originals and leave the whole ones be). The
+# improved game's round plays the original's shots (its shots.json, round.mjs's PLAN), so it runs once the original's
+# has finished. The original's rounds are kept: one is played again only if it didn't finish or round.mjs, beeb.mjs, the
+# jsbeeb version (package-lock.json) or the round's arguments have changed since (its stamp). Runs up to JOBS emulators
+# at once (default: the number of CPUs; each takes a slot, a directory in RD/slots), the longest rounds started first
 # (originals to play before kept ones, then by players, RETURNs in FRONT) so that they get the fast cores; exits 1 on
 # any difference.
 # usage: round_check.sh BUILD "MODELS" "NAME=ROUND ..."
@@ -19,16 +20,18 @@ acquire() {
     while :; do
         i=1
         while [ $i -le "$JOBS" ]; do
-            if mkdir "$BUILD/rounds/slots/$i" 2>/dev/null; then SLOT=$i; return; fi
+            if mkdir "$RD/slots/$i" 2>/dev/null; then SLOT=$i; return; fi
             i=$((i + 1))
         done
         sleep 2
     done
 }
+# where a BUILD's rounds of HOLES holes go
+rd() { if [ "${HOLES:-18}" = 18 ]; then echo "$1/rounds"; else echo "$1/rounds/holes$HOLES"; fi; }
 stamp() { { cat "$T/round.mjs" "$T/beeb.mjs" "$T/../package-lock.json"; echo "$* ${HOLES:-18}"; } | cksum; }
 if [ "$1" = --group ]; then # --group BUILD NAME DISCNAME LETTER FRONT ORIGMODEL "MODELS": the original, then the improved
-    BUILD=$2; NAME=$3; DNAME=$4; LETTER=$5; FRONT=$6; OM=$7
-    O=$BUILD/rounds/orig/$NAME-$OM
+    BUILD=$2; NAME=$3; DNAME=$4; LETTER=$5; FRONT=$6; OM=$7; RD=$(rd "$BUILD")
+    O=$RD/orig/$NAME-$OM
     if [ -f "$O/stamp" ] && [ "$(cat "$O/stamp")" = "$(stamp "$DNAME" "$LETTER" "$FRONT" "$OM")" ]; then
         echo "$O: kept"
     else
@@ -42,7 +45,7 @@ if [ "$1" = --group ]; then # --group BUILD NAME DISCNAME LETTER FRONT ORIGMODEL
     exit $FAIL
 fi
 if [ "$1" = --one ]; then # --one BUILD orig|new NAME DISCNAME LETTER FRONT MODEL [PLAN]
-    BUILD=$2; WHAT=$3; NAME=$4; DNAME=$5; LETTER=$6; FRONT=$7; MODEL=$8
+    BUILD=$2; WHAT=$3; NAME=$4; DNAME=$5; LETTER=$6; FRONT=$7; MODEL=$8; RD=$(rd "$BUILD")
     case $DNAME in
         main) HFE=orig/hfe/Holed_Out_FSD0121_1.hfe;;
         extra1) HFE=orig/hfe/Holed_Out_Extra_Courses_Vol_1_FSD0298_1.hfe;;
@@ -60,18 +63,18 @@ if [ "$1" = --one ]; then # --one BUILD orig|new NAME DISCNAME LETTER FRONT MODE
         case $LETTER in C) KEY=1;; P) KEY=2;; G) KEY=3;; E) KEY=4;; D) KEY=5;; O) KEY=6;; esac
         export AGAIN=$KEY PLAN=$9
     fi
-    OUT=$BUILD/rounds/$WHAT/$NAME-$MODEL
+    OUT=$RD/$WHAT/$NAME-$MODEL
     rm -rf "$OUT"; mkdir -p "$OUT"
     acquire
-    trap 'rmdir "$BUILD/rounds/slots/$SLOT"' EXIT
+    trap 'rmdir "$RD/slots/$SLOT"' EXIT
     ${NODE:-node} "$T/round.mjs" "$DISC" "$SYM" "$MODEL" "$KEY" "$FRONT" "$OUT" > "$OUT.log" 2>&1 ||
         { echo "$OUT: failed"; tail -3 "$OUT.log"; exit 1; }
     exit 0
 fi
-BUILD=$1; MODELS=${2:-"b bsw master"}; ROUNDS=$3
+BUILD=$1; MODELS=${2:-"b bsw master"}; ROUNDS=$3; RD=$(rd "$BUILD")
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 export JOBS
-rm -rf "$BUILD/rounds/slots"; mkdir -p "$BUILD/rounds/slots"
+rm -rf "$RD/slots"; mkdir -p "$RD/slots"
 FAIL=0
 origof() { if [ "$1" = bsw ]; then echo b; else echo "$1"; fi; }
 # a group per round and original machine: the original's round, then the improved game's on each machine compared with
@@ -82,14 +85,14 @@ for R in $ROUNDS; do
     P=$(printf '%s' "$F" | tr ',' '\n' | grep -c '^RET$' || true)
     for OM in $(for M in $MODELS; do origof "$M"; done | sort -u); do
         NEW=$(for M in $MODELS; do if [ "$(origof "$M")" = "$OM" ]; then printf '%s ' "$M"; fi; done)
-        O=$BUILD/rounds/orig/$N-$OM
+        O=$RD/orig/$N-$OM
         if [ -f "$O/stamp" ] && [ "$(cat "$O/stamp")" = "$(stamp "$D" "$L" "$F" "$OM")" ]; then K=0; else K=1; fi
         printf '%s%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$K" "$P" "$BUILD" "$N" "$D" "$L" "$F" "$OM" "${NEW% }"
     done
 done | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | tr '\t\n' '\0\0' | xargs -0 -n 7 -P 1000 "$0" --group || FAIL=1
 SAME=0
 for M in $MODELS; do for R in $ROUNDS; do
-    N=${R%%=*}; O=$BUILD/rounds/orig/$N-$(origof "$M"); W=$BUILD/rounds/new/$N-$M
+    N=${R%%=*}; O=$RD/orig/$N-$(origof "$M"); W=$RD/new/$N-$M
     for F in "$O"/*.bin "$W"/*.bin; do
         B=$(basename "$F")
         if [ ! -f "$O/$B" ] || [ ! -f "$W/$B" ]; then echo "$N-$M $B: only in one of the runs"; FAIL=1
