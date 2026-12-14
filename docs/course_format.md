@@ -206,9 +206,11 @@ map is that much wider. The limits aren't drawn. In every hole all of the frame 
 pixel). Everything outside is cut off: the far rough beyond the green, the main rough's outer parts and the trees on
 them, the odd stray tree. `holemap.py --far` frames everything in the data instead.
 
-**The slope** is an arrow across the green, centred on the cup, pointing along (x, z) as the panel's dial would from the
-tee, and 70 units (4 3/8 yards) long a step of slope, the same scale on every map (18 to 40 yards). `legend.svg` calls
-it downhill: the drift pushes the ball that way, from the code; no putt was played to see it.
+**The slope** is an arrow from the cup, as the panel's dial is a needle from its centre, pointing along (x, z) as the
+dial would from the tee. It is 120 units long and 28 more a step of slope, the same on every map (15 to 24 yards for
+slopes 4.1 to 9.2, inside the green's 25-yard radius): a length in proportion to the slope alone would leave the
+gentlest nearly all head. `legend.svg` calls it downhill: the drift pushes the ball that way, from the code; no putt was
+played to see it.
 
 The PNGs are 2 pixels a yard (450 to 453 wide) and have no text; the SVGs have the course, hole, par and length above
 the map, and each area has a tooltip with its number and type.

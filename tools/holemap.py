@@ -18,9 +18,9 @@ it. Each area is filled as the game fills it, as a fan of triangles from its fir
 edges are the hole's limits (&43EC-&43F1, L3043), and its bottom edge is TEE_MARGIN below the tee box (the smallest area
 the tee is in); the sides widen if the tee box crosses them (Cone Links 14, by a yard and a half). Everything else is
 cut off at the edges, unless --far. Trees are the square the ball hits (L2970: within 60 units in x and z). The rings
-are 50 yards apart from the cup, labelled along the line to the tee. The arrow on the green is its slope (&43F4, L1578),
-pointing as the panel's dial would from the tee and SLOPE_SCALE long a step. PNGs are 2 pixels a yard, written here
-without any imaging library; they have no text.
+are 50 yards apart from the cup, labelled along the line to the tee. The arrow from the cup is the green's slope (&43F4,
+L1578), pointing as the panel's dial would from the tee and longer the steeper it is (SLOPE_BASE and SLOPE_SCALE). PNGs
+are 2 pixels a yard, written here without any imaging library; they have no text.
 """
 import json, math, os, struct, sys, zlib
 
@@ -61,7 +61,7 @@ PNG_PALETTE = [mean_colour(t) for t in range(11)] + [
     (0, 0, 0), (96, 96, 0), (0, 255, 255), (255, 255, 255), (255, 255, 255), (255, 0, 0), (110, 110, 110), (0, 0, 0)]
 TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #&3C)
 THUMB = 0.5             # index.html's maps, at this fraction of their size: all to the same scale
-SLOPE_SCALE = 70        # the slope's arrow: game units long a step of slope (4.1 to 9.2: 18 to 40 yards)
+SLOPE_BASE, SLOPE_SCALE = 120, 28  # the slope's arrow: this long and this more a step of slope (15 to 24 yards)
 TEE_MARGIN = 160        # the map's bottom edge, beyond the tee box's end (10 yards)
 
 
@@ -134,22 +134,22 @@ def fill_triangle(img, w, h, pts, c):
 
 
 def slope_arrow(hole):
-    """The green's slope as an arrow centred on the cup, pointing the way it pushes the ball (as the panel's dial
-    points, L2DAC, in a view from the tee), SLOPE_SCALE a step long: triangles in game units."""
+    """The green's slope as an arrow from the cup, pointing the way it pushes the ball (as the panel's dial
+    points, L2DAC, in a view from the tee), SLOPE_BASE long and SLOPE_SCALE more a step: triangles in game units."""
     sx, sz = hole['slope']
     n = math.hypot(sx, sz)
     if n == 0:
         return []
     ux, uz = sx / n, sz / n                     # along the arrow
     vx, vz = -uz, ux                            # across it
-    half, head, shaft, wing = n * SLOPE_SCALE / 2, 170, 32, 110
+    tip, head, shaft, wing = SLOPE_BASE + n * SLOPE_SCALE, 100, 22, 75
 
     def at(a, b):                               # a along the arrow from the cup, b across
         return (a * ux + b * vx, a * uz + b * vz)
-    neck = half - head
-    return [(at(-half, -shaft), at(neck, -shaft), at(neck, shaft)),
-            (at(-half, -shaft), at(neck, shaft), at(-half, shaft)),
-            (at(neck, -wing), at(half, 0), at(neck, wing))]
+    neck = tip - head
+    return [(at(0, -shaft), at(neck, -shaft), at(neck, shaft)),
+            (at(0, -shaft), at(neck, shaft), at(0, shaft)),
+            (at(neck, -wing), at(tip, 0), at(neck, wing))]
 
 
 def whole_frame(hole):
