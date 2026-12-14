@@ -119,9 +119,24 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 - Checked: quitting a round (CTRL+Q at the scores, `L11E8`) brings the menu back, and another course then loads
   and plays, on a B and a Master. Starting a new round from `M1165` also works, with another course or the same one
   again. BREAK at the menu goes back to the front end (B and Master).
-- Checks still to do: a whole round played to its end and the next round's menu, match play and several players (the menu
-  clears the tables a round uses, as C.CB's start did: check it is all of them, on the B too), BREAK while loading, a write-protected disc (nothing writes now), and the beeb-target-matrix skill's runs on the other filing systems
-  jsbeeb has them (DFS 0.9, 1770 DFS).
+- Checked: BREAK while a course file loads (in its OSFILE, display off, and in its unpacking) brings the front end
+  back, and the game then plays, on a B and a Master. A write-protected disc plays to hole 1 on a 32K B and a Master
+  (jsbeeb does enforce the protection: `*SAVE` there gives "Disk read only").
+- The target matrix (beeb-target-matrix skill; `tools/beeb.mjs`'s `open({ tube })` fits a second processor), each to
+  hole 1's first triangle, the original disc against the improved:
+
+  | Configuration | Original | Improved |
+  |---|---|---|
+  | Model B, DFS 0.90, 32K / with sideways RAM | plays | plays (C.CD / C.CB) |
+  | Model B, 1770 DFS, 32K / with sideways RAM | plays | plays (C.CD / C.CB) |
+  | Master, `*SHADOW` | the screen stays on the menu while the hole draws unseen | the same |
+  | Model B with a 6502 second processor | doesn't start | doesn't start |
+  | Master with a 65C102 second processor | doesn't start | doesn't start |
+
+  Neither supports a second processor or `*SHADOW`; both could be added (the front end could turn the Tube off, or
+  ask for it to be, and the game could select main memory for the display). Untested: other DFSs and MMFS (b2), the
+  B+ and the Compact (b-em), real hardware.
+- Checks still to do: whole rounds, `make rounds` (below).
 - Packing C.CD and C.CB (49 sectors each, ~30 packed): not needed for room now, but would cut the 3 s load after
   the last answer; needs a loader that can unpack over &1100 upwards.
 - The BREAK intercept (Tom: once everything works, think about removing it; it would save a few bytes). DRIVER's
