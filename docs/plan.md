@@ -171,11 +171,15 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   club, the score and the range's number. The "RANGE" label stays (it isn't printed again after the first hole); the
   slope's label is (WIND or SLOPE, by L2DAC each turn). 47 bytes in C.CD, 50 in C.CB. Room now: C.CD 49 bytes below
   &4100, C.CB 15.
-- The BREAK intercept (Tom: once everything works, think about removing it; it would save a few bytes). DRIVER's
-  start (`L07C8`) points the MOS's BREAK intercept (OSBYTE &F7-&F9) at `L07E0`, which the MOS calls twice on each
-  BREAK. Each time it selects MODE 7 (VDU 22,7) and calls OSBYTE 3 with X=2, which turns the screen output off. As
-  far as seen so far, that hides the MOS's start-up message, and !BOOT's `*FX3` turns the screen on again. It is
-  30 bytes in DRIVER plus 21 to set it up. What it does exactly, and what BREAK looks like without it, still to check.
+- BREAK, on `break-handler` (Tom's choice): BREAK behaves as the MOS has it. The original pointed the BREAK
+  intercept at `L07E0` (MODE 7 and the screen output off, hiding the MOS's start-up message until !BOOT's `*FX3`),
+  and its front end and game start-up set `*FX255` so that BREAK alone rebooted the disc: nothing of the game was
+  kept (the front end loads it all again). The improved game has neither: BREAK in play gives BASIC's prompt, and
+  SHIFT+BREAK boots. The intercept's removal frees 54 bytes of DRIVER (it ends at &07CA, shared by both builds, so
+  code both use could move there). Left as they were: `*FX200` (the front end's 3: BREAK clears memory, ESCAPE off;
+  the game's 1: ESCAPE off) and !BOOT's `*FX3`. After BREAK, a B's MODE 7 looks ragged (the front end's `*TV255,1`
+  lasts until a hard reset), and a Master keeps MODE 1 (its soft BREAK keeps the mode). Checked: check, shift_test,
+  BREAK and CTRL+BREAK in play on b, bsw and master.
 - Not a bug: a `make views` log had the B's Pine Isles job stuck at hole 16's fourth shot (the game waiting at the
   scores, `L11E8`), on both discs. Those logs dated from before f252d58, the commit that finished `views.mjs`'s
   shot playing. Rerun with the current tools, locally and on agentbox, all 90 views of that job match, and the
