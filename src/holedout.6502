@@ -636,10 +636,12 @@ MACRO startup_a
     LDX #&01                         \ 1145/1145 A2 01
     LDY #&00                         \ 1147/1147 A0 00
     JSR OSBYTE                       \ 1149/1149 20 F4 FF
-    LDA #&FF                         \ 114C/114C A9 FF
+IF ORIGINAL                          \ (the improved game leaves BREAK as it was: SHIFT+BREAK boots)
+    LDA #&FF                         \ 114C/114C A9 FF  the start-up options: BREAK alone boots
     LDX #&00                         \ 114E/114E A2 00
     LDY #&F7                         \ 1150/1150 A0 F7
     JSR OSBYTE                       \ 1152/1152 20 F4 FF
+ENDIF
     LDA #&00                         \ 1155/1155 A9 00
     STA &22                          \ 1157/1157 85 22
     JSR L1C15                        \ 1159/1159 20 15 1C

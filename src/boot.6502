@@ -242,7 +242,6 @@ ENDBASIC
     LDA #&D4 : LDX #&C8 : LDY #&00 : JSR OSBYTE \ the bell's sound
     LDA #&D5 : LDX #&C8 : LDY #&00 : JSR OSBYTE
     LDA #&D6 : LDX #&01 : LDY #&00 : JSR OSBYTE
-    LDA #&FF : LDX #&00 : LDY #&F7 : JSR OSBYTE \ the start-up options
     LDA #&04 : LDX #&01 : LDY #&00 : JSR OSBYTE \ cursor keys give codes
     LDA #&03 : LDX #&02 : LDY #&00 : JSR OSBYTE \ output to nothing (line 60 puts it back)
     LDA #&0F : LDX #&00 : JSR OSBYTE        \ flush all buffers
