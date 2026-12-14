@@ -3427,11 +3427,29 @@ ENDIF
     BEQ L22C3                        \ 2261/2242 F0 60
     LDX #&03                         \ 2263/2244 A2 03
     JSR L22C4                        \ 2265/2246 20 C4 22
+IF ORIGINAL = 0
+    \ A dividend's top byte is usually 0 (most are 20-23 bits): its first 8 steps would only shift it up a byte, the
+    \ remainder staying 0, so do that and 24 steps.
+    LDX #&20
+    LDA &53
+    BNE div_steps
+    LDY &52
+    STY &53
+    LDY &51
+    STY &52
+    LDY &50
+    STY &51
+    STA &50
+    LDX #&18
+.div_steps
+ENDIF
     LDA #&00                         \ 2268/2249 A9 00
     STA &A8                          \ 226A/224B 85 A8
     STA &A9                          \ 226C/224D 85 A9
     STA &AA                          \ 226E/224F 85 AA
+IF ORIGINAL
     LDX #&20                         \ 2270/2251 A2 20
+ENDIF
 .L2272
     ASL &50                          \ 2272/2253 06 50
     ROL &51                          \ 2274/2255 26 51
@@ -3526,6 +3544,7 @@ ENDIF
     BPL L2307                        \ 230A/22EB 10 FB
     LDX #&02                         \ 230C/22ED A2 02
     JSR L22C4                        \ 230E/22EF 20 C4 22
+IF ORIGINAL
     LDX #&18                         \ 2311/22F2 A2 18
 .L2313
     LSR &52                          \ 2313/22F4 46 52
@@ -3551,6 +3570,52 @@ ENDIF
     ROR &5A                          \ 2338/2319 66 5A
     DEX                              \ 233A/231B CA
     BNE L2313                        \ 233B/231C D0 D6
+ELSE
+\ The product a byte of the multiplier at a time (the game's multipliers are mostly 9-14 bits, and a third are 0), a
+\ zero byte skipped: for byte i, the product's bytes i to i+2 move up one, byte i takes the multiplier's byte, and 8
+\ steps of shift and add leave bytes i to i+3 = that byte * the multiplicand + their old value. As the original
+\ leaves them: the multiplier zero, X 0 and Y as L22C4 left it.
+    TYA
+    PHA
+    LDX #&FD                         \ byte i at &53 + X: X from -3 to 0, for the zero-page wrap
+.mul_byte
+    LDA &53,X
+    BEQ mul_next
+    LDY &5F,X
+    STY &60,X
+    LDY &5E,X
+    STY &5F,X
+    LDY &5D,X
+    STY &5E,X
+    STA &5D,X
+    LDY #8
+    LSR &5D,X
+.mul_bit
+    BCC mul_shift
+    CLC
+    LDA &5E,X
+    ADC &55
+    STA &5E,X
+    LDA &5F,X
+    ADC &56
+    STA &5F,X
+    LDA &60,X
+    ADC &57
+    STA &60,X
+.mul_shift
+    ROR &60,X
+    ROR &5F,X
+    ROR &5E,X
+    ROR &5D,X
+    DEY
+    BNE mul_bit
+    STY &53,X                        \ Y = 0: the multiplier's byte cleared, as the original's shifts left it
+.mul_next
+    INX
+    BNE mul_byte
+    PLA
+    TAY
+ENDIF
     LDA &0328                        \ 233D/231E AD 28 03
     BEQ L2354                        \ 2340/2321 F0 12
     LDX #&00                         \ 2342/2323 A2 00
