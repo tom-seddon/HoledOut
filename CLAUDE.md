@@ -4,7 +4,8 @@ Improving Holed Out (BBC Micro, 1989, Gordon J Key / The Fourth Dimension): all 
 compression, and a faster hole redraw, keeping the 32K Model B working.
 
 **Start here:** `docs/plan.md` (where the work stands, the next steps, setting up on another computer), then
-`docs/analysis.md` (findings and measurements). Keep `docs/plan.md` current as work lands.
+`docs/analysis.md` (findings and measurements). Keep `docs/plan.md` current as work lands. The course and hole data
+is described in `docs/course_format.md`.
 
 ## Layout
 
@@ -47,6 +48,8 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
 - `make zx02`: build zx02 with its own Makefile into `build/zx02`. That needs GNU make 3.82 or later; macOS's make
   is 3.81, so the Makefile runs `gmake` for it there (`RECENT_GNU_MAKE`).
 - `make compress_stats`: ZX02 sizes of the courses and code.
+- `make maps`: a map of every hole of all six courses, SVG and PNG, in `build/maps` (`tools/holemap.py`, with
+  `index.html` showing them all and a JSON of each course as read); the format is in `docs/course_format.md`.
 - `make views`: the improved game against the original discs, byte for byte: every hole of all six courses on a
   Model B (`b`: 32K, no sideways RAM, so C.CD), a Model B with sideways RAM (`bsw`: C.CB, compared with the
   original on a B) and a Master, the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
@@ -102,7 +105,8 @@ What the skills look up, for this project:
   and the others load jsbeeb their own way; this project's harness is `tools/beeb.mjs`.
 - **Oracles**: `make check` (byte for byte against the originals), `make views` (every view, tees and shots, against
   the original discs), `make rounds` (whole rounds), `make shift_test` (relocation), `make profile`
-  and `make draw_stats` (hole 1's drawing), `make brk_check` (the BRK trap). The original disc,
+  and `make draw_stats` (hole 1's drawing), `make brk_check` (the BRK trap), `tools/hole_view.mjs` (any hole drawn
+  by the original game from its tee, checking the course data's reading). The original disc,
   `orig/hfe/Holed_Out_FSD0121_1.hfe`, run in jsbeeb, is the reference for behaviour.
 
 ## Tom's preferences (from earlier sessions)

@@ -218,6 +218,15 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   than through OSWRCH (up to ~1.6 s; the MOS's graphics cursor must end up the same). The divide could skip leading
   zero bits too, given room.
 
+## Done on `course-maps` (not merged): the course data, and maps
+
+- The course and hole data format, from the code that reads it: `docs/course_format.md` (where the courses are on
+  each disc and in memory, a hole's trees, areas and fixed fields, the units: 16 to the yard, the cup at the origin;
+  how areas become the view and the lie; what is still unknown).
+- `make maps` (`tools/holemap.py`): every hole of all six courses drawn from above, SVG and PNG, in `build/maps`.
+- `tools/hole_view.mjs`: the original game drawing any hole, its reading of the trees and areas compared with
+  `docs/course_format.md`'s; the same, and the views matching the maps, for seven holes across the six courses.
+
 ## Next: two pieces of work, each on its own branch
 
 Tom chose the renderer first (B, on `renderer`); it's paused at a good point, and the loader (A) is next.
