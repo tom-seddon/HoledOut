@@ -59,6 +59,7 @@ P_BG, P_TREE, P_TREE_EDGE, P_TEE, P_CUP, P_FLAG, P_RING = range(11, 18)
 PNG_PALETTE = [mean_colour(t) for t in range(11)] + [
     (0, 0, 0), (96, 96, 0), (0, 255, 255), (255, 255, 255), (255, 255, 255), (255, 0, 0), (110, 110, 110)]
 TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #&3C)
+THUMB = 0.5             # index.html's maps, at this fraction of their size: all to the same scale
 TEE_MARGIN = 160        # the map's bottom edge, beyond the tee box's end (10 yards)
 
 
@@ -312,7 +313,7 @@ def main():
     orig, out = args
     index = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>Holed Out: hole maps</title><style>',
              'body{background:#222;color:#ddd;font-family:Helvetica,Arial,sans-serif}',
-             'div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}div img{height:420px}</style></head>',
+             'div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}</style></head>',
              '<body>',
              '<h1>Holed Out: hole maps</h1><p>From the original course files by tools/holemap.py;'
              ' docs/course_format.md describes the data.</p>']
@@ -329,6 +330,7 @@ def main():
                 open(os.path.join(out, course, f'{n:02}.svg'), 'w').write(svg(course, hole, extent))
                 open(os.path.join(out, course, f'{n:02}.png'), 'wb').write(png(hole, extent))
                 index.append(f'<a href="{course}/{n:02}.svg"><img src="{course}/{n:02}.svg" '
+                             f'width="{(extent[2] - extent[0]) / 8 * THUMB:.0f}" '   # all to the same scale
                              f'title="{NAMES[course]} {n}"></a>')
             index.append('</div>')
             json.dump({'course': NAMES[course], 'holes': holes}, open(os.path.join(out, f'{course}.json'), 'w'),

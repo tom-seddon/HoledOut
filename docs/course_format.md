@@ -186,11 +186,12 @@ for the whole of the data.
 
 `make maps` runs `tools/holemap.py build/orig build/maps`: `build/maps/NAME/NN.svg` and `.png` for every hole,
 `build/maps/NAME.json` (each hole as read, every field above), `build/maps/legend.svg` (the key, the same for every map)
-and `build/maps/index.html` (all of them on a page, each course's under its par, length and the key). A map is the hole
-from above in the game's units, the tee at the bottom and the cup at the top, +x to the right as seen from the tee; the
-areas are filled with the same triangles in the same order as the game fills them, each in its dither's mean colour;
-trees are the square that stops the ball; the rings are 50 yards apart from the cup, labelled where they cross the line
-to the tee (which is labelled with the hole's length).
+and `build/maps/index.html` (all of them on a page at half size, all to the same scale, so the cups line up across a row
+and the holes' lengths compare at a glance; each course's under its par, length and the key). A map is the hole from
+above in the game's units, the tee at the bottom and the cup at the top, +x to the right as seen from the tee; the areas
+are filled with the same triangles in the same order as the game fills them, each in its dither's mean colour; trees are
+the square that stops the ball; the rings are 50 yards apart from the cup, labelled where they cross the line to the tee
+(which is labelled with the hole's length).
 
 **The frame**: the left, right and top edges are the limits (112 yards either side of the centre line and behind the
 cup), and the bottom edge is 10 yards below the tee box, the smallest area the tee is in (a fairway quadrilateral in
