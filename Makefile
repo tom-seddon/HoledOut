@@ -182,6 +182,11 @@ zx02:
 compress_stats: zx02 orig
 	$(PYTHON3) tools/compress_stats.py $(ZX02) $(BUILD)/orig
 
+# a map of every hole of all six courses (tools/holemap.py, docs/course_format.md), SVG and PNG, in $(BUILD)/maps
+.PHONY:maps
+maps: orig
+	$(PYTHON3) tools/holemap.py $(BUILD)/orig $(BUILD)/maps
+
 ##########################################################################
 
 # hole 1's drawing on a Model B, in jsbeeb: profile by routine, and counts
