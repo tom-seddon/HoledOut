@@ -412,10 +412,13 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
-- Why two banks gain little over one (hole 1, set-up and drawing, 5.73 -> 4.95 s): only the fill (1.33 -> 0.78) and the
-  multiply (0.60 -> 0.43) differ, a third of one bank's time. The rest, 3.8 s, is the same code in both: edges and span
-  tables 1.11, the divide 0.44, the MOS 0.60 (text and the panel, mostly), the rest of the game 1.4. And the points and edges
-  were sped up for one bank too. After a shot, most of the time is the ball's flight, paced on purpose.
+- Why two banks gain little over one (hole 1, set-up and drawing, to the club menu: 5.71 -> 4.93 s in the profile): only
+  the fill (1.46 -> 0.87) and the multiply (0.60 -> 0.42) differ. The rest, 3.65 s, is the same code in both: edges 1.11;
+  text and the panel, with the MOS's part 0.64; the divide 0.44; sending points and shapes 0.34; the perspective's other
+  sums, the trees' lists and odds and ends 0.27; `club_pace`'s wait after the view is done 0.25; interrupts 0.15-0.18; the
+  tree sort 0.10; the span tables' clear 0.09; the background 0.08; `L2D8E` (the panel's bottom row) 0.08; `L1A9F`'s own
+  work 0.07. And the points and edges were sped up for one bank too. After a shot, much of the time is the ball's
+  flight, paced on purpose. (`view_profile.mjs` names the fill's runs at &AA00-&B2FF `course_names`: they have no label.)
 - Room: `C.SW2` about 90 bytes in 13 pages (up to 15 fit its 6 rows of the screen).
 - Left to speed up, from hole 1's profile on swr2 (load 2.21, set-up 1.33, draw 3.62 s): the edges that leave the screen
   (`edge_out`, about 0.3 s), the divide (`L2272`, `div_*`, about 0.25 s of the set-up) and the span tables' clear (0.09 s).
