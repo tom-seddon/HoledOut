@@ -10,18 +10,12 @@ course's bank, and the club menu's and aim's pace put back. Nothing is pushed un
 
 **Next, in order:**
 
-1. **The full check of `speed`, still to run.** Everything since 39d3cfc has had only `make check` and the short views.
-   With the tree committed, from the repository's root, in the background (it's long):
+1. **The full check of `speed`** passed (2026-12-15, at 6738e63): check, disc, shift_test, 1620 views and 2280 round
+   screens the same, in 16 minutes on 16 cores with the originals kept. To run it, with the tree committed, from the
+   repository's root, in the background:
 
    `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
-
-   On 16 cores it should take 16-25 minutes if `build/views/orig` and `build/rounds/orig` are there from an earlier run
-   with the same harness (`speed`'s, not `main`'s: switch branch first), or ~2 hours if the original game has to be
-   played again. It passes if the log has "identical to the originals", "same view" for b and master, "1620 views the
-   same", "2280 screens the same" (nine rounds: three kinds on three machines) and `EXIT 0`. The rounds matter most
-   here: `wrch_cb` drops bytes sent to OSWRCH, and the short views see little of a round. Then put its mean times in
-   "Done on `speed`" below.
-2. **Merging `speed` into `main`**, if that passes: ask Tom first, as always.
+2. **Merging `speed` into `main`**: ask Tom first, as always.
 3. **The two-bank build** (see "Next: a build for two sideways RAM banks"), in a session and on a branch of its own.
 
 ## The goal
@@ -334,6 +328,9 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
 - The outlines' pixels (when L1C07 is a NOP) drawn in the bank's row loop, as `L1C01` draws them, rather than by
   `fill_atm` and `L1C01` for each: bsw tee 6.45 -> 6.33 s, master 6.32 -> 6.16 (the short set's means, with the
   club menu's pace in them).
+- The full check (2026-12-15): every view and round screen the same. Means over every view (108 from the tee, 432
+  after a shot), from the tee / after a shot: b 9.49 / 16.06 s, bsw 6.47 / 14.12, master 6.33 / 14.02 (the original: b
+  25.75 / 28.07, master 19.40 / 25.21).
 - Room now: the bank 387 bytes free (&BE7D-&BFFF), C.CB's main code about 425 below &4100. Nothing more
   is planned for one bank: a table multiply needs ~1 KB, so it's for two banks (Tom).
 
