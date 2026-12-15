@@ -1257,3 +1257,140 @@ IF ORIGINAL = 0 AND MASTER = 1
     INX
     JMP sort_tree
 ENDIF
+IF ORIGINAL = 0 AND MASTER = 1
+\ The divide (L2259) for C.CB: &50-&53 by &55-&58, their signs taken off by L22C4, then L2272's steps, a bit of the
+\ dividend at a time into the remainder (&A8-&AA above A), taking the divisor off when it can. The first steps
+\ can't: the dividend's top s bits are less than the divisor while s <= its leading zeros + the divisor's bits - 1,
+\ so those steps only shift the dividend's bits into the remainder, which is what this does at once (bytes, then
+\ bits), leaving the rest of the 32 steps to L2272. s stops at 31, so that L2272 takes the last step as before and
+\ the registers and flags are its.
+.div_bank
+    LDA &55
+    ORA &56
+    ORA &57
+    ORA &58
+    BNE div_some
+    RTS                              \ as L2259
+.div_some
+    LDX #&03
+    JSR L22C4
+    LDX #&03                         \ the divisor's top byte (it isn't 0)
+.div_vbyte
+    LDA &55,X
+    BNE div_vtop
+    DEX
+    BPL div_vbyte
+.div_vtop
+    JSR div_top                      \ the divisor's bits - 1
+    STA div_s
+    LDX #&03                         \ the dividend's top byte
+.div_dbyte
+    LDA &50,X
+    BNE div_dtop
+    DEX
+    BPL div_dbyte
+    LDA #31                          \ a dividend of 0
+    BNE div_shift                    \ always
+.div_dtop
+    JSR div_top                      \ 31 - its leading zeros
+    EOR #31                          \ its leading zeros
+    CLC
+    ADC div_s
+    CMP #32
+    BCC div_shift
+    LDA #31
+.div_shift                           \ A = s, the steps to take at once
+    STA div_s
+    LDA #&00
+    STA &A8
+    STA &A9
+    STA &AA
+    STA div_r0
+    LDA div_s
+    AND #&18
+    BEQ div_bits                     \ no whole byte
+    CMP #&10
+    BEQ div_bytes2
+    BCS div_bytes3
+    LDA &53                          \ a byte
+    STA div_r0
+    LDA &52
+    STA &53
+    LDA &51
+    STA &52
+    LDA &50
+    STA &51
+    LDA #&00
+    STA &50
+    BEQ div_bits                     \ always
+.div_bytes2
+    LDA &53
+    STA &A8
+    LDA &52
+    STA div_r0
+    LDA &51
+    STA &53
+    LDA &50
+    STA &52
+    LDA #&00
+    STA &51
+    STA &50
+    BEQ div_bits                     \ always
+.div_bytes3
+    LDA &53
+    STA &A9
+    LDA &52
+    STA &A8
+    LDA &51
+    STA div_r0
+    LDA &50
+    STA &53
+    LDA #&00
+    STA &52
+    STA &51
+    STA &50
+.div_bits
+    LDA div_s
+    AND #&07
+    BEQ div_go
+    TAX
+.div_bit
+    ASL &50
+    ROL &51
+    ROL &52
+    ROL &53
+    ROL div_r0
+    ROL &A8
+    ROL &A9
+    ROL &AA
+    DEX
+    BNE div_bit
+.div_go
+    LDA #32                          \ the steps left for L2272
+    SEC
+    SBC div_s
+    TAX
+    LDA div_r0                       \ the remainder's low byte, which L2272 keeps in A
+    JMP L2272
+\ A (not 0) in byte X of a number: the number's bit A's top bit is, 8 X + 0-7
+.div_top
+    STA div_r0
+    TXA
+    ASL A
+    ASL A
+    ASL A
+    TAX
+    LDA div_r0
+.div_top_bit
+    LSR A
+    BEQ div_top_done
+    INX
+    BNE div_top_bit                  \ always
+.div_top_done
+    TXA
+    RTS
+.div_r0                              \ the remainder's low byte meanwhile
+    EQUB &00
+.div_s                               \ s
+    EQUB &00
+ENDIF

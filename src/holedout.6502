@@ -2864,6 +2864,9 @@ ENDIF
     STX &31                          \ 2256/2237 86 31
     RTS                              \ 2258/2239 60
 .L2259
+IF ORIGINAL = 0 AND MASTER = 1
+    JMP div_bank                     \ (render.6502)
+ELSE
     LDA &55                          \ 2259/223A A5 55
     ORA &56                          \ 225B/223C 05 56
     ORA &57                          \ 225D/223E 05 57
@@ -2893,6 +2896,7 @@ ENDIF
     STA &AA                          \ 226E/224F 85 AA
 IF ORIGINAL
     LDX #&20                         \ 2270/2251 A2 20
+ENDIF
 ENDIF
 .L2272
     ASL &50                          \ 2272/2253 06 50
