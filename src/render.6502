@@ -165,6 +165,14 @@ ENDIF
     CMP #&F5                         \ 1B63/1B44 C9 F5
     BEQ L1B68                        \ 1B65/1B46 F0 01
     RTS                              \ 1B67/1B48 60
+IF ORIGINAL = 0 AND MASTER = 1
+.L1B68
+    LDA view_hi
+    STA &71
+    LDA view_lo
+    STA &70
+    LDX view_row
+ELSE
 .L1B68
     LDA #&3A                         \ 1B68/1B49 A9 3A
     STA &71                          \ 1B6A/1B4B 85 71
@@ -173,18 +181,19 @@ ENDIF
     STX &70                          \ 1B6E/1B4F 86 70
 .L1B70
     LDX #&20                         \ 1B70/1B51 A2 20
+ENDIF
 IF ORIGINAL = 0 AND MASTER = 1
     \ The whole byte of the even rows' colour and the odd rows', for the row loop (L1C15 holds the even rows'
     \ pixels, then the odd rows', each with only its own pixel's bits)
-    LDA L1C15
-    ORA L1C15+1
-    ORA L1C15+2
-    ORA L1C15+3
+    LDA fill_pixels
+    ORA fill_pixels+1
+    ORA fill_pixels+2
+    ORA fill_pixels+3
     STA fill_ceven + 1
-    LDA L1C15+4
-    ORA L1C15+5
-    ORA L1C15+6
-    ORA L1C15+7
+    LDA fill_pixels+4
+    ORA fill_pixels+5
+    ORA fill_pixels+6
+    ORA fill_pixels+7
     STA fill_codd + 1
 ENDIF
 IF ORIGINAL = 0
@@ -243,7 +252,7 @@ IF ORIGINAL = 0 AND MASTER = 1
     LDX &71
     INX
     STX &77
-    BIT L1C07
+    BIT fill_outline
     BPL fill_span
     LDA &7A                          \ the start's outline, as L1C01 draws it (none at pixel 0)
     BEQ fill_span
@@ -360,7 +369,7 @@ IF ORIGINAL = 0 AND MASTER = 1
     EOR (&76),Y
     STA (&76),Y
 .fill_done
-    BIT L1C07
+    BIT fill_outline
     BMI fill_end
 .L1BDD
     INC &70
@@ -625,6 +634,7 @@ ENDIF
 .L1C00
     RTS                              \ 1C00/1BE1 60
 ENDIF
+IF ORIGINAL = 1 OR MASTER = 0
 .L1C01
     LDA &7A                          \ 1C01/1BE2 A5 7A
     BEQ L1C14                        \ 1C03/1BE4 F0 0F
@@ -645,6 +655,7 @@ ENDIF
     LDA #HI(L1A9F)                   \ 1C1A/1BFB A9 1A
     STA &0227                        \ 1C1C/1BFD 8D 27 02
     RTS                              \ 1C1F/1C00 60
+ENDIF
 IF ORIGINAL
 .L1C20
     LDA &73                          \ 1C20/1C01 A5 73

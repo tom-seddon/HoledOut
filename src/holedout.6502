@@ -20,6 +20,21 @@ menu_course = &9F
 
 INCLUDE "os.6502"
 
+\ The fill's variables: in its code, but for C.CB, whose renderer is in the bank (layout.6502)
+IF ORIGINAL = 0 AND MASTER = 1
+view_hi = BANK_VIEW
+view_lo = BANK_VIEW + 1
+view_row = BANK_VIEW + 2
+fill_outline = BANK_OUTLINE
+fill_pixels = BANK_COLOUR
+ELSE
+view_hi = L1B68 + 1
+view_lo = L1B6C + 1
+view_row = L1B70 + 1
+fill_outline = L1C07
+fill_pixels = L1C15
+ENDIF
+
 \ --------------------------------------------------------------------------------------------------------------
 \ DRIVER: below &0800, the MOS's sound workspace
 SECTION driver, org = &0426, guard = &0800, filename = "DRIVER", exec = L07C8
@@ -772,7 +787,14 @@ IF ORIGINAL                          \ (the improved game leaves BREAK as it was
 ENDIF
     LDA #&00                         \ 1155/1155 A9 00
     STA &22                          \ 1157/1157 85 22
+IF ORIGINAL = 0 AND MASTER = 1
+    LDA #LO(L1A9F)                   \ (L1C15's work)
+    STA VDUV
+    LDA #HI(L1A9F)
+    STA VDUV + 1
+ELSE
     JSR L1C15                        \ 1159/1159 20 15 1C
+ENDIF
     LDX #&04                         \ 115C/115C A2 04
 .loop
     TXA                              \ 115E/115E 8A
@@ -1833,11 +1855,11 @@ ENDIF
     LDA &041D                        \ 1831/1812 AD 1D 04
     BMI L1845                        \ 1834/1815 30 0F
     LDA #&4B                         \ 1836/1817 A9 4B
-    STA L1B68+1                      \ 1838/1819 8D 69 1B
+    STA view_hi                      \ 1838/1819 8D 69 1B
     LDA #&80                         \ 183B/181C A9 80
-    STA L1B6C+1                      \ 183D/181E 8D 6D 1B
+    STA view_lo                      \ 183D/181E 8D 6D 1B
     LDA #&58                         \ 1840/1821 A9 58
-    STA L1B70+1                      \ 1842/1823 8D 71 1B
+    STA view_row                     \ 1842/1823 8D 71 1B
 .L1845
     LDA &31                          \ 1845/1826 A5 31
     BEQ L187A                        \ 1847/1828 F0 31
@@ -2049,11 +2071,11 @@ ENDIF
     RTS                              \ 19A5/1986 60
 .L19A6
     LDA #&44                         \ 19A6/1987 A9 44
-    STA L1B68+1                      \ 19A8/1989 8D 69 1B
+    STA view_hi                      \ 19A8/1989 8D 69 1B
     LDA #&00                         \ 19AB/198C A9 00
-    STA L1B6C+1                      \ 19AD/198E 8D 6D 1B
+    STA view_lo                      \ 19AD/198E 8D 6D 1B
     LDA #&40                         \ 19B0/1991 A9 40
-    STA L1B70+1                      \ 19B2/1993 8D 71 1B
+    STA view_row                     \ 19B2/1993 8D 71 1B
     RTS                              \ 19B5/1996 60
 IF ORIGINAL = 0
 \ A row of the view's background: 512 bytes from (&70), L1A5D's and L1A5E's by turns (Y = 0 before and after), then
@@ -2401,7 +2423,7 @@ ENDIF
     BPL L1A73                        \ 1A6F/1A50 10 02
     LDX #&EA                         \ 1A71/1A52 A2 EA
 .L1A73
-    STX L1C07                        \ 1A73/1A54 8E 07 1C
+    STX fill_outline                        \ 1A73/1A54 8E 07 1C
     AND #&0F                         \ 1A76/1A57 29 0F
     ASL A                            \ 1A78/1A59 0A
     ASL A                            \ 1A79/1A5A 0A
@@ -2410,7 +2432,7 @@ ENDIF
     LDY #&00                         \ 1A7C/1A5D A0 00
 .L1A7E
     LDA L3FF8,X                      \ 1A7E/1A5F BD F8 3F
-    STA L1C15,Y                      \ 1A81/1A62 99 15 1C
+    STA fill_pixels,Y                      \ 1A81/1A62 99 15 1C
     INX                              \ 1A84/1A65 E8
     INY                              \ 1A85/1A66 C8
     CPY #&08                         \ 1A86/1A67 C0 08
@@ -2440,7 +2462,7 @@ ELSE
     STA &F4
     STA &FE30
     PLA
-    JMP bank_vduv
+    JMP BANK_VDUV
 ENDIF
 .L1D5E
     TXA                              \ 1D5E/1D3F 8A
@@ -2785,7 +2807,7 @@ ENDIF
     DEX                              \ 1F93/1F74 CA
     BNE L1F3F                        \ 1F94/1F75 D0 A9
 IF ORIGINAL = 0 AND MASTER = 1
-    JMP sort_trees                   \ the trees sorted by distance, in the bank (render.6502)
+    JMP BANK_SORT                    \ the trees sorted by distance, in the bank (render.6502)
 ELSE
     LDX #&01                         \ 1F96/1F77 A2 01
 .L1F98
@@ -3183,7 +3205,7 @@ ENDIF
     RTS                              \ 2258/2239 60
 .L2259
 IF ORIGINAL = 0 AND MASTER = 1
-    JMP div_bank                     \ (render.6502)
+    JMP BANK_DIVIDE                   \ (render.6502)
 ELSE
     LDA &55                          \ 2259/223A A5 55
     ORA &56                          \ 225B/223C 05 56
@@ -3302,6 +3324,10 @@ ENDIF
 .L2302
     EQUB &00                                                                    \ 2302/22E3 .
 .L2303
+IF ORIGINAL = 0 AND MASTER = 1
+    JMP BANK_MULTIPLY                \ the bank's own, or mul_main here
+.mul_main
+ENDIF
     LDA #&00                         \ 2303/22E4 A9 00
     LDX #&05                         \ 2305/22E6 A2 05
 .L2307
@@ -5532,7 +5558,11 @@ ENDIF
     STA &37                          \ 30A8/3095 85 37
     LDA &9B                          \ 30AA/3097 A5 9B
     STA &38                          \ 30AC/3099 85 38
+IF ORIGINAL = 0 AND MASTER = 1
+    JSR BANK_CLEAR
+ELSE
     JSR L1A8F                        \ 30AE/309B 20 8F 1A
+ENDIF
     JSR L199F                        \ 30B1/309E 20 9F 19
     LDY #&00                         \ 30B4/30A1 A0 00
     LDA (&37),Y                      \ 30B6/30A3 B1 37
@@ -6844,6 +6874,22 @@ SECTION bank, org = BANK_CODE, load = SCREEN_OUT, guard = &C000, filename = "C.S
 .bank_start
 IF ORIGINAL = 0 AND MASTER = 1
 INCLUDE "render.6502"
+ENDIF
+IF ORIGINAL = 0 AND MASTER = 1
+    ASSERT P% <= BANK_JUMPS, "the bank's code reaches its JMPs"
+    SKIPTO BANK_JUMPS
+    JMP bank_vduv
+    JMP L1A8F
+    JMP sort_trees
+    JMP div_bank
+    JMP mul_main
+    RTS                              \ nothing to set up
+    NOP
+    NOP
+    ASSERT P% = BANK_VIEW, "the bank's JMPs and layout.6502's names for them differ"
+    EQUB &3A,&02,&20                 \ as the original's fill starts with
+    EQUB &60
+    EQUB &00,&00,&00,&00,&00,&00,&00,&00
 ENDIF
 .bank_end
 ENDSECTION
