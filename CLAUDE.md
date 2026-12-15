@@ -52,13 +52,13 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `make compress_stats`: ZX02 sizes of the courses and code.
 - `make maps`: a map of every hole of all six courses, SVG and PNG, in `build/maps` (`tools/holemap.py`, with
   `index.html` showing them all and a JSON of each course as read); the format is in `docs/course_format.md`.
-- `make views`: the improved game against the original discs, byte for byte: every hole of all six courses on a
-  Model B (`b`: 32K, no sideways RAM, so C.CD), a Model B with sideways RAM (`bsw`: C.CB, compared with the
-  original on a B) and a Master, the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
+- `make views`: the improved game against the original discs, byte for byte: every hole of all six courses on
+  each of `tools/beeb.mjs`'s `MACHINES` (`b`: a Model B, 32K, no sideways RAM, so C.CD; `swr1` and `swr2`: the same with
+  one and two banks of sideways RAM, compared with the original on a B; and `master`), the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
   both (`tools/views.mjs`), with mean drawing times. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
   adds the span tables' check. It runs one emulator per CPU, so the more cores the better: about 9 minutes
   on 16 cores, an hour on 4.
-- `make views_short`: 12 holes of those, two shots each, on each machine (108 views, about a minute on 16 cores): the
+- `make views_short`: 12 holes of those, two shots each, on each machine (144 views, about half a minute on 16 cores): the
   quick check of a change (`tools/views_short.sh`). It needs the originals' views that `make views` keeps.
 - `make rounds`: whole rounds, the improved game against the original discs (`tools/round_check.sh`,
   `tools/round.mjs`): each of `ROUNDS` (default: one player on Cone Links, match play on Pine Isles, four players on
@@ -100,7 +100,7 @@ advice is advice: this file and `docs/` hold this project's way.
 
 What the skills look up, for this project:
 - **Targets**: Model B with 32K and DFS (jsbeeb `B-DFS1.2`, which has sideways RAM in banks 0-7 unless
-  `tools/beeb.mjs`'s `open({ swram: false })` takes it away), the must-have; Master 128 (`Master`). The original
+  `tools/beeb.mjs`'s `open()` takes some or all of it away, as `openMachine("b")` does), the must-have; Master 128 (`Master`). The original
   Master build (C.CB) used sideways RAM banks 4 and 5; the improved C.CB runs on any machine where the front end
   finds a sideways RAM bank. NMOS opcodes only, in both.
 - **Build**: `make` (assembles and checks), `make disc` for `build/disc/holedout.ssd`.

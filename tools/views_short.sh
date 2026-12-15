@@ -1,6 +1,6 @@
 #!/bin/sh
 # A short set of make views, for checking a change quickly: Cone Links 1-9 and Eagle Park 1-3, from the tee and after
-# two shots, on each of MODELS (default "b bsw master": 108 views), the improved disc against the original's views, byte
+# two shots, on each of MODELS (default "b swr1 swr2 master": 144 views), the improved disc against the original's views, byte
 # for byte. Those are the ones make views keeps in BUILD/views/orig, so run that once first (and again if views.mjs,
 # beeb.mjs or jsbeeb change: this doesn't check). Prints the mean times of both over the set. Runs JOBS emulators at
 # once (default: the number of CPUs). Exits 1 if a view differs or is missing.
@@ -14,7 +14,7 @@ if [ "$1" = --one ]; then # --one BUILD MODEL:DISCNAME:LETTER:KEY:FIRST:LAST
         { echo "$O: failed"; tail -3 "$O.log"; }
     exit 0
 fi
-BUILD=${1:?usage: views_short.sh BUILD [MODELS]}; MODELS=${2:-b bsw master}
+BUILD=${1:?usage: views_short.sh BUILD [MODELS]}; MODELS=${2:-b swr1 swr2 master}
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 OUT=$BUILD/views/short
 rm -rf "$OUT"; mkdir -p "$OUT"
@@ -23,7 +23,7 @@ for M in $MODELS; do
 done | xargs -n 1 -P "$JOBS" "$T/views_short.sh" --one "$BUILD"
 SAME=0; FAIL=0
 for M in $MODELS; do
-    OM=$M; if [ "$M" = bsw ]; then OM=b; fi # bsw is compared with the original on a Model B
+    case $M in swr*) OM=b;; *) OM=$M;; esac # swr1 and swr2 are compared with the original on a Model B
     : > "$OUT/$M.orig"; : > "$OUT/$M.new"
     for S in main-C:1 main-C:4 main-C:7 extra1-E:1; do
         C=${S%:*}; F=${S#*:}

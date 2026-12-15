@@ -127,16 +127,16 @@ disc: asm orig
 	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/packed
 
 # the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B (b), a
-# Model B with sideways RAM (bsw: C.CB) and a Master, improved game against the original discs (tools/view_check.sh);
+# Model B with one and two banks of sideways RAM (swr1, swr2: C.CB) and a Master, improved game against the original discs (tools/view_check.sh);
 # VIEW_MODELS and VIEW_COURSES pick a subset, e.g. VIEW_MODELS=b VIEW_COURSES="main:C", and VIEW_SHOTS=0 just the tees
 VIEW_SHOTS?=4
-VIEW_MODELS?=b bsw master
+VIEW_MODELS?=b swr1 swr2 master
 VIEW_COURSES?=main:C main:P extra1:G extra1:E extra2:D extra2:O
 .PHONY:views
 views: disc check node_modules/.package-lock.json
 	NODE=$(NODE) SHOTS=$(VIEW_SHOTS) tools/view_check.sh $(BUILD) "$(VIEW_MODELS)" "$(VIEW_COURSES)"
 
-# a quick check of a change: 12 holes' views from the tee and after two shots, 108 over VIEW_MODELS (tools/views_short.sh),
+# a quick check of a change: 12 holes' views from the tee and after two shots, 144 over VIEW_MODELS (tools/views_short.sh),
 # against the originals that make views has kept
 .PHONY: views_short
 views_short: disc
@@ -148,7 +148,7 @@ views_short: disc
 # are kept until the harness changes; the improved game's replay them. One emulator per CPU at once, the longest
 # rounds first. ROUNDS_ALL: each kind of round on every course (make rounds ROUNDS='$(ROUNDS_ALL)'). ROUND_HOLES ends
 # each round sooner, at that hole (kept apart, in build/rounds/holesN).
-ROUND_MODELS?=b bsw master
+ROUND_MODELS?=b swr1 swr2 master
 ROUND_HOLES?=18
 ROUND_stroke=S,1,RET,R,1
 ROUND_match=M,RET,R,1,RET,L,4
@@ -206,7 +206,7 @@ load_times: check disc node_modules/.package-lock.json
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/b/symbols.json b S,1,RET,R,1,C,C,Y "" $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json bsw S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
 
 .PHONY:profile

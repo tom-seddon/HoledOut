@@ -8,20 +8,39 @@ const hex = (v) => "&" + v.toString(16).toUpperCase().padStart(4, "0");
 
 // Open a machine with a disc in drive 0. Unless trapBrk is false, a BRK anywhere (a crash, or an error such as Disc
 // fault) makes the run that met it throw "BRK at &xxxx", so a crash can't pass as a result.
-// swram: false takes away the sideways RAM jsbeeb gives every DFS Model B (banks 0-7), for the plain 32K B: those
-// banks then read as the empty sockets they would be (zeros) and ignore writes. tube: true fits the model's second
-// processor (jsbeeb's MachineSession option).
+// swram: which of the model's sideways RAM banks it keeps. jsbeeb gives every DFS Model B banks 0-7 and the Master 4-7:
+// true (the default) keeps them all, false none (the plain 32K B), and a list of bank numbers just those. The others
+// then read as the empty sockets they would be (zeros) and ignore writes. tube: true fits the model's second processor
+// (jsbeeb's MachineSession option).
 export async function open({ model = "B-DFS1.2", disc = ORIGINAL_DISC, trapBrk = true, swram = true, tube = false } = {}) {
     const s = new MachineSession(model, { tube });
     await s.initialise();
-    if (!swram) {
-        const p = s._machine.processor;
-        p.model = Object.assign(Object.create(Object.getPrototypeOf(p.model)), p.model, { swram: p.model.swram.map(() => false) });
+    if (swram !== true) {
+        const p = s._machine.processor, keep = swram || [];
+        for (const b of keep) if (!p.model.swram[b]) throw new Error(`${model} has no sideways RAM in bank ${b}`);
+        p.model = Object.assign(Object.create(Object.getPrototypeOf(p.model)), p.model,
+            { swram: p.model.swram.map((isRam, b) => isRam && keep.includes(b)) });
         p.romSelect(p.romsel);
     }
     if (disc) s.loadDisc(disc);
     if (trapBrk) installBrkTrap(s);
     return s;
+}
+
+// The machines the checks run on, by name: b, a Model B with 32K and no sideways RAM; swr1 and swr2, the same with one
+// and two banks of it (swr2's aren't next to each other, so that nothing can depend on it); and master, a Master 128,
+// which has four. The original game is played on b and master only: it's the same on a B whatever sideways RAM it has.
+export const MACHINES = {
+    b: { model: "B-DFS1.2", swram: false },
+    swr1: { model: "B-DFS1.2", swram: [7] },
+    swr2: { model: "B-DFS1.2", swram: [6, 1] },
+    master: { model: "Master" },
+};
+
+// Open one of them, with open()'s other options.
+export function openMachine(name, options = {}) {
+    if (!MACHINES[name]) throw new Error(`no machine ${name}: one of ${Object.keys(MACHINES).join(", ")}`);
+    return open({ ...MACHINES[name], ...options });
 }
 
 // After kieranhj/beeb-port-kit PR #8: the 6502 sends a BRK through the IRQ vector at &FFFE, and both MOSes start there

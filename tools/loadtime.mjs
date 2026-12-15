@@ -8,16 +8,16 @@
 // is pointed at it, the machine idles for IDLE seconds (default 5, so the drive's motor has stopped, as in play) by
 // waiting for vsyncs from a loop put in the stack page, then L2F0B runs; the time from L2F0B to its return is the load,
 // and to the first filled triangle the setup as well.
-// The machine: b (a Model B, 32K, no sideways RAM), bsw (with jsbeeb's sideways RAM) or master. Which build runs
+// The machine: b (a Model B, 32K, no sideways RAM), swr1 or swr2 (one or two banks of it) or master. Which build runs
 // (C.CD or C.CB, original or improved) comes from SYMBOLS.
-// usage: node tools/loadtime.mjs DISC SYMBOLS b|bsw|master KEYS [MENU] [HOLES]
-import { open, cpu, vduv, typeKeys, symbols } from "./beeb.mjs";
+// usage: node tools/loadtime.mjs DISC SYMBOLS b|swr1|swr2|master KEYS [MENU] [HOLES]
+import { openMachine, cpu, vduv, typeKeys, symbols } from "./beeb.mjs";
 
 const [disc, symPath, which, keyList, menu = "", holes = ""] = process.argv.slice(2);
 const master = which === "master";
 const IDLE = +(process.env.IDLE || 5);
 const L = symbols(symPath);
-const s = await open({ model: master ? "Master" : "B-DFS1.2", disc, swram: which !== "b" });
+const s = await openMachine(which, { disc });
 const bank = L.M2EEA !== undefined; // C.CB: the course in a sideways RAM bank
 const c = cpu(s);
 const secs = (cy) => (cy / 2e6).toFixed(2);

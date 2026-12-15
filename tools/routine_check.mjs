@@ -1,15 +1,15 @@
 // One routine of the improved game against the original's on the same random inputs: the zero page, pages 2-7 and the
 // registers it leaves must be the same, and the mean cycles of each are printed. For the maths routines, whose inputs
 // are signed numbers at &50 up and &55 up: ENTRY=L2303 (the multiply, default) or L2259 (the divide). BUILD=b compares
-// C.CD on a 32K B, BUILD=bsw (default) C.CB on a B with sideways RAM; the original is C.CD on a 32K B. Exits 1 if any
+// C.CD on a 32K B, BUILD=swr1 (default) C.CB on a B with a bank of sideways RAM; the original is C.CD on a 32K B. Exits 1 if any
 // case differs. Needs make disc and make check first.
 // usage: ENTRY=L2259 node tools/routine_check.mjs [CASES]
-import { open, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
+import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
 const N = +(process.argv[2] || 2000);
 const ENTRY = process.env.ENTRY || "L2303";
-async function machine(disc, symPath, improved, swram = false) {
+async function machine(disc, symPath, improved, which) {
     const L = symbols(symPath);
-    const s = await open({ disc, swram });
+    const s = await openMachine(which, { disc });
     await s.autoboot(); await s.runFrames(600);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250);
@@ -20,9 +20,9 @@ async function machine(disc, symPath, improved, swram = false) {
     s.writeMemory(0x3c0, [0x4c, 0xc0, 0x03]);
     return { s, L, at: s.snapshot() };
 }
-const A = await machine("orig/hfe/Holed_Out_FSD0121_1.hfe", "build/check/main/b/symbols.json", false);
-const swram = (process.env.BUILD || "bsw") === "bsw";
-const B = await machine("build/disc/holedout.ssd", `build/asm/main/${swram ? "master" : "b"}/symbols.json`, true, swram);
+const A = await machine("orig/hfe/Holed_Out_FSD0121_1.hfe", "build/check/main/b/symbols.json", false, "b");
+const which = process.env.BUILD || "swr1";
+const B = await machine("build/disc/holedout.ssd", `build/asm/main/${which === "b" ? "b" : "master"}/symbols.json`, true, which);
 let seed = 12345;
 const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed >>> 8; };
 const num = (bytes) => { // a random size, then a random value of that size, either sign

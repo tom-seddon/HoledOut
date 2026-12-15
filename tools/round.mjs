@@ -17,13 +17,13 @@
 // menu key, after), colour, options OK.
 // The shots chosen by trial are written to OUTDIR/shots.json, by hole, player and shot. PLAN (env), a shots.json from
 // another run (the original's), plays those shots instead of trying any.
-// usage: node tools/round.mjs DISC SYMBOLS b|bsw|master COURSE FRONT OUTDIR
-import { open, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
+// usage: node tools/round.mjs DISC SYMBOLS b|swr1|swr2|master COURSE FRONT OUTDIR
+import { openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 const [disc, symPath, which, course, front, outDir] = process.argv.slice(2);
 const master = which === "master";
 const L = symbols(symPath);
-const s = await open({ model: master ? "Master" : "B-DFS1.2", disc, swram: which !== "b" });
+const s = await openMachine(which, { disc });
 const c = cpu(s);
 const improved = L.menu !== undefined, bank = L.M2EEA !== undefined;
 const secs = (cy) => (cy / 2e6).toFixed(2);

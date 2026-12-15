@@ -18,21 +18,21 @@
 // The game's random numbers (L2D05, used by some shots and for the greens' slopes) come from a seed at &68-&6B that
 // the BASIC front end sets from TIME, which differs from disc to disc: each hole starts from a fixed seed instead.
 //
-// SYMBOLS is the Baron symbol dump of the build on DISC. MACHINE is b (a Model B with 32K and DFS 1.2, no sideways
-// RAM), bsw (the same with jsbeeb's sideways RAM) or master. COURSE is the course's key: for the original game, its
+// SYMBOLS is the Baron symbol dump of the build on DISC. The machine is one of beeb.mjs's MACHINES: b (a Model B with
+// 32K and DFS 1.2, no sideways RAM), swr1 or swr2 (the same with one or two banks of it) or master. COURSE is the course's key: for the original game, its
 // letter in the front end on a Model B, or 1 or 2 in the game's menu on a Master; for the improved game (all six
 // courses on one disc, always chosen from the game's menu), 1 to 6.
 // With SPAN_CHECK=1 in the environment, on a build that keeps a dirty range for the span tables (span_dirty_min and
 // span_dirty_max), it also checks at every clear (L1A8F) that the rows outside the range are clear, and stops at the
 // first that isn't. Rows 0 and 1 of the max table are left out: the clear clears them every time (see L1A8F).
-// usage: node tools/views.mjs DISC SYMBOLS b|bsw|master COURSE OUTDIR [FIRST [LAST]]
-import { open, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
+// usage: node tools/views.mjs DISC SYMBOLS b|swr1|swr2|master COURSE OUTDIR [FIRST [LAST]]
+import { openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 const [disc, symPath, which, course, outDir, first = "1", last = "18"] = process.argv.slice(2);
 const SHOTS = +(process.env.SHOTS || 0);
 const master = which === "master";
 const L = symbols(symPath);
-const s = await open({ model: master ? "Master" : "B-DFS1.2", disc, swram: which !== "b" });
+const s = await openMachine(which, { disc });
 const c = cpu(s);
 // the improved game has its course menu (a file of its own, H.MENUB or H.MENUS) on every machine; C.CB (the Master's
 // original, any machine with sideways RAM now) keeps the course in a bank

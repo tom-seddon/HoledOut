@@ -1,6 +1,6 @@
 #!/bin/sh
 # Whole rounds (tools/round.mjs), the improved game against the original, byte for byte: for each machine in MODELS (b,
-# bsw, master, as for view_check.sh: bsw is compared with the original on a Model B) and each ROUND in ROUNDS, a round
+# swr1, swr2, master, as for view_check.sh: swr1 and swr2 are compared with the original on a Model B) and each ROUND in ROUNDS, a round
 # played on both, every saved screen compared (each view, each hole's scores, and the next round's first view, the same
 # course chosen again from the menu that follows the round). HOLES (env, default 18) ends each round sooner. A ROUND is
 # DISCNAME:LETTER:FRONT, the course and the front end's answers for round.mjs (e.g. main:C:S,1,RET,R,1 or
@@ -71,12 +71,12 @@ if [ "$1" = --one ]; then # --one BUILD orig|new NAME DISCNAME LETTER FRONT MODE
         { echo "$OUT: failed"; tail -3 "$OUT.log"; exit 1; }
     exit 0
 fi
-BUILD=$1; MODELS=${2:-"b bsw master"}; ROUNDS=$3; RD=$(rd "$BUILD")
+BUILD=$1; MODELS=${2:-"b swr1 swr2 master"}; ROUNDS=$3; RD=$(rd "$BUILD")
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 export JOBS
 rm -rf "$RD/slots"; mkdir -p "$RD/slots"
 FAIL=0
-origof() { if [ "$1" = bsw ]; then echo b; else echo "$1"; fi; }
+origof() { case $1 in swr*) echo b;; *) echo "$1";; esac; }
 # a group per round and original machine: the original's round, then the improved game's on each machine compared with
 # it. Longest first: a sort key (1 if the original is to be played, then the number of players), then the group's
 # arguments, a tab between each. Every group may start at once: the slots limit the emulators.

@@ -1,12 +1,13 @@
 #!/bin/sh
 # The views (tools/views.mjs) of every hole of every course, from the tee and after each of SHOTS shots (default 0),
-# on a Model B (b), a Model B with sideways RAM (bsw) and a Master: the improved game (build/disc/holedout.ssd, all six
-# courses; symbols from build/asm/main, C.CD's on b, C.CB's on bsw and master) against the original discs (orig/hfe,
-# symbols from the byte-identical build/check/NAME; bsw is compared with the original on a Model B), byte for byte.
+# on each of MODELS, beeb.mjs's machines (default: b, a 32K Model B; swr1 and swr2, one with one or two banks of sideways
+# RAM; and master): the improved game (build/disc/holedout.ssd, all six courses; symbols from build/asm/main, C.CD's on
+# b, C.CB's on the others) against the original discs (orig/hfe, symbols from the byte-identical build/check/NAME; swr1
+# and swr2 are compared with the original on a Model B), byte for byte.
 # The original's views are kept in BUILD/views/orig and made again only if missing (for that many shots) or made by
 # another harness (stamp, below). Runs JOBS emulators at once (default: the number of CPUs). Prints each difference
 # and the mean drawing times, and exits 1 if there is a difference. SPAN_CHECK=1 passes on to views.mjs.
-# usage: view_check.sh BUILD [MODELS [COURSES]]   e.g. view_check.sh build "b bsw" "main:C extra1:E"
+# usage: view_check.sh BUILD [MODELS [COURSES]]   e.g. view_check.sh build "b swr1" "main:C extra1:E"
 set -e
 T=$(cd "$(dirname "$0")" && pwd)
 # what made a run's views: the harness and the emulator (the npm lock file pins jsbeeb)
@@ -37,13 +38,13 @@ if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one cour
     stamp > "$OUT/stamp"
     exit 0
 fi
-BUILD=$1; MODELS=${2:-"b bsw master"}
+BUILD=$1; MODELS=${2:-"b swr1 swr2 master"}
 COURSES=${3:-"main:C main:P extra1:G extra1:E extra2:D extra2:O"}
 JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 SHOTS=${SHOTS:-0}; export SHOTS
 FAIL=0
-# the original's machine for each: bsw is compared with the original on a Model B
-origof() { if [ "$1" = bsw ]; then echo b; else echo "$1"; fi; }
+# the original's machine for each: swr1 and swr2 are compared with the original on a Model B
+origof() { case $1 in swr*) echo b;; *) echo "$1";; esac; }
 for M in $MODELS; do for C in $COURSES; do
     D=${C%%:*}; L=${C##*:}; OM=$(origof "$M")
     O=$BUILD/views/orig/$D-$L-$OM

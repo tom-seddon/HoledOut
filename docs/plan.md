@@ -372,13 +372,14 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
   time C.CB starts). It needs to find two and pass both: two -> the new build, one -> C.CB, none -> C.CD. It must
   make sure they're different RAM: a B without a ROM board ignores the top two bits of the bank number, so one RAM
   shows up in four banks (0, 4, 8 and 12, say). Write a different value to each and read both back.
-- **Testing.** jsbeeb's DFS Model Bs have sideways RAM in banks 0-7, so `bsw` would run the two-bank build. To keep
-  checking C.CB, `open()` in `tools/beeb.mjs` needs a way to leave just one bank (its `swram: false` takes them all).
-  `make views`, `make views_short` and `make rounds` then get a fourth machine, a third more work. **Changing
-  `beeb.mjs`, `views.mjs`, `round.mjs` or jsbeeb makes the originals' kept views and rounds be played again**: the
-  next full check takes ~2 hours on 16 cores, not ~20 minutes. So make the harness changes early, and together.
-  `views_short` doesn't check that the originals match the harness: run `make views` after such a change.
-  jsbeeb may not show a B's RAM repeated in other banks, so test that part of the probe some other way.
+- **Testing** (done, on `two-bank`): the checks' machines are `tools/beeb.mjs`'s `MACHINES`, opened by name
+  (`openMachine`): `b`, `swr1` (bank 7 only), `swr2` (banks 6 and 1: not next to each other, so nothing can depend on
+  that) and `master`. `swr1` replaces `bsw`, which had all of jsbeeb's eight banks; results before this name `bsw`.
+  `make views`, `make views_short` and `make rounds` run all four: 2160, 144 and 3040 screens. The front end's probe
+  has still to be tried on a B that ignores the top two bits of the bank number (its RAM in four banks), which jsbeeb
+  doesn't do by itself: a script can wrap the processor's `romSelect`. **Changing `beeb.mjs`, `views.mjs`, `round.mjs` or
+  jsbeeb makes the originals' kept views and rounds be played again**, ~2 hours on 16 cores. `views_short` doesn't
+  check that the originals match the harness: run `make views` after such a change.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 

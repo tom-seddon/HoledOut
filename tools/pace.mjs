@@ -1,16 +1,15 @@
 // The pace of the game's own loops, original or improved: ms a step of the club menu (L04BE) and of the aim (L2A89) with
 // Z held, and of the ball's flight (L24B8), on hole 1 from the tee. These have to be paced on purpose where the drawing
 // used to pace them (club_pace, and the aim's vsyncs), so run it after making anything faster.
-// usage: node tools/pace.mjs orig|new b|bsw|master     (make check and make disc first)
-import { open, startHole1, symbols } from "./beeb.mjs";
+// usage: node tools/pace.mjs orig|new b|swr1|swr2|master     (make check and make disc first)
+import { openMachine, MACHINES, startHole1, symbols } from "./beeb.mjs";
 const [which, machine] = process.argv.slice(2);
-if (!["orig", "new"].includes(which) || !["b", "bsw", "master"].includes(machine)) throw new Error("usage: pace.mjs orig|new b|bsw|master");
+if (!["orig", "new"].includes(which) || !MACHINES[machine]) throw new Error("usage: pace.mjs orig|new b|swr1|swr2|master");
 const improved = which === "new", master = machine === "master";
 // the original runs C.CD on any B; the improved game C.CB wherever there is sideways RAM
 const build = (improved ? machine !== "b" : master) ? "master" : "b";
 const L = symbols(`build/${improved ? "asm" : "check"}/main/${build}/symbols.json`);
-const s = await open({ model: master ? "Master" : "B-DFS1.2", swram: machine !== "b",
-    ...(improved ? { disc: "build/disc/holedout.ssd" } : {}) });
+const s = await openMachine(machine, improved ? { disc: "build/disc/holedout.ssd" } : {});
 const Z = [1, 6], RET = [9, 4];
 const at = { club: [], aim: [], flight: [] };
 let menu = false;

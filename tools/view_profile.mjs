@@ -1,21 +1,21 @@
 // Hole 1's tee view in the improved game, profiled by phase: the hole's load (course key to the display on), the set-up
 // before the first triangle, and the drawing up to the club menu. Each phase's time by routine: the nearest label below
-// each PC, ROM time charged to its caller's label ("MOS from"), IRQ apart. SWRAM=1 for a B with sideways RAM (C.CB, with
-// its symbols; its bank's code is counted too), else a 32K B (C.CD). TOP=N lines a phase (default 14).
+// each PC, ROM time charged to its caller's label ("MOS from"), IRQ apart. MACHINE is one of
+// beeb.mjs's (default b, a 32K B): its build's symbols go with it, and its bank's code is counted too. TOP=N lines a phase (default 14).
 // usage: node tools/view_profile.mjs build/disc/holedout.ssd build/asm/main/b/symbols.json
-//        SWRAM=1 node tools/view_profile.mjs build/disc/holedout.ssd build/asm/main/master/symbols.json
-import { open, typeKeys, vduv, symbols } from "./beeb.mjs";
+//        node tools/view_profile.mjs build/disc/holedout.ssd build/asm/main/master/symbols.json swr1
+import { openMachine, typeKeys, vduv, symbols } from "./beeb.mjs";
 import { startProfile } from "./profile.mjs";
 import { readFileSync } from "node:fs";
-const [disc, symPath] = process.argv.slice(2);
+const [disc, symPath, machine = "b"] = process.argv.slice(2);
 const L = symbols(symPath);
 const raw = readFileSync(symPath, "utf8");
 const labels = [...raw.matchAll(/"([A-Za-z_][A-Za-z0-9_]*)": \{"value": (\d+)/g)].map((m) => [m[1], +m[2]])
     .filter(([n, v]) => v >= 0x400 && (v < 0x8000 || v >= 0xb600 && v < 0xc000) && !/^[A-Z_0-9]+$/.test(n) || /^[LM][0-9A-F]{4}$/.test(n)).sort((a, b) => a[1] - b[1]);
 const nameOf = (pc) => { let lo = 0, hi = labels.length - 1, r = "?"; while (lo <= hi) { const m = (lo + hi) >> 1; if (labels[m][1] <= pc) { r = labels[m][0]; lo = m + 1; } else hi = m - 1; } return r; };
-const s = await open({ disc, swram: process.env.SWRAM === "1" });
+const s = await openMachine(machine, { disc });
 await s.autoboot();
-await s.runFrames(600);
+await s.runFrames(machine === "master" ? 900 : 600);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);
 for (const k of ["R", "1", "C", "Y"]) await typeKeys(s, k);
