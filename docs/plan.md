@@ -416,7 +416,8 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   (`edge_out`, about 0.3 s), the divide (`L2272`, `div_*`, about 0.25 s of the set-up) and the span tables' clear (0.09 s).
 - Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and
   with the pace, `make shift_test` and `make brk_check` right. All 2,160 views are the same
-  as the originals' (`make views`' set, on the build of a0d54d5). The whole rounds are still to be run.
+  as the originals' (`make views`' set, on the build of a0d54d5). The whole rounds too: 3,040 screens
+  the same (`make rounds`' set, the same build; 10 min with the originals kept).
 - The full set's means, tee / after a shot (the original: b, swr1 and swr2 25.75 / 28.07 s, master 19.40 / 25.21): b
   9.35 / 15.97, swr1 5.19 / 13.62, swr2 4.45 / 13.14, master 4.31 / 13.06. On `speed`: b 9.49 / 16.06, one bank 6.47 /
   14.12, master 6.33 / 14.02.
