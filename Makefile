@@ -142,6 +142,13 @@ views: disc check node_modules/.package-lock.json
 views_short: disc
 	NODE=$(NODE) tools/views_short.sh $(BUILD) "$(VIEW_MODELS)"
 
+# the renderer against the original game's on TRIANGLES random triangles on each of VIEW_MODELS: the span tables and the
+# screen after each (tools/triangle_check.mjs)
+TRIANGLES?=2000
+.PHONY:triangle_check
+triangle_check: disc check node_modules/.package-lock.json
+	set -e; for M in $(VIEW_MODELS); do $(NODE) tools/triangle_check.mjs $$M $(TRIANGLES) $(BUILD); done
+
 # which banks of sideways RAM the front end finds, on nine machines (one and two banks, a B with no ROM board, whose
 # sockets each show up in four banks, and so on), and that hole 1 looks the same on all (tools/bank_check.mjs)
 .PHONY:bank_check

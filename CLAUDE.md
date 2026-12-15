@@ -60,6 +60,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   on 16 cores, an hour on 4.
 - `make views_short`: 12 holes of those, two shots each, on each machine (144 views, about half a minute on 16 cores): the
   quick check of a change (`tools/views_short.sh`). It needs the originals' views that `make views` keeps.
+- `make triangle_check`: `TRIANGLES` (default 2000) random triangles, on and off the screen, by the original's renderer
+  and the improved one, the span tables and the screen the same after each. Run it after changing `src/render.6502`.
 - `make bank_check`: the sideways RAM banks the front end chooses (`FNsw`) on nine machines, among them a B with no ROM
   board, whose sockets each show up in four banks, and hole 1's view the same on all. Run it after changing the probe
   or the start-up's use of the banks.
