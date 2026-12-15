@@ -6896,6 +6896,25 @@ IF ORIGINAL = 0
     STA low_start,X
     DEX
     BPL startup_low
+    LDX #0                           \ (upwards: plot_start - 1 would be zero page)
+.startup_plot
+    LDA plot_load,X
+    STA plot_start,X
+    INX
+    CPX #plot_end - plot_start
+    BNE startup_plot
+    LDA WRCHV                        \ OSWRCH through plot_wrch
+    STA plot_old
+    LDA WRCHV + 1
+    STA plot_old + 1
+    LDA #0
+    STA plot_n
+    SEI
+    LDA #LO(plot_wrch)
+    STA WRCHV
+    LDA #HI(plot_wrch)
+    STA WRCHV + 1
+    CLI
     JSR span_dirty_all
     LDA #&FF
     STA panel_def                    \ &9F not yet defined by L053B
@@ -6941,6 +6960,112 @@ SECTION low, org = &0880, guard = &08C0
 .put_char_bits
     EQUB &88, &44, &22, &11
 .low_end
+ENDSECTION
+\ PLOTs without the MOS's VDU driver (start-up copies this to page 1 and points WRCHV at it). The game sends a PLOT as
+\ VDU 25 and 5 bytes through OSWRCH, which the MOS queues a byte at a time and then works out: some 900 cycles for each
+\ move and triangle. Here a VDU 25 that starts a command (the MOS's queue empty) is held. If its plot code is a move
+\ (4) or one of the game's own (&D0 on, which the MOS gives to VDUV), the rest is done as the MOS does it: the graphics
+\ cursor as given (&0310-&0313), and in pixels, (it + the origin) DIV 4 (MODE 1; &0320-&0323); then a move makes the
+\ last point the one before (&0314-&0317) and this one the last (&0324-&0327), while VDUV (the game's L1A9F, which
+\ moves them itself) is called with the code in A and C clear. Any other code goes to the MOS with the 25 before it.
+\ OSWRCH's registers are kept, and its flags as the MOS leaves them for these bytes: N and Z from A, C and V clear.
+\ Page 1 is the stack's, but the stack never goes below &01C0 in play (a B, a Master) and nothing else writes there.
+plot_n = &03C0                       \ the bytes of the held VDU 25 so far (0: none held)
+plot_k = &03C1                       \ its plot code
+plot_x = &03C2
+plot_old = &03C3                     \ the MOS's WRCHV (&03C3-&03C4)
+.plot_load
+SECTION plot, org = &0100, guard = &01A0
+.plot_start
+.plot_wrch
+    STX plot_x
+    LDX plot_n
+    BNE plot_take
+    CMP #&19
+    BNE plot_mos_x
+    LDX VDU_QUEUE
+    BNE plot_mos_x                   \ a parameter of the MOS's command
+.plot_next
+    INC plot_n
+    BNE plot_ret                     \ always
+.plot_take
+    DEX
+    BNE plot_coord
+    CMP #&04
+    BEQ plot_held
+    CMP #&D0
+    BCS plot_held
+    STX plot_n                       \ (0) not one of ours: the MOS's, from the 25
+    PHA
+    LDA #&19
+    JSR plot_mos
+    PLA
+.plot_mos_x
+    LDX plot_x
+.plot_mos
+    JMP (plot_old)
+.plot_held
+    STA plot_k
+    BCS plot_next                    \ always (the CMP that came here)
+.plot_coord
+    STA &030F,X                      \ X = 1-4: &0310-&0313
+    INX
+    INX
+    STX plot_n
+    CPX #6
+    BNE plot_ret
+    PHA
+    TYA
+    PHA
+    LDX #2                           \ y, then x
+.plot_conv
+    LDA &0310,X
+    CLC
+    ADC &030C,X
+    STA &0320,X
+    LDA &0311,X
+    ADC &030D,X
+    CMP #&80
+    ROR A
+    ROR &0320,X
+    CMP #&80
+    ROR A
+    ROR &0320,X
+    STA &0321,X
+    DEX
+    DEX
+    BPL plot_conv
+    INX
+    INX
+    STX plot_n                       \ (0)
+    LDA plot_k
+    CMP #&04
+    BNE plot_vdu
+    LDX #3
+.plot_move
+    LDA &0324,X
+    STA &0314,X
+    LDA &0320,X
+    STA &0324,X
+    DEX
+    BPL plot_move
+    BMI plot_done                    \ always
+.plot_vdu
+    CLC
+    JSR plot_vduv
+.plot_done
+    PLA
+    TAY
+    PLA
+.plot_ret
+    LDX plot_x
+    CLV
+    CLC
+    ORA #0
+    RTS
+.plot_vduv
+    JMP (VDUV)
+.plot_end
 ENDSECTION
 ENDIF
 .main_end

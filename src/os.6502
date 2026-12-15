@@ -14,3 +14,6 @@ OSBYTE = &FFF4
 OSCLI = &FFF7
 
 \ The MOS's variables (the same on a B and a Master).
+WRCHV = &020E                        \ OSWRCH's vector
+VDUV = &0226                         \ the vector for the PLOT codes and VDU 23s the MOS doesn't know
+VDU_QUEUE = &026A                    \ the bytes the VDU driver still wants for its command: 0 when the next starts one (OSBYTE &DA)
