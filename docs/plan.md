@@ -218,12 +218,47 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   than through OSWRCH (up to ~1.6 s; the MOS's graphics cursor must end up the same). The divide could skip leading
   zero bits too, given room.
 
-## Next on `speed` (Tom's choice, 2026-12-15): the rest of the 32K B's speed-ups, one branch, a commit each
+## Done on `speed` (Tom's choice, 2026-12-15): the rest of the 32K B's speed-ups, one branch, a commit each
 
-In this order, each checked as the maths was (views and rounds on agentbox) and its time measured: 1. the panel's text
-straight to the screen; 2. the triangles' PLOTs straight to the renderer; 3. a faster edge setup; 4. the fill's single
-pixels at the ends of spans; 5. the divide skipping leading zero bits, if room is left. Every view stays byte for byte
-the original's. The blank view after a hole loads on a 32K B (below, "Open") is left as it is: the speed-ups shorten it.
+Tom's list, in order: 1. the panel's text straight to the screen; 2. the triangles' PLOTs straight to the renderer;
+3. a faster edge setup; 4. the fill's single pixels at the ends of spans; 5. the divide skipping leading zero bits, if
+room is left. Every view stays byte for byte the original's. The blank view after a hole loads on a 32K B (below,
+"Open") is left as it is: the speed-ups shorten it. Hole 1's tee view on a 32K B, from the course key: 12.17 s before.
+
+- Harness: a faster menu reaches the hole's load (`L2F0B`) while `type()` is still typing the course key, so
+  `views.mjs` stops the typing there and empties the keyboard, and `round.mjs` sets up its hole hook before choosing
+  the course (counting loads only from the course key on).
+- 1, the panel printer (DRIVER's `L0646`, `put_char`): each character straight onto the screen from its font
+  (OSWORD 10), clipped to the panel's window as the MOS clipped it; the ball (&9F) is defined only when it changes
+  (`L053B`, `panel_def`). Each character's VDU 26 and 24 stay, so the MOS's windows and cursors end up the same.
+  24,922 -> 9,368 cycles a character; checked by recording every call's entry and exit (registers, flags, zero page,
+  VDU variables, the panel's screen and page &0C) in the old and new builds: the same but for scratch. Hole 1 12.17 ->
+  11.17 s.
+- 2, the PLOTs (`plot_wrch`, in page 1, which start-up points WRCHV at): a VDU 25 that starts a command is held, and a
+  move (4) or one of the game's own codes (&D0 on) is done as the MOS does it: the graphics cursor, the point in
+  pixels, then a move's cursor shift or VDUV (`L1A9F`) with the code; anything else goes to the MOS as it came.
+  OSWRCH's registers and flags are kept as the MOS leaves them (measured: N and Z from A, C and V clear). Checked:
+  at every VDUV call of hole 1's tee view (893) the MOS's cursors and points (&0310-&0327) and the game's zero page
+  are the old build's, but for the VDU queue's leftovers. Page 1 below &01A0 is free in play: nothing else writes
+  there (B, B with sideways RAM, Master; rounds with the next round's menu and load) and the stack's lowest is &01B8.
+  Hole 1 11.17 -> 10.86 s on top of the panel.
+- 4, the fill's ends (C.CD only): a row's partly covered bytes at the ends take their pixels together (`fill_merge`,
+  in &03C5-&03DF, with masks in the low section) and the bytes between are stored whole, rather than a pixel at a time
+  with a test for a whole byte at each; the outlines (`L1C01`) and pixel 255 as before. Hole 1 10.86 -> 10.36 s.
+- 3, the edges (C.CD only): the commonest step, x moving within a row, has its add inline. Hole 1 -> 10.16 s. A
+  faster x-major walk (a row's run at a time, or separate loops for each direction) would save ~0.4 s more but needs
+  ~35 bytes that C.CD hasn't got.
+- 5, the divide: not done, for want of room. Skipping the steps that can only shift (as many as the divisor has bits,
+  less one) would save ~0.27 s of the set-up.
+- C.CB (any machine with sideways RAM) gets 1 and 2 but not 3 and 4: it has 2 bytes free. Its bank has room
+  (&B600-&BFFF after a course's 54 pages) if the renderer paged it in around each triangle.
+- Checked: each change by `make check` and the first holes' views locally; the panel alone and the whole branch on
+  agentbox (check, disc, shift_test, views 1620 the same, rounds 2280 the same). Means over every view, from the tee:
+  b 11.82 s (after `maths`) -> 10.72 (the panel) -> 9.22, bsw 10.80 -> 9.72 -> 8.78, master 11.11 -> 9.92 -> 8.69
+  (the original: b 25.75, master 19.40); after a shot: b 19.55 -> 17.65 -> 15.73, bsw 19.42 -> 17.52 -> 16.15,
+  master 20.13 -> 18.03 -> 16.15 (the original: b 28.07, master 25.21).
+- RAM now: C.CD 7 bytes free below &4100, C.CB 2, DRIVER 4, the low section 0, page 1 &019B-&019F (the hook is
+  &0100-&019A, its `guard` &01A0), page 3 &03DC-&03DF. Pages 9-&0BDF hold the golfer's sprites (`SPT`), not free.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
