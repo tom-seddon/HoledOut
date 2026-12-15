@@ -4,14 +4,26 @@ Written 2026-12-13 for a new session (on another computer) to pick up from. Read
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Latest (2026-12-15):** branch `speed`, not merged: the 32K B's speed-ups, then C.CB's renderer moved into its
-sideways RAM bank with more speed-ups, so a machine with sideways RAM now draws a view faster than a 32K B (see "Done
-on `speed`", both sections). The full agentbox run on the bank work is still to do.
+**Where things stand (2026-12-15):** everything up to `maths` and `course-maps` is merged into `main`. The branch
+`speed` isn't: it has the 32K B's speed-ups, then C.CB's (the sideways RAM build), whose renderer now lives in the
+course's bank, and the club menu's and aim's pace put back. Nothing is pushed unless Tom asks.
 
-**Where things stood (2026-12-13):** the renderer work is at a good point and merged into `main` (not pushed): Tom
-tried the discs, finds them usefully quicker, and has paused it there. The loader and compression (A below) is on the
-`loader` branch, not yet merged: all six courses on one 40 track disc (`make disc`), with no `*SAVE`s, loading much
-quicker on a B and starting much sooner on a Master.
+**Next, in order:**
+
+1. **The full check of `speed`, still to run** (Tom: while he's away). Everything since 39d3cfc has had only
+   `make check` and the short views. From the repository's root, with the tree committed:
+
+   `rsync -a --delete --exclude /build --exclude /node_modules ./ agentbox:HoledOut/`
+
+   `ssh agentbox 'cd ~/HoledOut && export PATH=/opt/homebrew/bin:$PATH && nohup sh -c "(make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo EXIT \$? >> build/work/full.log" > /dev/null 2>&1 &'`
+
+   It should take 16-25 minutes: the originals kept there still match the harness (checked 2026-12-15). It passes if
+   `build/work/full.log` has "identical to the originals", "same view" for b and master, "1620 views the same", "2280
+   screens the same" (nine rounds: three kinds on three machines) and `EXIT 0`. The rounds matter most here:
+   `wrch_cb` drops bytes sent to OSWRCH, and the short views see little of a round. Then put its mean times in "Done on
+   `speed`" below.
+2. **Merging `speed` into `main`**, if that passes: ask Tom first, as always.
+3. **The two-bank build** (see "Next: a build for two sideways RAM banks"), in a session and on a branch of its own.
 
 ## The goal
 
@@ -140,7 +152,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   Neither supports a second processor or `*SHADOW`; both could be added (the front end could turn the Tube off, or
   ask for it to be, and the game could select main memory for the display). Untested: other DFSs and MMFS (b2), the
   B+ and the Compact (b-em), real hardware.
-- Checked: whole rounds (`make rounds`, agentbox): one player on Glen Aigre, match play on Pine Isles and four players
+- Checked: whole rounds (`make rounds`, agentbox): one player on Cone Links, match play on Pine Isles and four players
   on Glen Aigre, each on `b`, `bsw` and `master`, played to the 18th hole's scores and on into the next round from the
   course menu that follows: 2280 screens the same, the original's against the improved game's (every view, every
   hole's scores, the next round's first view). After a match play round the next round starts with the other player
@@ -149,7 +161,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   rounds, which choose shots by trial: one player 12 min, match play 42, four players 87 (before trials stopped at
   `L1198`, rather than at the next view, and before the improved game replayed the original's shots: 24, 117 and 218).
   The improved game's, replaying: 3, 7 and 13 min (before: 18, 84 and 162). The original's are kept until the harness
-  changes, so a run for a change to the game takes ~13 min. Every course (`ROUNDS='$(ROUNDS_ALL)'`, 18 rounds on each
+  changes, so a run for a change to the game takes ~13 min (and the whole check, views and all, 16-25). Every course (`ROUNDS='$(ROUNDS_ALL)'`, 18 rounds on each
   machine): about 35 core-hours the first time, so ~2.5-3 h on agentbox; ~7 core-hours, ~30-40 min, after that.
   Untried yet.
 - Packing C.CD and C.CB (49 sectors each, ~30 packed): not needed for room now, but would cut the 3 s load after
@@ -261,8 +273,8 @@ room is left. Every view stays byte for byte the original's. The blank view afte
   b 11.82 s (after `maths`) -> 10.72 (the panel) -> 9.22, bsw 10.80 -> 9.72 -> 8.78, master 11.11 -> 9.92 -> 8.69
   (the original: b 25.75, master 19.40); after a shot: b 19.55 -> 17.65 -> 15.73, bsw 19.42 -> 17.52 -> 16.15,
   master 20.13 -> 18.03 -> 16.15 (the original: b 28.07, master 25.21).
-- RAM now: C.CD 7 bytes free below &4100, C.CB 2, DRIVER 4, the low section 0, page 1 &019B-&019F (the hook is
-  &0100-&019A, its `guard` &01A0), page 3 &03DC-&03DF. Pages 9-&0BDF hold the golfer's sprites (`SPT`), not free.
+- RAM now (with the club menu's pace, below): C.CD 2 bytes free below &4100, DRIVER 1, the low section 0, page 1
+  &019B-&019F (the hook is &0100-&019A, its `guard` &01A0), page 3 &03DC-&03DF. C.CB: see the next section. Pages 9-&0BDF hold the golfer's sprites (`SPT`), not free.
 
 ## Done on `speed` (Tom, 2026-12-15): C.CB's renderer in the course's sideways RAM bank, and faster than the B's
 
@@ -289,11 +301,18 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
 - In C.CB's main code: `L19D2`, `L19F0` and `L19DC` hand their PLOTs to `plot_wrch` without the OSWRCH calls for
   VDU 25 and its first bytes; and OSWRCH goes first to `wrch_cb`, which drops the panel printer's VDU 26 and VDU 24
   when they would set what the last ones set, with nothing sent between (and a VDU 5 in VDU 5 mode).
-- Checked, for now (Tom wanted shorter checks this time, the full run when he's away): `make check` and the views of
-  Glen Aigre 1-9 and Eagle's Nest 1-3, from the tee and after two shots, on b, bsw and master: 108 the same after each
-  step. Means on those, from the tee / after a shot: before, bsw 8.02 / 14.84 (the renderer just moved), master
-  7.96 / 14.90, b 9.02 / 14.84; now bsw 6.15 / 13.18, master 6.04 / 13.11 (b unchanged). Shot views include the club
-  menu, the meter and the flight, so most of their time doesn't change.
+- Checked so far (Tom wanted shorter checks this time): after each step, `make check` and the short views, 108 the
+  same: Cone Links 1-9 and Eagle Park 1-3, from the tee and after two shots, on b, bsw and master. That is now `make
+  views_short`. (The commits call those courses Glen Aigre and Eagle's Nest, wrongly, and their means after a shot are
+  ~0.7 s low, old and new alike: the script counted views that end on a green as 0 s. Their tee means are right.)
+- Means on that set, from the tee / after a shot (a tee view's time runs from the hole's load, a shot's from its last
+  key, so with the ball's flight):
+
+  | | original | now | times as fast |
+  |---|---|---|---|
+  | b | 25.15 / 27.51 s | 9.41 / 15.89 s | 2.7 / 1.7 |
+  | bsw (the original on a B) | 25.15 / 27.51 s | 6.33 / 14.15 s | 4.0 / 1.9 |
+  | master | 18.86 / 24.72 s | 6.16 / 14.08 s | 3.1 / 1.8 |
 - The club menu and the aim had no pace of their own but the drawing (Tom: the club menu's key repeat "feels much too
   fast"). A step with a key held, original -> faster drawing: the club menu 298 ms on a B (225 on a Master) -> 65 (34
   with sideways RAM), the aim 60 -> 40 ms on all. Now the club menu waits for vsyncs after drawing (`club_pace`, at
@@ -301,65 +320,66 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
   power meter waits for a vsync each turn and is as it was. The ball's flight is quicker, 100 -> 80 ms a step: kept so
   (Tom: leave it faster, as long as the checks don't mind; they don't, as the views and rounds compare the screen
   when the game first polls the keys in its club menu or aim loop, and replay the shots by those loops' turns, not by
-  time). That first poll now comes after the menu's first wait, so the harness's view times rose ~0.3 s with this.
+  time). `tools/pace.mjs` measures all three: run it after making anything faster. That first poll now comes after the menu's first wait, so the harness's view times rose ~0.3 s with this.
 - **The ball could fly faster still** (Tom: "the ball has always felt a bit slow"). Each step of the flight (`L24B8`
   to `L2543`) works out the ball's place on screen (`L23E6`), waits for a vsync (`L2C51`), draws the ball and its
   shadow (`L27F4`, `L2845`, `L261F`, `L23E6` again, `L27F9`, `L280E`, `L27E8`), makes the flight's sound
   (`L1659`), then waits for 3 more vsyncs (`L2530`, `LDX #&03 : JSR L2CFA`). The work used to spill into a fifth
   frame (100 ms a step); it now fits, so the waits alone set the pace, 4 frames (80 ms). Waiting for 2 vsyncs at
   `L2530` rather than 3 would make it 60 ms, and 1 would make it 40, if the work still fits in the frames left (measure
-  on a 32K B, the slowest: `build/work/clubkeys/flight.mjs` times the steps). Where the ball goes doesn't change: a
+  on a 32K B, the slowest: `tools/pace.mjs` times the steps). Where the ball goes doesn't change: a
   step is a fixed slice of the flight's time, whatever its pace. To check: that the ball still looks right (it's
   drawn and rubbed out each step, so fewer frames could make it flicker), that the flight's sound still sounds right,
   and that the game's other loop paced by vsyncs, `L2422` (4 a turn, `&B0` counting to &0D or &16: probably the
   golfer's swing; not looked at yet), still goes with it.
-- **Still to do: the full run on agentbox** (`make check disc shift_test views rounds`, all 1620 views and 2280
-  rounds), not yet run on this work.
 - The outlines' pixels (when L1C07 is a NOP) drawn in the bank's row loop, as `L1C01` draws them, rather than by
   `fill_atm` and `L1C01` for each: bsw tee 6.45 -> 6.33 s, master 6.32 -> 6.16 (the short set's means, with the
   club menu's pace in them).
-- Against the originals, on the same short set (tee / after a shot, s): the original B 25.15 / 26.45, Master 18.86 /
-  23.73; now b 9.41 / 15.17 (2.7 and 1.7 times as fast), bsw 6.33 / 13.49 (4.0 and 2.0), master 6.16 / 13.42 (3.1 and
-  1.8). A tee view's time runs from the hole's load, a shot's from its last key, so with the ball's flight.
-- Room now: the bank 387 bytes free (&BE7D-&BFFF), C.CB's main code about 425 below &4100. Not done: a table
-  multiply (~0.2 s, needs ~1 KB: for the two-bank build, below).
+- Room now: the bank 387 bytes free (&BE7D-&BFFF), C.CB's main code about 425 below &4100. Nothing more
+  is planned for one bank: a table multiply needs ~1 KB, so it's for two banks (Tom).
 
-## Idea (Tom, 2026-12-15): a build for two sideways RAM banks, notes only
+## Next: a build for two sideways RAM banks (Tom, 2026-12-15)
 
-Not started; notes for later. 32K of sideways RAM (two banks) is common on a B, and a Master 128 always has it
-(banks 4-7; the original C.CB used 4 and 5). A third build could use the second bank for more speed. Name to be
-decided; the builds might be called by their RAM: the 32K B (C.CD), one bank (C.CB, 16K of sideways RAM) and two
-banks (32K of sideways RAM).
+Not started. 32K of sideways RAM (two banks) is common on a B, and a Master 128 always has it (banks 4-7; the original
+C.CB used 4 and 5). The second bank is for more speed. The three builds: the 32K B (C.CD), one bank (C.CB, 16K) and two
+banks (32K). There's no Master version as such (Tom): the Master runs the two-bank build. Names suggested for the
+checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
 
-- **What a second bank is for.** Only one bank is paged in at &8000-&BFFF at a time, so code in one bank can't read
-  tables in the other without paging. But C.CB reads the course's bank only when a hole loads (it copies the hole
-  into main RAM: `M2EE9`, &2EE8-&2EEA; to check that nothing else reads it in play). So the second bank could stay
-  paged in through play (`&F4` and &FE30 its number), with the course's bank paged in only to copy a hole. Then all
-  16K of the second bank is free for code and tables: the whole of the bank code (`render.6502`, the sort, the
-  divide) could live there, with room to spare.
-- **What could go there, to measure first** (hole 1's tee view with one bank now: set-up 1.7 s, drawing 5.7 s):
-  - a table multiply (quarter squares: about 1 KB for 8 x 8 bits, more for signed or wider). The multiply is about
-    0.2 s of the set-up and some 0.06 s of the drawing. It doesn't fit in one bank's 428 bytes, so it's for this
-    build only;
-  - the divide (`L2272`, 0.17 s of the set-up) with a reciprocal table, or longer runs of its steps unrolled;
-  - the span clear (`span_clear_loop`, 0.1 s) and more of the fill unrolled;
-  - the PLOTs from `L19D2`, `L19F0` and `L19DC` straight into the renderer, without OSWRCH and `plot_wrch` (those two
-    and the MOS are about 1 s of the drawing; the MOS's graphics cursor must end up as it would have);
-  - the projection (`L23E6`) and anything else the profile shows, with tables where they pay.
-- **The disc.** 17 sectors are free now (C.SWR takes 9). A third copy of the main code (C.CB is 48 sectors) won't
-  fit, and nor would a 16K file for the bank (64 sectors). So: C.CB's main code shared by both sideways RAM builds,
-  calling the bank's routines through addresses the start-up sets to one bank's or the other's, and a small file
-  for the second bank's code, with its tables worked out at start-up rather than loaded (a quarter-square table is a
-  short loop). Packing C.CD and C.CB (each ~30 sectors packed, see "Next on `loader`") would give more room if needed. Tom:
-  overrunning 40 tracks would be OK (an 80 track disc isn't the end of the world: `DISC_TRACKS`); how to deal with
-  it is to be decided later, so the disc's room needn't shape the design.
-- **The front end** (`!BOOT`'s sideways RAM probe, `FNsw`) finds one bank and passes it in &8F; it would need to find
-  two and pass both, choosing two banks -> the new build, one -> C.CB, none -> C.CD.
-- **Testing.** jsbeeb's DFS Model Bs have sideways RAM in banks 0-7, so `bsw` would become the two-bank build. To keep
-  checking C.CB with one bank, `tools/beeb.mjs`'s `open()` would need to leave just one bank (its `swram` option takes
-  them all away now), and `make views` and `make rounds` would gain a model: b, one bank, two banks, Master. That's a
-  third more emulator time for the full checks. There's no Master version as such (Tom): the Master runs the
-  two-bank build, and `master` stays in the checks for the Master's compatibility (its MOS, its 1770 DFS).
+- **What a second bank is for.** Only one bank is paged in at &8000-&BFFF at a time, so code in one can't read tables
+  in the other without paging. But the course's bank is used in three places only (checked in the source): `L2F0B`
+  copies a hole from it to &4100, the menu's `bank_file` loop has `COURSE_BANK` unpack a course into it, and the
+  renderer's code in it. The first two run from main RAM, and put back the bank that was paged in. So the second bank
+  can stay paged in through play, and all 16K of it is free for code and tables: `render.6502` and all C.CB has in
+  its bank now, and more.
+- `M2EE9` is both the course's bank and the renderer's now, and has to become two: the course's for those two, the
+  renderer's for `L1A9F`'s stub and the start-up.
+- **What could go there, to measure first** (`tools/view_profile.mjs`, hole 1 from the tee on bsw: set-up 1.58 s,
+  drawing 5.67 s, of which 0.27 s is the club menu's wait):
+  - a table multiply (quarter squares: ~1 KB for 8 x 8 bits). The multiply (`mul_shift`, `mul_bit`, `mul_byte`,
+    `mul_next`) is ~0.24 s of the set-up and ~0.06 of the drawing;
+  - the divide (`L2272`, 0.17 s of the set-up) with a reciprocal table, or its steps unrolled;
+  - the span clear (`span_clear_loop`, 0.1 s) and more of the fill (~1.2 s in all) unrolled;
+  - the PLOTs from `L19D2`, `L19F0`, `L19DC` and the other places that send points (`L1E14`, `L1EC5`) straight to the
+    renderer: `plot_wrch` ("?" in the profile: page 1 has no labels there), `wrch_cb` and the MOS they pass on to are
+    ~0.8 s of the drawing. The MOS's graphics cursor must end up as it would have;
+  - the projection (`L23E6`) and whatever else the profile shows.
+  `tools/routine_check.mjs` compares a maths routine with the original's on random inputs.
+- **The disc.** 17 sectors are free (C.SWR takes 9). A third copy of the main code (C.CB is 48) or a whole bank's file
+  (64) won't fit in 40 tracks. One way: C.CB's main code shared by both, calling the bank's routines through addresses
+  the start-up sets, and a small file for the second bank, its tables worked out at start-up. Packing C.CD and C.CB
+  (see "Next on `loader`") would give more room. But Tom: an 80 track disc (`DISC_TRACKS=80`) would be OK, to be
+  decided later, so the disc's room needn't shape the design.
+- **The front end** (`FNsw` in `boot.6502`) finds the highest bank with RAM and no ROM, and passes it in &8F (&6F by the
+  time C.CB starts). It needs to find two and pass both: two -> the new build, one -> C.CB, none -> C.CD. It must
+  make sure they're different RAM: a B without a ROM board ignores the top two bits of the bank number, so one RAM
+  shows up in four banks (0, 4, 8 and 12, say). Write a different value to each and read both back.
+- **Testing.** jsbeeb's DFS Model Bs have sideways RAM in banks 0-7, so `bsw` would run the two-bank build. To keep
+  checking C.CB, `open()` in `tools/beeb.mjs` needs a way to leave just one bank (its `swram: false` takes them all).
+  `make views`, `make views_short` and `make rounds` then get a fourth machine, a third more work. **Changing
+  `beeb.mjs`, `views.mjs`, `round.mjs` or jsbeeb makes the originals' kept views and rounds be played again**: the
+  next full check takes ~2 hours on agentbox, not ~20 minutes. So make the harness changes early, and together.
+  `views_short` doesn't check that the originals match the harness: run `make views` after such a change.
+  jsbeeb may not show a B's RAM repeated in other banks, so test that part of the probe some other way.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
@@ -372,9 +392,10 @@ banks (32K of sideways RAM).
 - How far each club goes, at full power, no wind, on fairway: `docs/clubs.md`, measured in the original game by
   `tools/club_distances.mjs`; the table is on the maps' page too.
 
-## Next: two pieces of work, each on its own branch
+## Background: the first two pieces of work
 
-Tom chose the renderer first (B, on `renderer`); it's paused at a good point, and the loader (A) is next.
+Both are done and merged (the sections above say what was built); this is how they were planned, kept for how the
+original works and for ideas not taken up.
 
 ### A. Loader and compression (branch e.g. `loader`)
 

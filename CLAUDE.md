@@ -13,7 +13,9 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   repacked copies, for reference only.
 - `src/`: Baron source, the master copy of the game's code. `holedout.6502` is C.CD (Model B) and DRIVER with
   `MASTER=0`, C.CB (Master; in the improved game, any machine with sideways RAM) with `MASTER=1`, and each build's
-  course menu (improved game); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
+  course menu (improved game); `render.6502` is the renderer, included in the main code for C.CD and the original
+  builds, and for the improved C.CB assembled into the spare end of the course's sideways RAM bank with its faster
+  maths and sort (the file C.SWR, which start-up puts there); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
   `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
@@ -56,8 +58,10 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   both (`tools/views.mjs`), with mean drawing times. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
   adds the span tables' check. It runs one emulator per CPU: a machine with many cores helps a lot (`docs/plan.md`,
   setting up, says how the many-core Mac was used).
+- `make views_short`: 12 holes of those, two shots each, on each machine (108 views, about a minute on 16 cores): the
+  quick check of a change (`tools/views_short.sh`). It needs the originals' views that `make views` keeps.
 - `make rounds`: whole rounds, the improved game against the original discs (`tools/round_check.sh`,
-  `tools/round.mjs`): each of `ROUNDS` (default: one player on Glen Aigre, match play on Pine Isles, four players on
+  `tools/round.mjs`): each of `ROUNDS` (default: one player on Cone Links, match play on Pine Isles, four players on
   Glen Aigre) on each of `ROUND_MODELS` (as for `make views`) played to the 18th hole's scores (`ROUND_HOLES` ends
   them sooner), every view and the scores compared, and the next round's first view, the same course chosen again from
   the menu that follows. The original's rounds choose shots by trial and are kept in `build/rounds/orig` until
@@ -65,6 +69,9 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   (`ROUND_HOLES=N`) go in `build/rounds/holesN`, so they don't replace the whole rounds' originals.
   `ROUNDS='$(ROUNDS_ALL)'` has all three kinds on every course. Times are in `docs/plan.md`.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
+- `tools/view_profile.mjs`: the improved game's hole 1 profiled by routine, for the load, the set-up and the drawing,
+  on a 32K B or with sideways RAM. `tools/routine_check.mjs`: a maths routine against the original's on random inputs.
+  `tools/pace.mjs`: the pace of the club menu, the aim and the ball's flight, which must not follow the drawing's speed.
 - `make draw_stats`: counts for the same drawing (triangles, rows, pixels, OSWRCH calls).
 - `make clean`.
 
