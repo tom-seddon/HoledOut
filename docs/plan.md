@@ -76,7 +76,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 - Free: C.CD 16 bytes below &4100, C.CB 9, DRIVER 3; &03B3-&03DF (45 bytes, the cassette filing system's
   workspace) unused.
 
-## Done on `loader` (not merged)
+## Done on `loader` (merged into `main`)
 
 - `tools/loadtime.mjs` (`make load_times`): where the waiting goes, start to hole 1 and hole by hole, on the original
   disc and the improved one (`docs/analysis.md`, Loading, has the figures).
