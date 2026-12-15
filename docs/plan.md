@@ -157,8 +157,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   changes, so a run for a change to the game takes ~13 min (and the whole check, views and all, 16-25). Every course (`ROUNDS='$(ROUNDS_ALL)'`, 18 rounds on each
   machine): about 35 core-hours the first time, so ~2.5-3 h on 16; ~7 core-hours, ~30-40 min, after that.
   Untried yet.
-- Packing C.CD and C.CB (49 sectors each, ~30 packed): not needed for room now, but would cut the 3 s load after
-  the last answer; needs a loader that can unpack over &1100 upwards.
+- Packing C.CD and C.CB: done on `two-bank` (below).
 - Tom's try on jsbeeb (a B with sideways RAM), fixed on `loader-fixes`: the panel's bottom row went while the course
   menu showed (the menu was in the screen's bottom row, hidden by CRTC R6 = 23: it now loads at &4100); the course's
   name appeared in the panel before the display went off (now off first); CTRL+BREAK hung (BASIC with the screen
@@ -408,10 +407,16 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
 - The multiply (`mul_tables`): quarter squares, 4 x 512 bytes; 970 -> 523 cycles on `routine_check.mjs`'s inputs (the
   original 1576). That check leaves V out now: nothing in the game tests it.
 - The short set's means: swr2 4.42 / 13.39 s, master 4.26 / 13.35 s.
-- The disc is full: 396 sectors of files, the most `ssd_create.py` takes on 40 tracks (it counts the catalogue's 2 twice;
-  DFS itself would take 398). Another page for `C.SW2`, or anything else that grows a file by a sector, needs room
-  made first: packing C.CD and C.CB (below), or 80 tracks (`DISC_TRACKS=80`).
-- Room: `C.SW2` about 90 bytes in 13 pages (each page more is a sector), C.CB 7 bytes to the next sector.
+- The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
+  (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
+  `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt
+  replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
+  then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
+- Why two banks gain little over one (hole 1, set-up and drawing, 5.73 -> 4.95 s): only the fill (1.33 -> 0.78) and the
+  multiply (0.60 -> 0.43) differ, a third of one bank's time. The rest, 3.8 s, is the same code in both: edges and span
+  tables 1.11, the divide 0.44, the MOS 0.60 (text and the panel, mostly), the rest of the game 1.4. And the points and edges
+  were sped up for one bank too. After a shot, most of the time is the ball's flight, paced on purpose.
+- Room: `C.SW2` about 90 bytes in 13 pages (up to 15 fit its 6 rows of the screen).
 - Left to speed up, from hole 1's profile on swr2 (load 2.21, set-up 1.33, draw 3.62 s): the edges that leave the screen
   (`edge_out`, about 0.3 s), the divide (`L2272`, `div_*`, about 0.25 s of the set-up) and the span tables' clear (0.09 s).
 - Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and

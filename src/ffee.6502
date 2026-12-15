@@ -178,26 +178,18 @@ IF ORIGINAL
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 0AEE ................
     EQUB &00                                                                    \ 0AFE .
 ELSE
-\ (ORIGINAL = 0) CALL &A4E: load SCREEN, the loading picture packed (tools/mkscreen.py), and unpack it in place. Its
-\ catalogue entry says where the stream is: OSFILE 5 reads it, then OSFILE 255 loads it there. The stream ends at
-\ the picture's end or a few bytes after: those are cleared afterwards.
+\ (ORIGINAL = 0) The front end's loading: boot.6502 calls these two at &A4E and &A51, by number.
 ASSERT P% = &0A4E
+    JMP screen
+    JMP unpack_file
+\ Load SCREEN, the loading picture packed (tools/mkscreen.py), and unpack it in place. The stream ends at the picture's
+\ end or a few bytes after: those are cleared afterwards.
 .screen
 {
-    LDA #5
-    JSR file
-    LDA #&FF
-    STA block + 6                    \ load at its own address
-    JSR file
-    LDA block + 2
-    STA zxsrc
-    LDA block + 3
-    STA zxsrc + 1
-    LDA #LO(SCREEN_START)
-    STA zxdst
+    LDX #LO(name)
+    LDY #HI(name)
     LDA #HI(SCREEN_START)
-    STA zxdst + 1
-    JSR zx_unpack
+    JSR unpack_file
     LDA zxsrc                        \ the stream's end: clear what lies past the picture
     STA zxwrk
     LDA zxsrc + 1
@@ -223,23 +215,47 @@ ASSERT P% = &0A4E
     JMP clear
 .done
     RTS
+.name
+    EQUS "SCREEN", 13
+}
+\ Load the packed file named at XY and unpack it to page A: SCREEN, and the game (C.CD or C.CB, tools/mkcode.py). Its
+\ catalogue entry says where the stream is, so that it can unpack in place: OSFILE 5 reads it, then OSFILE 255 loads
+\ it there.
+.unpack_file
+{
+    STX block
+    STY block + 1
+    PHA
+    LDA #5
+    JSR file
+    LDA #&FF
+    STA block + 6                    \ load at its own address
+    JSR file
+    LDA block + 2
+    STA zxsrc
+    LDA block + 3
+    STA zxsrc + 1
+    LDA #0
+    STA zxdst
+    PLA
+    STA zxdst + 1
+    JMP zx_unpack
 .file
     LDX #LO(block)
     LDY #HI(block)
     JMP OSFILE
 .block
-    EQUW name
+    EQUW 0
     EQUD 0, 0, 0, 0
-.name
-    EQUS "SCREEN", 13
 }
 SCREEN_START = &3000
 SCREEN_END = &3000 + 19 * 640       \ the picture: 19 rows of MODE 1
-zxsrc = &70                         \ BASIC's own zero page, free for this
-zxdst = &72
-zxofs = &74
-zxbit = &75
-zxwrk = &76
+ASSERT LO(SCREEN_START) = 0
+zxsrc = &A0                         \ as the course files' (layout.6502's LOAD_ZP): the game's own, &00-&8F, is set up
+zxdst = &A2                         \ before the game is unpacked
+zxofs = &A4
+zxbit = &A5
+zxwrk = &A6
 INCLUDE "zx02.6502"
 ENDIF
 .FFEE_end

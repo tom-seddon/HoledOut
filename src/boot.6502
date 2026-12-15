@@ -161,8 +161,8 @@ ELSE
 \ and the file is already there (the start sets OSHWM to &11 for that). 80, 90: FFEE is loaded once (PROCcode does
 \ it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 180, 230: no course question, and no
 \ course in the options, as the Master version was (U% TRUE): the game's menu asks at the start of each round, with
-\ all six courses on the disc. 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way R% loads it, spt and
-\ DRIVER directly, without the original B's course loader and DRIVER2, or the Master's four *SRLOADs. FNsw finds up to
+\ all six courses on the disc. 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way R% loads it (packed:
+\ &A51 is FFEE's unpack_file, A the page it goes to, &1100, while FFEE is still at &900), then spt and DRIVER directly, without the original B's course loader and DRIVER2, or the Master's four *SRLOADs. FNsw finds up to
 \ two banks of it, from 15 down: no ROM in the MOS's table or by its copyright string, and &BFFF can be changed. A
 \ second bank must also be other RAM than the first, as a B with no ROM board ignores the top two bits of the bank's
 \ number, so that each of its sockets is in four banks: changing the second's &BFFF must leave the first's as it was.
@@ -226,8 +226,8 @@ BASIC
   560FORT%=1TOLENA$:A%=ASC(MID$(A$,T%,1)):CALLQ%:NEXT
   570ENDPROC
   580DEFPROCcode:*L.FFEE 900
-  590U%=TRUE:S%=FNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.R%:LDA#0:LDX#&1F:.mp2l:STA&380,X:DEX:BPLmp2l:LDX#&6F:.mp3l:STA0,X:DEX:BPLmp3l:LDX#15:.mp1l:LDA&80,X:STA&60,X:DEX:BPLmp1l:LDX#cb MOD256:LDY#cb DIV256:JSR&FFF7:LDX#spt MOD256:LDY#spt DIV256:JSR&FFF7
-  600LDX#dri MOD256:LDY#dri DIV256:JMP&FFF7:.cb:EQUS"L. C.CD 1100":EQUB13:.spt:EQUS"L. spt":EQUB13:.dri:EQUS"/ DRIVER":EQUB13:]:NEXT:IFS%<&1000THEN?&8F=(S%AND15)*16+S%DIV256:cb?6=66
+  590U%=TRUE:S%=FNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.R%:LDA#0:LDX#&1F:.mp2l:STA&380,X:DEX:BPLmp2l:LDX#&6F:.mp3l:STA0,X:DEX:BPLmp3l:LDX#15:.mp1l:LDA&80,X:STA&60,X:DEX:BPLmp1l:LDX#cb MOD256:LDY#cb DIV256:LDA#17:JSR&A51:LDX#spt MOD256:LDY#spt DIV256:JSR&FFF7
+  600LDX#dri MOD256:LDY#dri DIV256:JMP&FFF7:.cb:EQUS"C.CD":EQUB13:.spt:EQUS"L. spt":EQUB13:.dri:EQUS"/ DRIVER":EQUB13:]:NEXT:IFS%<&1000THEN?&8F=(S%AND15)*16+S%DIV256:cb?3=66
   610ENDPROC
   620DEFFNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.sw:SEI:LDA&F4:PHA:LDA#&FF:STA&88:LDX#15:.swl:LDA&2A1,X:BNEswn:STX&F4:STX&FE30:LDY&8007:LDA&8001,Y:CMP#40:BEQswn
   630LDA&BFFF:TAY:EOR#&FF:STA&BFFF:CMP&BFFF:BNEswr:BIT&88:BMIsw1:LDA&88:STA&F4:STA&FE30:LDA&BFFF:STX&F4:STX&FE30:STY&BFFF:CMP&89:BEQsw2:BNEswn

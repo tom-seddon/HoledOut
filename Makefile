@@ -73,7 +73,8 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 # `make asm` builds the improved game into $(BUILD)/asm/main/b, $(BUILD)/asm/main/master and, for two sideways RAM banks
 # (BANKS=2: the same C.CB, with C.SW2 for its bank rather than C.SWR), $(BUILD)/asm/main/swr2 (the same for every
 # DISC, the course names being in its menu), the course files' code into $(BUILD)/asm/courses, and the packed files
-# into $(BUILD)/asm/packed: the course files, COURSE_SPLIT a course (src/layout.6502), and SCREEN.
+# into $(BUILD)/asm/packed: the course files, COURSE_SPLIT a course (src/layout.6502), SCREEN, and
+# the main code (C.CD, C.CB).
 # `make check` builds the original into $(BUILD)/check/DISC/b and .../master and compares every file with the
 # original disc's, byte for byte. Each build directory gets the files, their .inf, a listing (asm.lst) and Baron's
 # symbol dump (symbols.json).
@@ -104,6 +105,8 @@ asm: baron zx02 orig
 	$(BARON) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(ASM)/courses --inf --symbols $(ASM)/courses/symbols.json -v src/course.6502 > $(ASM)/courses/asm.lst
 	$(PYTHON3) tools/mkcourses.py $(ZX02) $(ASM)/courses/COURSE $(ASM)/courses/symbols.json $(BUILD)/orig $(ASM)/packed
 	$(PYTHON3) tools/mkscreen.py $(ZX02) $(BUILD)/orig/main/SCREEN $(ASM)/packed
+	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/b/C.CD C.CD $(ASM)/packed
+	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.CB C.CB $(ASM)/packed
 
 # $(call COMPARE,DISC)
 define COMPARE
