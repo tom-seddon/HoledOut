@@ -195,33 +195,12 @@ upward speed falls by 1 a step; at the first bounce (`L255C`) it turns over at a
 ball lands on counts (`L259D`-`L25D1`): a path doubles the bounce, a bunker halves the speed and the bounce, and on the
 ground rough takes 8 off the forward speed every step, besides the 1 every other step everywhere (`L2541`).
 
-Measured in the original game, not worked out (`tools/club_distances.mjs`, which says how): each club at full power
-(the meter's 100%, which it reaches at the power loop's 62nd turn), aimed straight, no wind, from a fairway tee onto
-open fairway, in yards. Carry is to the first bounce, total to where the ball stops.
-
-| club | `L0621` | carry | total |
-|---|---|---|---|
-| 1 wood | 39 | 176 | 259 |
-| 3 wood | 36 | 162 | 232 |
-| 5 wood | 35 | 157 | 223 |
-| 1 iron | 34 | 152 | 214 |
-| 2 iron | 32 | 143 | 197 |
-| 3 iron | 31 | 138 | 189 |
-| 4 iron | 30 | 133 | 180 |
-| 5 iron | 28 | 128 | 172 |
-| 6 iron | 27 | 124 | 164 |
-| 7 iron | 26 | 119 | 156 |
-| 8 iron | 23 | 105 | 133 |
-| 9 iron | 20 | 90 | 112 |
-| wedge | 16 | 71 | 84 |
-
-The distance goes with the meter: at 24% (the 31st turn) every club went 24% of these, within a yard. From 80% to 99%
-the game adds 0 to 3 to the meter at random (`L2B7D`-`L2B8D`); 100% gets nothing. Landing on the green rolls as on the
-fairway; on rough the roll is half or less (the 1 wood 211 yards in all, the wedge 73), the carry the same. The putter
-off the green (its top bit: the low upward speed) is a low shot with a long roll that ran off line in the test, so it
-isn't in the table. The rest is the player's to judge: the wind (random at each shot, `L1547`; none when `&82`, the
-level chosen, is below 2, `L1592`), the lie the shot is played from (rough or a bunker, when `&82` isn't 0, cuts the
-power by `L2A4C`, by club, `L2BA7`-`L2BD7`) and the trees. The table is on the maps' page (`index.html`).
+The distances, measured in the original game (`tools/club_distances.mjs`), are in `docs/clubs.md`, with how to use them;
+the measurements showed the distance going with the meter's %, and the surface landed on changing only the roll. From
+80% to 99% the game adds 0 to 3 to the meter at random (`L2B7D`-`L2B8D`); 100% gets nothing. The wind is random at each
+shot (`L1547`), and none when `&82` is below 2 (`L1592`); `&82` is the level chosen in the front end less 1 (checked in
+jsbeeb). The lie a shot is played from cuts the power, when `&82` isn't 0, in rough or a bunker, by `L2A4C`, by club
+(`L2BA7`-`L2BD7`). The putter off the green (its top bit: the low upward speed) is a low shot with a long roll.
 
 ## The maps
 

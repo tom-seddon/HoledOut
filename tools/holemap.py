@@ -61,7 +61,7 @@ PNG_PALETTE = [mean_colour(t) for t in range(11)] + [
     (0, 0, 0), (96, 96, 0), (0, 255, 255), (255, 255, 255), (255, 255, 255), (255, 0, 0), (110, 110, 110), (0, 0, 0)]
 TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #&3C)
 # Each club's carry and total in yards at full power, no wind, on fairway: measured in the original game by
-# tools/club_distances.mjs (docs/course_format.md, the clubs). On index.html.
+# tools/club_distances.mjs (docs/clubs.md has the same table). On index.html.
 CLUBS = [('1 wood', 176, 259), ('3 wood', 162, 232), ('5 wood', 157, 223), ('1 iron', 152, 214), ('2 iron', 143, 197),
          ('3 iron', 138, 189), ('4 iron', 133, 180), ('5 iron', 128, 172), ('6 iron', 124, 164), ('7 iron', 119, 156),
          ('8 iron', 105, 133), ('9 iron', 90, 112), ('wedge', 71, 84)]

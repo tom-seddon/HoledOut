@@ -226,6 +226,8 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 - `make maps` (`tools/holemap.py`): every hole of all six courses drawn from above, SVG and PNG, in `build/maps`.
 - `tools/hole_view.mjs`: the original game drawing any hole, its reading of the trees and areas compared with
   `docs/course_format.md`'s; the same, and the views matching the maps, for seven holes across the six courses.
+- How far each club goes, at full power, no wind, on fairway: `docs/clubs.md`, measured in the original game by
+  `tools/club_distances.mjs`; the table is on the maps' page too.
 
 ## Next: two pieces of work, each on its own branch
 

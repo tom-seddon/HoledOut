@@ -1,4 +1,4 @@
-// Each club's distance, measured in the original game: docs/course_format.md's table ("The clubs") comes from this.
+// Each club's distance, measured in the original game: docs/clubs.md's table comes from this.
 //
 // usage: node tools/club_distances.mjs > OUT.txt   (env: CLUBS, POWERS, SURFACE, OUT; defaults below)
 //   CLUBS    club numbers as the menu counts them (&20): 0-2 the 1, 3 and 5 woods, 3-11 the 1-9 irons, 12 the wedge,

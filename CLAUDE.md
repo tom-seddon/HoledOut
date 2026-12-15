@@ -5,7 +5,7 @@ compression, and a faster hole redraw, keeping the 32K Model B working.
 
 **Start here:** `docs/plan.md` (where the work stands, the next steps, setting up on another computer), then
 `docs/analysis.md` (findings and measurements). Keep `docs/plan.md` current as work lands. The course and hole data
-is described in `docs/course_format.md`.
+is described in `docs/course_format.md`, and how far each club goes in `docs/clubs.md`.
 
 ## Layout
 
