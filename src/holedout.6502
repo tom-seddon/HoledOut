@@ -2972,7 +2972,17 @@ ELSE
 .edge_same                           \ the major coordinate moves alone: y (&0328 negative), or x in the same row
     BIT &0328
     BMI edge_ynext
+IF MASTER
     JSR edge_xstep
+ELSE
+    LDA &70                          \ (edge_xstep, here as most steps are these)
+    CLC
+    ADC &0329
+    STA &70
+    LDA &71
+    ADC &032A
+    STA &71
+ENDIF
     JMP edge_step
 .edge_over                           \ C = 1: take the major delta off; x and y both move
     TXA
