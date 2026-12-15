@@ -6833,11 +6833,12 @@ IF ORIGINAL = 0 AND MASTER = 1
     JMP bank_vduv
     JMP L1A8F
     JMP sort_trees
-    JMP div_bank
 IF banks = 2
+    JMP div2                         \ (bank2.6502)
     JMP mul_tables                   \ (bank2.6502)
     JMP bank_init
 ELSE
+    JMP div_bank
     JMP mul_main
     RTS                              \ nothing to set up
     NOP

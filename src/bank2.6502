@@ -383,6 +383,119 @@ NEXT
     LDY #&FF
     RTS
 
+\ The divide (L2259): &50-&53 by &55-&58, signed, the quotient in &50-&53 (a divisor of 0 leaves it all alone). Nine in ten
+\ of the game's have a dividend of 3 bytes and a divisor of 2, &100-&7FFF, which is done here: the quotient's high byte is
+\ the dividend's top two bytes by the divisor, nearly always 0-3 and counted off, then its low byte is 8 steps. The others
+\ go to render.6502's, the signs off. Only the quotient and &0328 are as the original's: no caller uses the rest.
+MACRO DIV2_NEGATE p                  \ the 4 bytes at p
+    LDA #&00
+    SEC
+FOR i = 0..3
+    SBC p + i
+    STA p + i
+IF i < 3
+    LDA #&00
+ENDIF
+NEXT
+ENDMACRO
+\ A bit of the quotient into n, whose top bit goes the other way, into the remainder (A above &A8; C the bit on the way in)
+MACRO DIV2_STEP n
+    ROL &A8
+    ROL A
+    CMP &56
+    BCC done
+    BNE take
+    LDX &A8
+    CPX &55
+    BCC done
+.take
+    TAX
+    LDA &A8
+    SBC &55
+    STA &A8
+    TXA
+    SBC &56                          \ C = 1 after
+.done
+    ROL n
+ENDMACRO
+.div2_none
+    RTS
+.div2_slow
+    JMP div_signed
+.div2
+    LDA &55
+    ORA &56
+    ORA &57
+    ORA &58
+    BEQ div2_none
+    LDA #&00
+    STA &0328
+    LDA &58
+    BPL div2_divisor
+    DEC &0328
+    DIV2_NEGATE &55
+.div2_divisor
+    LDA &53
+    BPL div2_dividend
+    INC &0328
+    DIV2_NEGATE &50
+.div2_dividend
+    LDA &53
+    ORA &57
+    ORA &58
+    BNE div2_slow
+    LDA &56
+    BEQ div2_slow
+    BMI div2_slow
+    LDA &52
+    LSR A
+    LSR A
+    CMP &56
+    BCC div2_short
+    JMP div2_long                    \ a high byte of 4 or more
+.div2_short
+    LDY #&00
+    LDA &51
+    STA &A8
+.div2_count
+    LDA &A8
+    SEC
+    SBC &55
+    TAX
+    LDA &52
+    SBC &56
+    BCC div2_counted
+    STA &52
+    STX &A8
+    INY
+    BNE div2_count                   \ always
+.div2_counted
+    STY &51
+    LDA &52
+.div2_low
+    ASL &50
+FOR i = 0..7
+    DIV2_STEP &50
+NEXT
+    LDA #&00
+    STA &52                          \ (&53 is 0)
+    LDA &0328
+    BEQ div2_positive
+    DIV2_NEGATE &50
+.div2_positive
+    RTS
+.div2_long                           \ the high byte in 8 steps too
+    LDA &52
+    STA &A8
+    LDY #&08
+    LDA #&00
+    ASL &51
+.div2_high
+    DIV2_STEP &51
+    DEY
+    BNE div2_high
+    JMP div2_low
+
 \ The tables, once, from the start-up
 .bank_init
     LDX #&00

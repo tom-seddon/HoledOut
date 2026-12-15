@@ -1,6 +1,8 @@
 // One routine of the improved game against the original's on the same random inputs: the zero page, pages 2-7 and the
-// registers it leaves (but for V, which nothing in the game tests) must be the same, and the mean cycles of each are printed. For the maths routines, whose inputs
-// are signed numbers at &50 up and &55 up: ENTRY=L2303 (the multiply, default) or L2259 (the divide). BUILD=b compares
+// registers it leaves (but for V, which nothing in the game tests) must be the same, and the mean cycles of each are
+// printed. The divide with two banks (bank2.6502's div2) need only leave the same quotient (&50-&53) and &0328, as no caller
+// uses the rest. For the maths routines, whose inputs are signed numbers at &50 up and &55 up: ENTRY=L2303 (the multiply,
+// default) or L2259 (the divide, half the cases of the game's usual sizes, 3 bytes by 2). BUILD=b compares
 // C.CD on a 32K B, BUILD=swr1 (default) or swr2 C.CB on a B with one or two banks of sideways RAM; the original is C.CD on a 32K B. Exits 1 if any
 // case differs. Needs make disc and make check first.
 // usage: ENTRY=L2259 node tools/routine_check.mjs [CASES]
@@ -42,18 +44,21 @@ async function run(M, inp) {
     await s.runUntilAddress(0x3c0, 2);
     const after = s.readMemory(0, 0x800), ch = [];
     for (let i = 0; i < 0x800; i++) if ((i < 0x100 || i >= 0x200) && after[i] !== before[i]) ch.push(`${i.toString(16)}=${after[i]}`);
-    return { mem: ch.join(","), reg: [c.a, c.x, c.y, c.p.asByte() & 0x83].join(","), cyc: s.elapsedCycles - t0 };
+    return { quot: [...after.slice(0x50, 0x54), after[0x328]].join(","), mem: ch.join(","), reg: [c.a, c.x, c.y, c.p.asByte() & 0x83].join(","), cyc: s.elapsedCycles - t0 };
 }
+const quotient = ENTRY === "L2259" && ["swr2", "master"].includes(which);
+const result = (r) => quotient ? r.quot : r.mem + r.reg;
 let bad = 0, ca = 0, cb = 0;
 for (let i = 0; i < N; i++) {
     const zp = []; for (let k = 0; k < 0x11; k++) zp.push(rnd() & 255);
     const bytes = ENTRY === "L2303" ? 3 : 4;
     const m1 = num(bytes), m2 = num(bytes);
+    if (quotient && i & 1) for (const [m, n] of [[m1, 3], [m2, 2]]) { const v = num(n); for (let k = 0; k < 4; k++) m[k] = v[k] ?? (v[n - 1] & 0x80 ? 255 : 0); }
     for (let k = 0; k < bytes; k++) { zp[k] = m1[k]; zp[5 + k] = m2[k]; }
     const inp = { zp, a8: [rnd() & 255, rnd() & 255, rnd() & 255], sign: rnd() & 255, a: rnd() & 255, x: rnd() & 255, y: rnd() & 255 };
     const ra = await run(A, inp), rb = await run(B, inp);
     ca += ra.cyc; cb += rb.cyc;
-    if (ra.mem !== rb.mem || ra.reg !== rb.reg) { if (bad++ < 5) console.log("DIFF", JSON.stringify(inp), "\n orig", ra, "\n new ", rb); }
+    if (result(ra) !== result(rb)) { if (bad++ < 5) console.log("DIFF", JSON.stringify(inp), "\n orig", ra, "\n new ", rb); }
 }
 console.log(`${ENTRY}: ${N} cases, ${bad} differ; mean cycles original ${(ca / N).toFixed(0)}, new ${(cb / N).toFixed(0)}`);
 process.exit(bad ? 1 : 0);

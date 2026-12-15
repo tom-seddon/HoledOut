@@ -1679,6 +1679,7 @@ IF ORIGINAL = 0 AND MASTER = 1
 .div_some
     LDX #&03
     JSR L22C4
+.div_signed
     LDX #&03                         \ the divisor's top byte (it isn't 0)
 .div_vbyte
     LDA &55,X

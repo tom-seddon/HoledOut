@@ -415,6 +415,10 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   for the rows left of the tables, on them and right of them; rows below them stepped over, an edge wholly above or below
   left at once. Over 21 holes' tees (Cone, Eagle, Owlet): 0.53 -> 0.13 s a view of 4.35 (load not counted). On-screen edges are too
   short (6 rows, 16 pixels) for a division to pay: still 0.37 s a view.
+- The divide (`bank2.6502`'s `div2`; two banks only): nine in ten are 3 bytes by 2 with a quotient of 7-10 bits (587 a view, over the
+  same 21 tees), so the quotient's high byte is counted off and its low byte is 8 unrolled steps; the rest go to `div_bank`'s
+  way. 1,432 -> 488 cycles on the game's own numbers. Only the quotient and &0328 are the original's: the five callers
+  use nothing else, and `routine_check.mjs` compares only those for it.
 - The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
   (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt
