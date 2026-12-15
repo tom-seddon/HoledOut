@@ -381,6 +381,19 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
   jsbeeb makes the originals' kept views and rounds be played again**, ~2 hours on 16 cores. `views_short` doesn't
   check that the originals match the harness: run `make views` after such a change.
 
+## Done on `two-bank`: speed-ups every build or both sideways RAM builds can have
+
+Each checked by `make check`, `make views_short` and, where said, the state at every call of the renderer.
+
+- The background behind the view (`L19B6`) is written by one loop rather than a subroutine call a byte: all builds.
+- C.CB's points straight into place: after `L19D2` or `L19F0`, the point from `L19DC`, the polygons' kept points (`L1A3A`,
+  `point_second`) and the trees (`L1E14` on) goes into &0310-&0313 and `point_done` works out the pixels and moves the
+  cursor or calls the renderer, all of what `plot_wrch` did byte by byte. Checked on 5 holes each of two courses: at
+  every call of `L1A9F` the MOS's points and the game's zero page are the old build's, and so are the VDU variables at
+  the end.
+- The short set's means, from the tee / after a shot: b 9.41 / 15.89 -> 9.14 / 15.83 s, swr1 and swr2 6.33 / 14.15 ->
+  5.76 / 13.96, master 6.16 / 14.08 -> 5.60 / 13.88.
+
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
 - The course and hole data format, from the code that reads it: `docs/course_format.md` (where the courses are on

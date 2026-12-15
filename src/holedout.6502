@@ -1911,6 +1911,9 @@ ENDIF
     DEC &3A                          \ 18D7/18B8 C6 3A
     BNE L18AF                        \ 18D9/18BA D0 D4
     JSR L19F0                        \ 18DB/18BC 20 F0 19
+IF ORIGINAL = 0 AND MASTER = 1
+    JSR point_second
+ELSE
     LDY #&00                         \ 18DE/18BF A0 00
 .L18E0
     LDA L1A4C,Y                      \ 18E0/18C1 B9 4C 1A
@@ -1918,6 +1921,7 @@ ENDIF
     INY                              \ 18E6/18C7 C8
     CPY #&04                         \ 18E7/18C8 C0 04
     BNE L18E0                        \ 18E9/18CA D0 F5
+ENDIF
     DEC &39                          \ 18EB/18CC C6 39
     BNE L187A                        \ 18ED/18CE D0 8B
     JSR L1985                        \ 18EF/18D0 20 85 19
@@ -2051,6 +2055,14 @@ ENDIF
     LDA #&40                         \ 19B0/1991 A9 40
     STA L1B70+1                      \ 19B2/1993 8D 71 1B
     RTS                              \ 19B5/1996 60
+IF ORIGINAL = 0
+\ A row of the view's background: 512 bytes from (&70), L1A5D's and L1A5E's by turns (Y = 0 before and after), then
+\ (&70) on to the next row.
+.L19B6
+    JSR wash_page
+    INC &71
+    JSR wash_page
+ELSE
 .L19B6
     JSR L1A50                        \ 19B6/1997 20 50 1A
     INY                              \ 19B9/199A C8
@@ -2060,6 +2072,7 @@ ENDIF
     JSR L1A50                        \ 19BE/199F 20 50 1A
     INY                              \ 19C1/19A2 C8
     BNE L19BE                        \ 19C2/19A3 D0 FA
+ENDIF
     LDA &70                          \ 19C4/19A5 A5 70
     CLC                              \ 19C6/19A7 18
     ADC #&80                         \ 19C7/19A8 69 80
@@ -2071,9 +2084,9 @@ ENDIF
 IF ORIGINAL = 0 AND MASTER = 1
 \ (C.CB) A MOVE (L19D2) or a triangle (L19F0): VDU 25 and the code, which plot_wrch would hold. With nothing held and
 \ the MOS's queue empty, put plot_wrch where those two bytes would leave it (plot_n 2, plot_k the code) and return as
-\ it would (A the code, N and Z from it, C and V clear, X and Y kept); else send them. Then L19DC's point: with a code
-\ held, its first three bytes stored where plot_wrch puts them (&0310-&0312, plot_n 5) and the last sent, which
-\ finishes the PLOT as before.
+\ it would (A the code, N and Z from it, C and V clear, X and Y kept); else send them. Then the point, L19DC's (or
+\ L1A3A's, or the trees'): with a code held, its bytes stored where the MOS has the graphics cursor (&0310-&0313), and
+\ point_done does what plot_wrch does at the last one.
 .L19D2
     LDA #&04
     BNE plot_begin                   \ always
@@ -2097,6 +2110,15 @@ IF ORIGINAL = 0 AND MASTER = 1
     JSR OSWRCH
     PLA
     JMP OSWRCH
+.L19DC_wrch
+    LDA &40
+    JSR OSWRCH
+    LDA &41
+    JSR OSWRCH
+    LDA &43
+    JSR OSWRCH
+    LDA &44
+    JMP OSWRCH
 .L19DC
     LDA plot_n
     CMP #&02
@@ -2107,20 +2129,56 @@ IF ORIGINAL = 0 AND MASTER = 1
     STA &0311
     LDA &43
     STA &0312
-    LDA #&05
+    LDA &44
+    STA &0313
+\ The PLOT plot_k (a move, or a code for VDUV) at &0310-&0313: in pixels too, (it + the origin) DIV 4, at
+\ &0320-&0323; then a move's cursor shift, or the renderer, without going through VDUV. Returns as OSWRCH would from the last
+\ byte: A that byte, N and Z from it, C and V clear, X and Y kept.
+.point_done
+    LDA #&00
     STA plot_n
-    LDA &44
-    JMP OSWRCH
-.L19DC_wrch
-    LDA &40
-    JSR OSWRCH
-    LDA &41
-    JSR OSWRCH
-    LDA &43
-    JSR OSWRCH
-    LDA &44
-    JMP OSWRCH
-
+    STA wrch_quiet
+FOR axis = {0, 2}
+    LDA &0310 + axis
+    CLC
+    ADC &030C + axis
+    STA &0320 + axis
+    LDA &0311 + axis
+    ADC &030D + axis
+    CMP #&80
+    ROR A
+    ROR &0320 + axis
+    CMP #&80
+    ROR A
+    ROR &0320 + axis
+    STA &0321 + axis
+NEXT
+    LDA plot_k
+    CMP #&04
+    BNE point_vdu
+FOR i = 0..3
+    LDA &0324 + i
+    STA &0314 + i
+    LDA &0320 + i
+    STA &0324 + i
+NEXT
+.point_end
+    CLC
+    CLV
+    LDA &0313
+    RTS
+.point_vdu
+    STX point_x
+    STY point_y
+    CLC
+    JSR L1A9F
+    LDX point_x
+    LDY point_y
+    JMP point_end
+.point_x
+    EQUB &00
+.point_y
+    EQUB &00
 \ (C.CB) OSWRCH, in front of plot_wrch. After each character the panel printer (L0646) sends VDU 26 and VDU 24 round
 \ the view (L07B2, from its end): those set the windows, the origin and the cursor to the same values whatever they
 \ were, so sent again with nothing in between they change nothing the game sees (only the MOS's scratch and queue).
@@ -2259,6 +2317,24 @@ ENDIF
     STA &44                          \ 1A37/1A18 85 44
 .L1A39
     RTS                              \ 1A39/1A1A 60
+IF ORIGINAL = 0 AND MASTER = 1
+\ (C.CB) The polygon's first point (L1A48), after L19D2; point_second its second (L1A4C), after L19F0
+.L1A3A
+    LDY #&00
+    BEQ point_kept                   \ always
+.point_second
+    LDY #L1A4C - L1A48
+.point_kept
+    LDA L1A48,Y
+    STA &0310
+    LDA L1A48 + 1,Y
+    STA &0311
+    LDA L1A48 + 2,Y
+    STA &0312
+    LDA L1A48 + 3,Y
+    STA &0313
+    JMP point_done
+ELSE
 .L1A3A
     LDY #&00                         \ 1A3A/1A1B A0 00
 .L1A3C
@@ -2268,6 +2344,7 @@ ENDIF
     CPY #&04                         \ 1A43/1A24 C0 04
     BNE L1A3C                        \ 1A45/1A26 D0 F5
     RTS                              \ 1A47/1A28 60
+ENDIF
 .L1A48
     EQUB &00,&00                                                                \ 1A48/1A29 ..
 .L1A4A
@@ -2276,6 +2353,17 @@ ENDIF
     EQUB &00,&00                                                                \ 1A4C/1A2D ..
 .L1A4E
     EQUB &00,&00                                                                \ 1A4E/1A2F ..
+IF ORIGINAL = 0
+.wash_page
+    LDA L1A5D
+    STA (&70),Y
+    INY
+    LDA L1A5E
+    STA (&70),Y
+    INY
+    BNE wash_page
+    RTS
+ELSE
 .L1A50
     TYA                              \ 1A50/1A31 98
     AND #&01                         \ 1A51/1A32 29 01
@@ -2283,6 +2371,7 @@ ENDIF
     LDA L1A5D,X                      \ 1A54/1A35 BD 5D 1A
     STA (&70),Y                      \ 1A57/1A38 91 70
     RTS                              \ 1A59/1A3A 60
+ENDIF
 .L1A5A
     EQUB &1C,&FD,&FF                                                            \ 1A5A/1A3B ...
 .L1A5D
@@ -2443,6 +2532,24 @@ ENDIF
     JSR L1A65                        \ 1E0F/1DF0 20 65 1A
     LDY #&07                         \ 1E12/1DF3 A0 07
 .L1E14
+IF ORIGINAL = 0 AND MASTER = 1
+    \ (C.CB) The trees' points straight into place, then point_done. plot_wrch holds nothing here and the MOS's queue
+    \ is empty: everything the game sends before them is whole.
+    LDA #&04
+    STA plot_k
+    LDA L32A7,X
+    STA &0310
+    LDA L3307,X
+    STA &0311
+    LDA L31E7,X
+    CLC
+    ADC &0418
+    STA &0312
+    LDA L3247,X
+    ADC &0419
+    STA &0313
+    JSR point_done
+ELSE
     JSR L19D2                        \ 1E14/1DF5 20 D2 19
     LDA L32A7,X                      \ 1E17/1DF8 BD A7 32
     JSR OSWRCH                       \ 1E1A/1DFB 20 EE FF
@@ -2455,6 +2562,7 @@ ENDIF
     LDA L3247,X                      \ 1E2D/1E0E BD 47 32
     ADC &0419                        \ 1E30/1E11 6D 19 04
     JSR OSWRCH                       \ 1E33/1E14 20 EE FF
+ENDIF
     SEC                              \ 1E36/1E17 38
     LDA L31E7,X                      \ 1E37/1E18 BD E7 31
     SBC &0410                        \ 1E3A/1E1B ED 10 04
@@ -2468,6 +2576,17 @@ ENDIF
     STA &0417                        \ 1E50/1E31 8D 17 04
     JSR L1EDE                        \ 1E53/1E34 20 DE 1E
     JSR L1F08                        \ 1E56/1E37 20 08 1F
+IF ORIGINAL = 0 AND MASTER = 1
+    LDA #&F5
+    STA plot_k
+    LDA L32A7,X
+    CLC
+    ADC &1B
+    STA &0310
+    LDA L3307,X
+    ADC &1C
+    STA &0311
+ELSE
     JSR L19F0                        \ 1E59/1E3A 20 F0 19
     LDA L32A7,X                      \ 1E5C/1E3D BD A7 32
     CLC                              \ 1E5F/1E40 18
@@ -2476,6 +2595,7 @@ ENDIF
     LDA L3307,X                      \ 1E65/1E46 BD 07 33
     ADC &1C                          \ 1E68/1E49 65 1C
     JSR OSWRCH                       \ 1E6A/1E4B 20 EE FF
+ENDIF
     JSR L1F08                        \ 1E6D/1E4E 20 08 1F
     LDA &1B                          \ 1E70/1E51 A5 1B
     CLC                              \ 1E72/1E53 18
@@ -2519,6 +2639,47 @@ ENDIF
     JSR OSWRCH                       \ 1EC6/1EA7 20 EE FF
     PLP                              \ 1EC9/1EAA 28
     RTS                              \ 1ECA/1EAB 60
+IF ORIGINAL = 0 AND MASTER = 1
+\ (C.CB) A point's y: the tree's less &0416 (L1ECB) or the tree's own (L1F08), which finishes the PLOT
+.L1ECB
+    LDA L31E7,X
+    SEC
+    SBC &0416
+    STA &0312
+    LDA L3247,X
+    SBC &0417
+    STA &0313
+    JMP point_done
+.L1F08
+    LDA L31E7,X
+    STA &0312
+    LDA L3247,X
+    STA &0313
+    JMP point_done
+\ and before it the code and the x: a MOVE's, the tree's less &0416 (L1EDE), or a triangle's, the tree's plus &1D (L1EF4)
+.L1EDE
+    LDA #&04
+    STA plot_k
+    LDA L32A7,X
+    SEC
+    SBC &0416
+    STA &0310
+    LDA L3307,X
+    SBC &0417
+    STA &0311
+    RTS
+.L1EF4
+    LDA #&F5
+    STA plot_k
+    LDA L32A7,X
+    CLC
+    ADC &1D
+    STA &0310
+    LDA L3307,X
+    ADC &1E
+    STA &0311
+    RTS
+ELSE
 .L1ECB
     LDA L31E7,X                      \ 1ECB/1EAC BD E7 31
     SEC                              \ 1ECE/1EAF 38
@@ -2550,6 +2711,7 @@ ENDIF
     JSR OSWRCH                       \ 1F0B/1EEC 20 EE FF
     LDA L3247,X                      \ 1F0E/1EEF BD 47 32
     JMP OSWRCH                       \ 1F11/1EF2 4C EE FF
+ENDIF
 .L1F14
     LDY #&00                         \ 1F14/1EF5 A0 00
 .L1F16
