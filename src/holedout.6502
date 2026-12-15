@@ -2357,6 +2357,8 @@ IF ORIGINAL = 0
     ADC #&02
     STA &71
     BCC fill_skip                    \ always
+.fill_none                           \ no span in this row (L1BDD out of a branch's reach)
+    JMP L1BDD
 ENDIF
 .L1B72
     STX &74                          \ 1B72/1B53 86 74
@@ -2388,6 +2390,7 @@ IF ORIGINAL = 0
     ORA L1C15+3,X
     STA &7B
 ENDIF
+IF ORIGINAL
     LDY #&00                         \ 1B84/1B65 A0 00
     STY &72                          \ 1B86/1B67 84 72
     STY &73                          \ 1B88/1B69 84 73
@@ -2403,33 +2406,7 @@ ENDIF
     STA &73                          \ 1B9A/1B7B 85 73
     JSR L1C01                        \ 1B9C/1B7D 20 01 1C
     JMP L1BC1                        \ 1B9F/1B80 4C C1 1B
-IF ORIGINAL = 0
-.fill_none                           \ no span in this row (L1BDD out of a branch's reach)
-    JMP L1BDD
-ENDIF
 .L1BA2
-IF ORIGINAL = 0
-    \ At a byte's first pixel, with the rest of the byte in the span, fill the whole byte (never pixel 255, which
-    \ the loop below never plots)
-    TAX
-    AND #&03
-    BNE fill_pixel
-    TXA
-    ORA #&03                         \ the byte's last pixel
-    CMP &7C
-    BEQ fill_byte
-    BCS fill_pixel                   \ beyond the span
-.fill_byte
-    CMP #&FF
-    BEQ fill_pixel
-    STA &7A                          \ L1BD0 moves on from the byte's last pixel...
-    LDA &7B
-    STA (&72),Y
-    LDA #&03                         \ ...and L1BC1 to the next byte
-    BNE L1BC1                        \ always
-.fill_pixel
-    TXA
-ENDIF
     CMP #&FF                         \ 1BA2/1B83 C9 FF
     BCS L1BDD                        \ 1BA4/1B85 B0 37
     AND #&03                         \ 1BA6/1B87 29 03
@@ -2465,6 +2442,169 @@ ENDIF
     BCC L1BA2                        \ 1BD6/1BB7 90 CA
     BEQ L1BA2                        \ 1BD8/1BB9 F0 C8
     JSR L1C01                        \ 1BDA/1BBB 20 01 1C
+ELIF MASTER
+    \ (C.CB has no room for C.CD's fill below)
+    LDY #&00                         \ 1B84/1B65 A0 00
+    STY &72                          \ 1B86/1B67 84 72
+    STY &73                          \ 1B88/1B69 84 73
+    LDA &7A                          \ 1B8A/1B6B A5 7A
+    AND #&FC                         \ 1B8C/1B6D 29 FC
+    ASL A                            \ 1B8E/1B6F 0A
+    ROL &73                          \ 1B8F/1B70 26 73
+    CLC                              \ 1B91/1B72 18
+    ADC &70                          \ 1B92/1B73 65 70
+    STA &72                          \ 1B94/1B75 85 72
+    LDA &71                          \ 1B96/1B77 A5 71
+    ADC &73                          \ 1B98/1B79 65 73
+    STA &73                          \ 1B9A/1B7B 85 73
+    JSR L1C01                        \ 1B9C/1B7D 20 01 1C
+    JMP L1BC1                        \ 1B9F/1B80 4C C1 1B
+.L1BA2
+    \ At a byte's first pixel, with the rest of the byte in the span, fill the whole byte (never pixel 255, which
+    \ the loop below never plots)
+    TAX
+    AND #&03
+    BNE fill_pixel
+    TXA
+    ORA #&03                         \ the byte's last pixel
+    CMP &7C
+    BEQ fill_byte
+    BCS fill_pixel                   \ beyond the span
+.fill_byte
+    CMP #&FF
+    BEQ fill_pixel
+    STA &7A                          \ L1BD0 moves on from the byte's last pixel...
+    LDA &7B
+    STA (&72),Y
+    LDA #&03                         \ ...and L1BC1 to the next byte
+    BNE L1BC1                        \ always
+.fill_pixel
+    TXA
+    CMP #&FF                         \ 1BA2/1B83 C9 FF
+    BCS L1BDD                        \ 1BA4/1B85 B0 37
+    AND #&03                         \ 1BA6/1B87 29 03
+    PHA                              \ 1BA8/1B89 48
+    TAX                              \ 1BA9/1B8A AA
+    TAY                              \ 1BAA/1B8B A8
+    LDA &74                          \ 1BAB/1B8C A5 74
+    ROR A                            \ 1BAD/1B8E 6A
+    BCC L1BB4                        \ 1BAE/1B8F 90 04
+    TXA                              \ 1BB0/1B91 8A
+    ORA #&04                         \ 1BB1/1B92 09 04
+    TAX                              \ 1BB3/1B94 AA
+.L1BB4
+    LDA L3FF4,Y                      \ 1BB4/1B95 B9 F4 3F
+    LDY #&00                         \ 1BB7/1B98 A0 00
+    AND (&72),Y                      \ 1BB9/1B9A 31 72
+    ORA L1C15,X                      \ 1BBB/1B9C 1D 15 1C
+    STA (&72),Y                      \ 1BBE/1B9F 91 72
+    PLA                              \ 1BC0/1BA1 68
+.L1BC1
+    CMP #&03                         \ 1BC1/1BA2 C9 03
+    BNE L1BD0                        \ 1BC3/1BA4 D0 0B
+    LDA &72                          \ 1BC5/1BA6 A5 72
+    CLC                              \ 1BC7/1BA8 18
+    ADC #&08                         \ 1BC8/1BA9 69 08
+    STA &72                          \ 1BCA/1BAB 85 72
+    BCC L1BD0                        \ 1BCC/1BAD 90 02
+    INC &73                          \ 1BCE/1BAF E6 73
+.L1BD0
+    INC &7A                          \ 1BD0/1BB1 E6 7A
+    LDA &7A                          \ 1BD2/1BB3 A5 7A
+    CMP &7C                          \ 1BD4/1BB5 C5 7C
+    BCC L1BA2                        \ 1BD6/1BB7 90 CA
+    BEQ L1BA2                        \ 1BD8/1BB9 F0 C8
+    JSR L1C01                        \ 1BDA/1BBB 20 01 1C
+ELSE
+\ The row's span, from &7A to &7C, as the original filled it a pixel at a time: the outline at &7A (L1C01), then
+\ pixels &7A+1 to &7C but never 255, then the outline after the last (unless &7C is 255). Here the partly covered
+\ bytes at the ends take their pixels together (fill_merge, with the colour a whole byte's: each of L1C15's pixels
+\ has only its own bits), and the bytes between them are stored whole.
+    LDA &7A
+    JSR fill_at
+    JSR L1C01                        \ the start's outline (when L1C07 is a NOP)
+    LDA &7C
+    CMP #&FF
+    BCC fill_last
+    LDA #&FE                         \ pixel 255 is never filled
+.fill_last
+    STA &7D                          \ the last pixel filled
+    LDX &7A
+    INX                              \ the first (&7A isn't 255: the row would have no span)
+    CPX &7D
+    BEQ fill_from
+    BCS fill_end                     \ no pixel to fill
+.fill_from
+    TXA
+    AND #&03
+    BNE fill_first
+    LDY #&08                         \ the first pixel is in the next byte
+.fill_first
+    TXA
+    LSR A
+    LSR A
+    STA &7A                          \ its byte in the row (&7A is set again at the end)
+    TXA
+    AND #&03
+    TAX
+    LDA fill_lmask,X                 \ the first's byte: from the first pixel
+    STA &75
+    LDA &7D
+    LSR A
+    LSR A
+    CLC
+    SBC &7A                          \ the whole bytes between the first's and the last's, - 1 if they're one
+    BMI fill_right
+    TAX
+    LDA &75
+    JSR fill_merge
+    TXA
+    BEQ fill_rmost
+.fill_whole
+    LDA &7B
+    STA (&72),Y
+    JSR fill_next
+    DEX
+    BNE fill_whole
+.fill_rmost
+    LDA #&FF
+    STA &75
+.fill_right
+    LDA &7D
+    AND #&03
+    TAX
+    LDA fill_rmask,X                 \ the last's byte: to the last pixel
+    AND &75
+    JSR fill_merge
+.fill_end
+    LDX &7C
+    INX
+    PHP                              \ Z: &7C is 255
+    BNE fill_end_x
+    DEX
+.fill_end_x
+    STX &7A                          \ as the original left it
+    TXA
+    JSR fill_at
+    PLP
+    BEQ fill_done                    \ the original stopped at 255, with no outline after
+    JSR L1C01                        \ the outline after the span
+.fill_done
+    JMP L1BDD
+\ fill_at: (&72) the screen byte holding pixel A of the row at (&70), Y = 0
+.fill_at
+    LDY #&00
+    STY &73
+    AND #&FC
+    ASL A
+    ROL &73
+    ADC &70                          \ (C = 0: &73 was 0)
+    STA &72
+    LDA &71
+    ADC &73
+    STA &73
+    RTS
+ENDIF
 .L1BDD
     INC &70                          \ 1BDD/1BBE E6 70
     BNE L1BE3                        \ 1BDF/1BC0 D0 02
@@ -6903,6 +7043,12 @@ IF ORIGINAL = 0
     INX
     CPX #plot_end - plot_start
     BNE startup_plot
+    LDX #page3_end - page3_start - 1
+.startup_page3
+    LDA page3_load,X
+    STA page3_start,X
+    DEX
+    BPL startup_page3
     LDA WRCHV                        \ OSWRCH through plot_wrch
     STA plot_old
     LDA WRCHV + 1
@@ -6953,6 +7099,10 @@ SECTION low, org = &0880, guard = &08C0
     RTS
 .L07B2
     EQUB &02,&FF,&03,&FF,&00,&00,&00,&00,&18,&1A                                \ 07B2/07B2 ..........
+.fill_rmask                          \ the main fill's masks (C.CD): a byte's pixels from its first to 0-3...
+    EQUB &88,&CC,&EE
+.fill_lmask                          \ ...and from 0-3 to its last
+    EQUB &FF,&77,&33,&11
 .put_char_colours                    \ colours 0-3's bytes
     EQUB &00, &0F, &F0, &FF
 .put_char_keep                       \ MODE 1: a byte's pixels 0-3 are bits 7 and 3, 6 and 2, 5 and 1, 4 and 0
@@ -7066,6 +7216,32 @@ SECTION plot, org = &0100, guard = &01A0
 .plot_vduv
     JMP (VDUV)
 .plot_end
+ENDSECTION
+\ The main fill's merge (C.CD), at &03C5-&03DF with the panel printer's and the PLOTs' workspace (the cassette filing
+\ system's, which the game doesn't use).
+.page3_load
+SECTION page3, org = &03C5, guard = &03E0
+.page3_start
+\ fill_merge: A's pixels of the byte at (&72),Y set to the row's colour (&7B); fill_next: Y on to the next byte. C = 0
+\ after.
+.fill_merge
+    STA &75
+    LDA (&72),Y
+    EOR &7B
+    AND &75
+    EOR (&72),Y
+    STA (&72),Y
+.fill_next
+    TYA
+    CLC
+    ADC #&08
+    TAY
+    BCC fill_next_done
+    INC &73
+    CLC
+.fill_next_done
+    RTS
+.page3_end
 ENDSECTION
 ENDIF
 .main_end
