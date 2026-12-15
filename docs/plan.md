@@ -318,6 +318,43 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
 - Room now: the bank 428 bytes free (&BE54-&BFFF), C.CB's main code about 430 below &4100. Not done: the outlines'
   pixels inside the fill (~0.15 s a view), a table multiply (~0.2 s, needs ~1 KB).
 
+## Idea (Tom, 2026-12-15): a build for two sideways RAM banks, notes only
+
+Not started; notes for later. 32K of sideways RAM (two banks) is common on a B, and a Master 128 always has it
+(banks 4-7; the original C.CB used 4 and 5). A third build could use the second bank for more speed. Name to be
+decided; the builds might be called by their RAM: the 32K B (C.CD), one bank (C.CB, 16K of sideways RAM) and two
+banks (32K of sideways RAM).
+
+- **What a second bank is for.** Only one bank is paged in at &8000-&BFFF at a time, so code in one bank can't read
+  tables in the other without paging. But C.CB reads the course's bank only when a hole loads (it copies the hole
+  into main RAM: `M2EE9`, &2EE8-&2EEA; to check that nothing else reads it in play). So the second bank could stay
+  paged in through play (`&F4` and &FE30 its number), with the course's bank paged in only to copy a hole. Then all
+  16K of the second bank is free for code and tables: the whole of the bank code (`render.6502`, the sort, the
+  divide) could live there, with room to spare.
+- **What could go there, to measure first** (hole 1's tee view with one bank now: set-up 1.7 s, drawing 5.7 s):
+  - a table multiply (quarter squares: about 1 KB for 8 x 8 bits, more for signed or wider). The multiply is about
+    0.2 s of the set-up and some 0.06 s of the drawing. It doesn't fit in one bank's 428 bytes, so it's for this
+    build only;
+  - the divide (`L2272`, 0.17 s of the set-up) with a reciprocal table, or longer runs of its steps unrolled;
+  - the span clear (`span_clear_loop`, 0.1 s) and more of the fill unrolled;
+  - the PLOTs from `L19D2`, `L19F0` and `L19DC` straight into the renderer, without OSWRCH and `plot_wrch` (those two
+    and the MOS are about 1 s of the drawing; the MOS's graphics cursor must end up as it would have);
+  - the projection (`L23E6`) and anything else the profile shows, with tables where they pay.
+- **The disc.** 17 sectors are free now (C.SWR takes 9). A third copy of the main code (C.CB is 48 sectors) won't
+  fit, and nor would a 16K file for the bank (64 sectors). So: C.CB's main code shared by both sideways RAM builds,
+  calling the bank's routines through addresses the start-up sets to one bank's or the other's, and a small file
+  for the second bank's code, with its tables worked out at start-up rather than loaded (a quarter-square table is a
+  short loop). Packing C.CD and C.CB (each ~30 sectors packed, see "Next on `loader`") would give more room if needed. Tom:
+  overrunning 40 tracks would be OK (an 80 track disc isn't the end of the world: `DISC_TRACKS`); how to deal with
+  it is to be decided later, so the disc's room needn't shape the design.
+- **The front end** (`!BOOT`'s sideways RAM probe, `FNsw`) finds one bank and passes it in &8F; it would need to find
+  two and pass both, choosing two banks -> the new build, one -> C.CB, none -> C.CD.
+- **Testing.** jsbeeb's DFS Model Bs have sideways RAM in banks 0-7, so `bsw` would become the two-bank build. To keep
+  checking C.CB with one bank, `tools/beeb.mjs`'s `open()` would need to leave just one bank (its `swram` option takes
+  them all away now), and `make views` and `make rounds` would gain a model: b, one bank, two banks, Master. That's a
+  third more emulator time for the full checks. There's no Master version as such (Tom): the Master runs the
+  two-bank build, and `master` stays in the checks for the Master's compatibility (its MOS, its 1770 DFS).
+
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
 - The course and hole data format, from the code that reads it: `docs/course_format.md` (where the courses are on
