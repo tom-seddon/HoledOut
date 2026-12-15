@@ -396,6 +396,9 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
 
 ### The two-bank build (`C.SW2`)
 
+- The aim (Tom, 2026-12-15): each version should justify the RAM it needs by being noticeably faster than the one below.
+  One bank is taken as about as fast as it can be, with its 48 bytes left, and its speed is fine; the work now is on
+  two banks, whose lead over one (4.45 s from the tee against 5.19) is too small.
 - C.CB is one file for one bank and two (`make asm` compares them): what it uses in the bank is at fixed places at the
   bank's top (`layout.6502`: `BANK_VDUV` and the other JMPs, then the fill's variables), and the start-up loads
   `C.SWR` (`BANK_CODE`, 10 pages above the course) or, when the course's bank and the code's differ, `C.SW2`
