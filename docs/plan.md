@@ -456,6 +456,13 @@ still use its RAM for something the player notices.
   faster the two-bank renderer gets, the better this looks. `make views`' mean from the tee would look worse, as it has
   the load in it.
 - To do it: C.CB would need C.CD's way of loading a hole (`COURSE_HOLE`), in its main code.
+- A middle way: one bank with the faster renderer and the course too, but packed, so no loading in a round with one bank
+  either. The holes' streams (two halves a course, without `course.6502`): Cone 6,897 bytes, Pine 7,087, Eagle 9,514, Owlet
+  9,739, Dune 9,876, Glen 10,012. `C.SW2`'s bank has 7,529 free, 6,144 of it in one piece (the rest between its generated
+  code, which could move), so only Cone and Pine would fit now, and more speed-ups will take from that. It needs some 2.5K
+  more for all six. Unpacking a half is quick (54 cycles a byte: under 0.2 s for all nine holes), but wants
+  somewhere for the holes before the one wanted, as the stream copies from them: the screen, the display off, as now; and
+  the unpacking code has to stay in memory.
 - Decide once the two-bank speed-ups are done, when their sizes and gains are known. Until then, carry on as planned.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
