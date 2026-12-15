@@ -1,0 +1,59 @@
+// One routine of the improved game against the original's on the same random inputs: the zero page, pages 2-7 and the
+// registers it leaves must be the same, and the mean cycles of each are printed. For the maths routines, whose inputs
+// are signed numbers at &50 up and &55 up: ENTRY=L2303 (the multiply, default) or L2259 (the divide). BUILD=b compares
+// C.CD on a 32K B, BUILD=bsw (default) C.CB on a B with sideways RAM; the original is C.CD on a 32K B. Exits 1 if any
+// case differs. Needs make disc and make check first.
+// usage: ENTRY=L2259 node tools/routine_check.mjs [CASES]
+import { open, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
+const N = +(process.argv[2] || 2000);
+const ENTRY = process.env.ENTRY || "L2303";
+async function machine(disc, symPath, improved, swram = false) {
+    const L = symbols(symPath);
+    const s = await open({ disc, swram });
+    await s.autoboot(); await s.runFrames(600);
+    for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
+    await s.runFrames(250);
+    for (const k of improved ? ["R", "1", "C", "Y"] : ["R", "1", "C", "C", "Y"]) await typeKeys(s, k);
+    for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
+    if (improved) { await s.runUntilAddress(L.poll, 120); await typeKeys(s, "1", 0); }
+    await s.runUntilAddress(L.L04E8, 200);
+    s.writeMemory(0x3c0, [0x4c, 0xc0, 0x03]);
+    return { s, L, at: s.snapshot() };
+}
+const A = await machine("orig/hfe/Holed_Out_FSD0121_1.hfe", "build/check/main/b/symbols.json", false);
+const swram = (process.env.BUILD || "bsw") === "bsw";
+const B = await machine("build/disc/holedout.ssd", `build/asm/main/${swram ? "master" : "b"}/symbols.json`, true, swram);
+let seed = 12345;
+const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed >>> 8; };
+const num = (bytes) => { // a random size, then a random value of that size, either sign
+    const bits = rnd() % (bytes * 8 + 1); let v = bits ? (rnd() % (2 ** Math.min(bits, 24))) * (bits > 24 ? 2 ** (bits - 24) : 1) + 2 ** (bits - 1) : 0;
+    v = Math.floor(v) % 2 ** (bytes * 8 - 1); if (rnd() & 1) v = 2 ** (bytes * 8) - v; v %= 2 ** (bytes * 8);
+    const out = []; for (let i = 0; i < bytes; i++) { out.push(v % 256); v = Math.floor(v / 256); } return out;
+};
+async function run(M, inp) {
+    const { s } = M; s.restore(M.at);
+    const c = cpu(s);
+    s.writeMemory(0x50, inp.zp); s.writeMemory(0xa8, inp.a8); s.writeMemory(0x328, [inp.sign]);
+    c.a = inp.a; c.x = inp.x; c.y = inp.y;
+    const sp = c.s; s.writeMemory(0x100 + sp, [0x03]); s.writeMemory(0x100 + ((sp - 1) & 0xff), [0xbf]); c.s = (sp - 2) & 0xff;
+    c.p.i = true; c.pc = M.L[ENTRY];
+    const before = [...s.readMemory(0, 0x800)];
+    const t0 = s.elapsedCycles;
+    await s.runUntilAddress(0x3c0, 2);
+    const after = s.readMemory(0, 0x800), ch = [];
+    for (let i = 0; i < 0x800; i++) if ((i < 0x100 || i >= 0x200) && after[i] !== before[i]) ch.push(`${i.toString(16)}=${after[i]}`);
+    return { mem: ch.join(","), reg: [c.a, c.x, c.y, c.p.asByte() & 0xc3].join(","), cyc: s.elapsedCycles - t0 };
+}
+let bad = 0, ca = 0, cb = 0;
+for (let i = 0; i < N; i++) {
+    const zp = []; for (let k = 0; k < 0x11; k++) zp.push(rnd() & 255);
+    const bytes = ENTRY === "L2303" ? 3 : 4;
+    const m1 = num(bytes), m2 = num(bytes);
+    for (let k = 0; k < bytes; k++) { zp[k] = m1[k]; zp[5 + k] = m2[k]; }
+    const inp = { zp, a8: [rnd() & 255, rnd() & 255, rnd() & 255], sign: rnd() & 255, a: rnd() & 255, x: rnd() & 255, y: rnd() & 255 };
+    const ra = await run(A, inp), rb = await run(B, inp);
+    ca += ra.cyc; cb += rb.cyc;
+    if (ra.mem !== rb.mem || ra.reg !== rb.reg) { if (bad++ < 5) console.log("DIFF", JSON.stringify(inp), "\n orig", ra, "\n new ", rb); }
+}
+console.log(`${ENTRY}: ${N} cases, ${bad} differ; mean cycles original ${(ca / N).toFixed(0)}, new ${(cb / N).toFixed(0)}`);
+process.exit(bad ? 1 : 0);

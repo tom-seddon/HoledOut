@@ -119,7 +119,7 @@ check: baron orig
 	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
 # the improved game, all six courses, on one disc (tools/mkdisc.sh, with submodules/beeb's ssd_create.py):
-# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 371 of 40 tracks' 398 sectors so far
+# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 383 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
 DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
@@ -135,6 +135,12 @@ VIEW_COURSES?=main:C main:P extra1:G extra1:E extra2:D extra2:O
 .PHONY:views
 views: disc check node_modules/.package-lock.json
 	NODE=$(NODE) SHOTS=$(VIEW_SHOTS) tools/view_check.sh $(BUILD) "$(VIEW_MODELS)" "$(VIEW_COURSES)"
+
+# a quick check of a change: 12 holes' views from the tee and after two shots, 108 over VIEW_MODELS (tools/views_short.sh),
+# against the originals that make views has kept
+.PHONY: views_short
+views_short: disc
+	NODE=$(NODE) tools/views_short.sh $(BUILD) "$(VIEW_MODELS)"
 
 # whole rounds, the improved game against the original discs (tools/round_check.sh, tools/round.mjs): each of ROUNDS
 # (NAME=DISCNAME:COURSE:FRONT, the front end's answers) on each of ROUND_MODELS, every view and each hole's scores
