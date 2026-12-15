@@ -106,7 +106,8 @@ What the skills look up, for this project:
 - **Oracles**: `make check` (byte for byte against the originals), `make views` (every view, tees and shots, against
   the original discs), `make rounds` (whole rounds), `make shift_test` (relocation), `make profile`
   and `make draw_stats` (hole 1's drawing), `make brk_check` (the BRK trap), `tools/hole_view.mjs` (any hole drawn
-  by the original game from its tee, checking the course data's reading). The original disc,
+  by the original game from its tee, checking the course data's reading), `tools/club_distances.mjs` (each club's
+  carry and total, played in the original game on a made-up open hole, no wind). The original disc,
   `orig/hfe/Holed_Out_FSD0121_1.hfe`, run in jsbeeb, is the reference for behaviour.
 
 ## Tom's preferences (from earlier sessions)
