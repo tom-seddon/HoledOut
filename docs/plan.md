@@ -432,6 +432,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   pages the bank in and calls `BANK_INIT`, whose tables need C.CB's and `low`'s. The first question comes 0.4-0.6 s later,
   the course menu 0.45-0.85 s sooner after the last answer. The disc: 352 sectors of files, 44 free. Checked: the title
   screen the same as before on swr1, swr2 and master; SHIFT+BREAK while the bank loads and in play, and BREAK in play.
+  The full check passed on 7638fad: 2,160 views and 3,040 round screens the same, the drawing times as before.
 - Left to speed up, from hole 1's profile on swr2 (load 2.21, set-up 1.33, draw 3.62 s): the edges that leave the screen
   (`edge_out`, about 0.3 s), the divide (`L2272`, `div_*`, about 0.25 s of the set-up) and the span tables' clear (0.09 s).
 - Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and
