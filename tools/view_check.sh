@@ -2,7 +2,7 @@
 # The views (tools/views.mjs) of every hole of every course, from the tee and after each of SHOTS shots (default 0),
 # on each of MODELS, beeb.mjs's machines (default: b, a 32K Model B; swr1 and swr2, one with one or two banks of sideways
 # RAM; and master): the improved game (build/disc/holedout.ssd, all six courses; symbols from build/asm/main, C.CD's on
-# b, C.CB's on the others) against the original discs (orig/hfe, symbols from the byte-identical build/check/NAME; swr1
+# b, C.CB's on the others, from asm/main/swr2 where there are two banks) against the original discs (orig/hfe, symbols from the byte-identical build/check/NAME; swr1
 # and swr2 are compared with the original on a Model B), byte for byte.
 # The original's views are kept in BUILD/views/orig and made again only if missing (for that many shots) or made by
 # another harness (stamp, below). Runs JOBS emulators at once (default: the number of CPUs). Prints each difference
@@ -27,7 +27,8 @@ if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one cour
         if [ "$MODEL" = master ]; then case $LETTER in C|G|D) KEY=1;; *) KEY=2;; esac; fi
     else
         DISC=$BUILD/disc/holedout.ssd
-        if [ "$MODEL" = b ]; then SYM=$BUILD/asm/main/b/symbols.json; else SYM=$BUILD/asm/main/master/symbols.json; fi
+        case $MODEL in b) D=b;; swr1) D=master;; *) D=swr2;; esac # the machine's build: C.CD, or C.CB with one bank or two
+        SYM=$BUILD/asm/main/$D/symbols.json
         # the course's key in the game's menu
         case $LETTER in C) KEY=1;; P) KEY=2;; G) KEY=3;; E) KEY=4;; D) KEY=5;; O) KEY=6;; esac
     fi

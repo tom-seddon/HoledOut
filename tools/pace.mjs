@@ -8,8 +8,9 @@ if (!["orig", "new"].includes(which) || !MACHINES[machine]) throw new Error("usa
 const improved = which === "new", master = machine === "master";
 // the original runs C.CD on any B; the improved game C.CB wherever there is sideways RAM
 const build = improved ? ({ b: "b", swr1: "master" })[machine] ?? "swr2" : master ? "master" : "b";
-const L = symbols(`build/${improved ? "asm" : "check"}/main/${build}/symbols.json`);
-const s = await openMachine(machine, improved ? { disc: "build/disc/holedout.ssd" } : {});
+const dir = process.env.DIR || "build"; // where the improved build is
+const L = symbols(`${improved ? dir : "build"}/${improved ? "asm" : "check"}/main/${build}/symbols.json`);
+const s = await openMachine(machine, improved ? { disc: `${dir}/disc/holedout.ssd` } : {});
 const Z = [1, 6], RET = [9, 4];
 const at = { club: [], aim: [], flight: [] };
 let menu = false;
