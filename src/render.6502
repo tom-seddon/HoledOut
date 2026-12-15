@@ -1183,3 +1183,77 @@ IF MASTER
     BCC edge_fast_ly                 \ always
 ENDIF
 ENDIF
+IF ORIGINAL = 0 AND MASTER = 1
+\ The trees 1 to &3B sorted by distance (L3127/L3187, low and high bytes), nearest first, their other values
+\ (L31E7, L3247, L32A7, L3307) with them (C.CB). The original (L1F98) bubble-sorted them, &3B - 1 passes swapping
+\ two when the second was strictly nearer: a stable sort, so an insertion sort, which moves a tree back past the ones
+\ strictly further than it, puts them in the same order. X and Y = &3B at the end, as the original left them.
+.sort_done
+    LDX &3B
+    LDY &3B
+    RTS
+.sort_trees
+    LDX #&02
+.sort_tree
+    CPX &3B
+    BEQ sort_this
+    BCS sort_done
+.sort_this                           \ tree X, back past the ones before it that are further
+    LDA L3127,X
+    STA sort_k0 + 1
+    LDA L3187,X
+    STA sort_k1 + 1
+    LDA L31E7,X
+    STA sort_v0 + 1
+    LDA L3247,X
+    STA sort_v1 + 1
+    LDA L32A7,X
+    STA sort_v2 + 1
+    LDA L3307,X
+    STA sort_v3 + 1
+    TXA
+    TAY
+.sort_back
+    CPY #&01
+    BEQ sort_put
+.sort_k0
+    LDA #&00                         \ is tree Y - 1 further?
+    CMP L3127 - 1,Y
+.sort_k1
+    LDA #&00
+    SBC L3187 - 1,Y
+    BCS sort_put                     \ no: this one goes at Y
+    LDA L3127 - 1,Y
+    STA L3127,Y
+    LDA L3187 - 1,Y
+    STA L3187,Y
+    LDA L31E7 - 1,Y
+    STA L31E7,Y
+    LDA L3247 - 1,Y
+    STA L3247,Y
+    LDA L32A7 - 1,Y
+    STA L32A7,Y
+    LDA L3307 - 1,Y
+    STA L3307,Y
+    DEY
+    BNE sort_back                    \ always
+.sort_put
+    LDA sort_k0 + 1
+    STA L3127,Y
+    LDA sort_k1 + 1
+    STA L3187,Y
+.sort_v0
+    LDA #&00
+    STA L31E7,Y
+.sort_v1
+    LDA #&00
+    STA L3247,Y
+.sort_v2
+    LDA #&00
+    STA L32A7,Y
+.sort_v3
+    LDA #&00
+    STA L3307,Y
+    INX
+    JMP sort_tree
+ENDIF

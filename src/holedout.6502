@@ -2466,6 +2466,9 @@ ENDIF
     STA &46                          \ 1F91/1F72 85 46
     DEX                              \ 1F93/1F74 CA
     BNE L1F3F                        \ 1F94/1F75 D0 A9
+IF ORIGINAL = 0 AND MASTER = 1
+    JMP sort_trees                   \ the trees sorted by distance, in the bank (render.6502)
+ELSE
     LDX #&01                         \ 1F96/1F77 A2 01
 .L1F98
     LDY #&01                         \ 1F98/1F79 A0 01
@@ -2519,6 +2522,7 @@ ENDIF
     CPX &3B                          \ 2002/1FE3 E4 3B
     BNE L1F98                        \ 2004/1FE5 D0 92
     RTS                              \ 2006/1FE7 60
+ENDIF
 .L2007
     LDX #&00                         \ 2007/1FE8 A2 00
     LDA &41                          \ 2009/1FEA A5 41
