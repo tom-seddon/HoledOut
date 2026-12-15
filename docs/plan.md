@@ -350,8 +350,9 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
   renderer's code in it. The first two run from main RAM, and put back the bank that was paged in. So the second bank
   can stay paged in through play, and all 16K of it is free for code and tables: `render.6502` and all C.CB has in
   its bank now, and more.
-- `M2EE9` is both the course's bank and the renderer's now, and has to become two: the course's for those two, the
-  renderer's for `L1A9F`'s stub and the start-up.
+- Done on `two-bank`: the bank is two variables now, `course_bank` (for those two) and `code_bank` (the renderer's, for
+  `L1A9F`'s stub and the start-up), in C.CB itself: with one bank both are the same number, so the same C.CB runs on
+  either, with the renderer still at &B600 of its bank. With two, &8000-&B5FF of the code's bank is free.
 - **What could go there, to measure first** (`tools/view_profile.mjs`, hole 1 from the tee on bsw: set-up 1.58 s,
   drawing 5.67 s, of which 0.27 s is the club menu's wait):
   - a table multiply (quarter squares: ~1 KB for 8 x 8 bits). The multiply (`mul_shift`, `mul_bit`, `mul_byte`,
@@ -368,16 +369,15 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
   the start-up sets, and a small file for the second bank, its tables worked out at start-up. Packing C.CD and C.CB
   (see "Next on `loader`") would give more room. But Tom: an 80 track disc (`DISC_TRACKS=80`) would be OK, to be
   decided later, so the disc's room needn't shape the design.
-- **The front end** (`FNsw` in `boot.6502`) finds the highest bank with RAM and no ROM, and passes it in &8F (&6F by the
-  time C.CB starts). It needs to find two and pass both: two -> the new build, one -> C.CB, none -> C.CD. It must
-  make sure they're different RAM: a B without a ROM board ignores the top two bits of the bank number, so one RAM
-  shows up in four banks (0, 4, 8 and 12, say). Write a different value to each and read both back.
+- **The front end** (done on `two-bank`): `FNsw` (`boot.6502`) finds up to two banks, from 15 down, and passes both in
+  &8F (&6F by the time C.CB starts): the first, for the code, in the low four bits, the second, for the course, in the
+  high (the first again if there's only one). A second bank counts only if changing its &BFFF leaves the first's as it
+  was, as a B without a ROM board ignores the top two bits of the bank number and one RAM shows up in four banks.
+  `make bank_check` tries it on nine machines, that B among them.
 - **Testing** (done, on `two-bank`): the checks' machines are `tools/beeb.mjs`'s `MACHINES`, opened by name
   (`openMachine`): `b`, `swr1` (bank 7 only), `swr2` (banks 6 and 1: not next to each other, so nothing can depend on
   that) and `master`. `swr1` replaces `bsw`, which had all of jsbeeb's eight banks; results before this name `bsw`.
-  `make views`, `make views_short` and `make rounds` run all four: 2160, 144 and 3040 screens. The front end's probe
-  has still to be tried on a B that ignores the top two bits of the bank number (its RAM in four banks), which jsbeeb
-  doesn't do by itself: a script can wrap the processor's `romSelect`. **Changing `beeb.mjs`, `views.mjs`, `round.mjs` or
+  `make views`, `make views_short` and `make rounds` run all four: 2160, 144 and 3040 screens. **Changing `beeb.mjs`, `views.mjs`, `round.mjs` or
   jsbeeb makes the originals' kept views and rounds be played again**, ~2 hours on 16 cores. `views_short` doesn't
   check that the originals match the harness: run `make views` after such a change.
 

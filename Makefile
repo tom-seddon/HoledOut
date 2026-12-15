@@ -142,6 +142,12 @@ views: disc check node_modules/.package-lock.json
 views_short: disc
 	NODE=$(NODE) tools/views_short.sh $(BUILD) "$(VIEW_MODELS)"
 
+# which banks of sideways RAM the front end finds, on nine machines (one and two banks, a B with no ROM board, whose
+# sockets each show up in four banks, and so on), and that hole 1 looks the same on all (tools/bank_check.mjs)
+.PHONY:bank_check
+bank_check: disc node_modules/.package-lock.json
+	$(NODE) tools/bank_check.mjs $(BUILD)
+
 # whole rounds, the improved game against the original discs (tools/round_check.sh, tools/round.mjs): each of ROUNDS
 # (NAME=DISCNAME:COURSE:FRONT, the front end's answers) on each of ROUND_MODELS, every view and each hole's scores
 # compared, and the improved game's next round started from its menu. The original's rounds choose shots by trial and

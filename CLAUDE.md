@@ -60,6 +60,9 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   on 16 cores, an hour on 4.
 - `make views_short`: 12 holes of those, two shots each, on each machine (144 views, about half a minute on 16 cores): the
   quick check of a change (`tools/views_short.sh`). It needs the originals' views that `make views` keeps.
+- `make bank_check`: the sideways RAM banks the front end chooses (`FNsw`) on nine machines, among them a B with no ROM
+  board, whose sockets each show up in four banks, and hole 1's view the same on all. Run it after changing the probe
+  or the start-up's use of the banks.
 - `make rounds`: whole rounds, the improved game against the original discs (`tools/round_check.sh`,
   `tools/round.mjs`): each of `ROUNDS` (default: one player on Cone Links, match play on Pine Isles, four players on
   Glen Aigre) on each of `ROUND_MODELS` (as for `make views`) played to the 18th hole's scores (`ROUND_HOLES` ends

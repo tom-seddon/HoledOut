@@ -161,9 +161,14 @@ ELSE
 \ and the file is already there (the start sets OSHWM to &11 for that). 80, 90: FFEE is loaded once (PROCcode does
 \ it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 180, 230: no course question, and no
 \ course in the options, as the Master version was (U% TRUE): the game's menu asks at the start of each round, with
-\ all six courses on the disc. 590-620: the game is C.CB if there is a sideways RAM bank, on any machine (FNsw finds
-\ one, passing it in &8F, which R% copies to &6F for C.CB's start-up), else C.CD; either way R% loads it, spt and
-\ DRIVER directly, without the original B's course loader and DRIVER2, or the Master's four *SRLOADs.
+\ all six courses on the disc. 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way R% loads it, spt and
+\ DRIVER directly, without the original B's course loader and DRIVER2, or the Master's four *SRLOADs. FNsw finds up to
+\ two banks of it, from 15 down: no ROM in the MOS's table or by its copyright string, and &BFFF can be changed. A
+\ second bank must also be other RAM than the first, as a B with no ROM board ignores the top two bits of the bank's
+\ number, so that each of its sockets is in four banks: changing the second's &BFFF must leave the first's as it was.
+\ It gives Y * 256 + X, Y the first bank (&FF: none) and X the second (the first again if there is only one), and 590
+\ on pass them in &8F, the first in the low four bits and the second in the high, which R% copies to &6F for C.CB's
+\ start-up. &88 is the first bank and &89 what was in its &BFFF (line 100 sets them after).
 BASIC
    10*FX200,2
    30REM HOLED OUT
@@ -222,10 +227,12 @@ BASIC
   570ENDPROC
   580DEFPROCcode:*L.FFEE 900
   590U%=TRUE:S%=FNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.R%:LDA#0:LDX#&1F:.mp2l:STA&380,X:DEX:BPLmp2l:LDX#&6F:.mp3l:STA0,X:DEX:BPLmp3l:LDX#15:.mp1l:LDA&80,X:STA&60,X:DEX:BPLmp1l:LDX#cb MOD256:LDY#cb DIV256:JSR&FFF7:LDX#spt MOD256:LDY#spt DIV256:JSR&FFF7
-  600LDX#dri MOD256:LDY#dri DIV256:JMP&FFF7:.cb:EQUS"L. C.CD 1100":EQUB13:.spt:EQUS"L. spt":EQUB13:.dri:EQUS"/ DRIVER":EQUB13:]:NEXT:IFS%<16THEN?&8F=S%:cb?6=66
+  600LDX#dri MOD256:LDY#dri DIV256:JMP&FFF7:.cb:EQUS"L. C.CD 1100":EQUB13:.spt:EQUS"L. spt":EQUB13:.dri:EQUS"/ DRIVER":EQUB13:]:NEXT:IFS%<&1000THEN?&8F=(S%AND15)*16+S%DIV256:cb?6=66
   610ENDPROC
-  620DEFFNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.sw:SEI:LDA&F4:PHA:LDX#15:.swl:LDA&2A1,X:BNEswn:STX&F4:STX&FE30:LDY&8007:LDA&8001,Y:CMP#40:BEQswn
-  630LDA&BFFF:EOR#&FF:STA&BFFF:CMP&BFFF:PHP:EOR#&FF:STA&BFFF:PLP:BEQswf:.swn:DEX:BPLswl:.swf:PLA:STA&F4:STA&FE30:CLI:RTS:]:NEXT:=(USRsw AND&FF00)DIV256
+  620DEFFNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.sw:SEI:LDA&F4:PHA:LDA#&FF:STA&88:LDX#15:.swl:LDA&2A1,X:BNEswn:STX&F4:STX&FE30:LDY&8007:LDA&8001,Y:CMP#40:BEQswn
+  630LDA&BFFF:TAY:EOR#&FF:STA&BFFF:CMP&BFFF:BNEswr:BIT&88:BMIsw1:LDA&88:STA&F4:STA&FE30:LDA&BFFF:STX&F4:STX&FE30:STY&BFFF:CMP&89:BEQsw2:BNEswn
+  640.sw1:STX&88:STY&89:.swr:STY&BFFF:.swn:DEX:BPLswl:LDX&88
+  650.sw2:LDY&88:PLA:STA&F4:STA&FE30:CLI:RTS:]:NEXT:=(USRsw AND&FFFF00)DIV256
   710DEFPROCch1:VDU23,128,204,205,205,253,253,205,205,204,23,129,243,251,155,155,155,155,251,243,23,130,7,7,6,7,7,6,247,247,23,131,239,239,12,140,140,12,239,239,23,132,131,199,198,198,198,198,199,131,23,133,204,236,108,108,108,108,239,199
   720VDU23,134,223,223,198,198,198,198,198,134,23,135,128,128,0,0,0,0,0,0:ENDPROC
   730DEFPROCchars:VDU23,128,112,136,136,248,136,136,136,0,23,129,240,136,136,240,136,136,240,0,23,130,112,136,128,128,128,136,112,0,23,131,224,144,136,136,136,144,224,0,23,132,248,128,128,240,128,128,248,0,23,133,248,128,128,240,128,128,128,0

@@ -2347,7 +2347,7 @@ ELSE
 \ on (the MOS puts back the ROM in &F4 after any call that pages another), but page it in again for each PLOT anyway.
 .L1A9F
     PHA
-    LDA M2EE9
+    LDA code_bank
     STA &F4
     STA &FE30
     PLA
@@ -5064,8 +5064,10 @@ IF MASTER
 MENU_HOLE = &80 + 18 * HOLE_PAGES
 .L2F09
     EQUB MENU_HOLE
-.M2EE9
-    EQUB &00                         \ the sideways RAM bank: the front end's choice, set at start-up
+.course_bank                        \ the sideways RAM bank with the course in it, and the one with the renderer
+    EQUB &00                         \ (code_bank): the front end's choice, set at start-up. On a machine with one
+.code_bank                          \ bank they are the same one.
+    EQUB &00
 .M2EEA
     EQUB &00                         \ the hole, 0-17
 .bank_course
@@ -5076,7 +5078,7 @@ MENU_HOLE = &80 + 18 * HOLE_PAGES
     BCS load_menu
     LDA &F4                          \ copy the hole from the bank to &4100
     PHA
-    LDA M2EE9
+    LDA course_bank
     STA &F4
     STA &FE30
     LDA L2F09
@@ -6430,8 +6432,15 @@ NEXT
     LDX #LO(bank_name)
     LDY #HI(bank_name)
     JSR load_named
-    LDA &6F                          \ the sideways RAM bank the front end found (its &8F, copied by R%)
-    STA M2EE9
+    LDA &6F                          \ the sideways RAM banks the front end found (its &8F, copied by R%)
+    LSR A
+    LSR A
+    LSR A
+    LSR A
+    STA course_bank
+    LDA &6F
+    AND #&0F
+    STA code_bank
     STA &F4
     STA &FE30
     LDY #0
@@ -6794,7 +6803,7 @@ IF MASTER
     STA menu_course                  \ now the page for the file's first hole
 .bank_file
     JSR load_file
-    LDA M2EE9
+    LDA course_bank
     LDY menu_course
     JSR COURSE_BANK
     INC load_name + 6
