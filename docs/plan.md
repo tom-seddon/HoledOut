@@ -415,6 +415,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
+  The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
 - Why two banks gain little over one (hole 1, set-up and drawing, to the club menu: 5.71 -> 4.93 s in the profile): only
   the fill (1.46 -> 0.87) and the multiply (0.60 -> 0.42) differ. The rest, 3.65 s, is the same code in both: edges 1.11;
   text and the panel, with the MOS's part 0.64; the divide 0.44; sending points and shapes 0.34; the perspective's other
