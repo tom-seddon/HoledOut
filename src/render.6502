@@ -721,6 +721,214 @@ IF ORIGINAL = 0
 \ L1C50's edge from the point at &0300+X to the one at &0300+Y (MOS internal coordinates, x then y, each low byte
 \ first), the high bytes offset by &80: EOR #&80 is the CLC : ADC #&80 the original did.
 .span_edge
+IF MASTER
+    \ (C.CB) With both ends on the tables, x and y 0-255, all of it fits in bytes: edge_in. Else as below.
+    LDA &0301,X
+    ORA &0303,X
+    ORA &0301,Y
+    ORA &0303,Y
+    BEQ edge_in
+    JMP edge_out
+
+.edge_level                          \ a level edge: just the second point, unless they're the same one
+    LDA &0300,X
+    CMP &0300,Y
+    BEQ edge_level_done
+    LDA &0302,Y
+    EOR #&FF
+    TAX
+    LDA &0300,Y
+    CMP &0E00,X
+    BCS edge_level_max
+    STA &0E00,X
+.edge_level_max
+    CMP &0F00,X
+    BCC edge_level_rows
+    STA &0F00,X
+.edge_level_rows
+    CPX span_dirty_min
+    BCS edge_level_last
+    STX span_dirty_min
+.edge_level_last
+    CPX span_dirty_max
+    BCC edge_level_done
+    STX span_dirty_max
+.edge_level_done
+    RTS
+
+\ An edge with both ends on the tables: the same points as edge_fast's and edge_fasty's, with X the x and Y the row
+\ (y EOR &FF) throughout. From the lower end (&70 its x) up to, but not including, the row of the higher (&76; x &74). &7A
+\ is the rows between (at least 1), &7C the pixels if there are more of them. &78 is the error less the major delta plus &100,
+\ so that C is set by the step that takes the major delta off, and clear again after the SBC (the error left is less
+\ than the minor delta).
+.edge_in
+    LDA &0302,X
+    CMP &0302,Y
+    BEQ edge_level
+    BCC edge_up
+    STX &70                          \ the first is higher: the other way round
+    TYA
+    TAX
+    LDY &70
+.edge_up
+    LDA &0300,Y
+    STA &74
+    LDA &0302,Y
+    EOR #&FF
+    STA &76
+    CMP span_dirty_min               \ the first row it writes is the one after
+    BCS edge_first
+    ADC #&01
+    STA span_dirty_min
+.edge_first
+    LDA &0302,X
+    EOR #&FF
+    TAY
+    CPY span_dirty_max
+    BCC edge_last
+    STY span_dirty_max
+.edge_last
+    LDA &0300,X
+    TAX
+    STX &70
+    TYA
+    SEC
+    SBC &76
+    STA &7A
+    LDA &74                          \ C = 1
+    SBC &70
+    BCC edge_l
+    CMP &7A
+    BCC edge_ry
+    STA &7C                          \ going right, more pixels than rows
+    EOR #&FF
+    ADC #&00                         \ C = 1
+    STA &78
+    LDA &7A
+    STA er_min + 1
+.er_row
+    TXA                              \ the row's first pixel for its min
+    CMP &0E00,Y
+    BCS er_steps
+    STA &0E00,Y
+.er_steps
+    LDA &78
+    CLC
+.er_min
+    ADC #&00
+    BCS er_over
+    INX
+    BCC er_min                       \ always
+.er_over
+    SBC &7C
+    STA &78
+    TXA                              \ its last for its max
+    CMP &0F00,Y
+    BCC er_next
+    STA &0F00,Y
+.er_next
+    INX
+    DEY
+    CPY &76
+    BNE er_row
+    RTS
+.edge_ry                             \ going right, more rows than pixels: a pixel a row
+    STA ery_min + 1
+    LDA #&00
+    SEC
+    SBC &7A
+    STA &78
+.ery_row
+    TXA
+    CMP &0E00,Y
+    BCS ery_max
+    STA &0E00,Y
+.ery_max
+    CMP &0F00,Y
+    BCC ery_step
+    STA &0F00,Y
+.ery_step
+    LDA &78
+    CLC
+.ery_min
+    ADC #&00
+    BCC ery_next
+    SBC &7A
+    INX
+.ery_next
+    STA &78
+    DEY
+    CPY &76
+    BNE ery_row
+    RTS
+.edge_l                              \ going left
+    EOR #&FF
+    ADC #&01                         \ C = 0
+    CMP &7A
+    BCC edge_ly
+    STA &7C
+    EOR #&FF
+    ADC #&00
+    STA &78
+    LDA &7A
+    STA el_min + 1
+.el_row
+    TXA                              \ the row's first pixel for its max
+    CMP &0F00,Y
+    BCC el_steps
+    STA &0F00,Y
+.el_steps
+    LDA &78
+    CLC
+.el_min
+    ADC #&00
+    BCS el_over
+    DEX
+    BCC el_min                       \ always
+.el_over
+    SBC &7C
+    STA &78
+    TXA                              \ its last for its min
+    CMP &0E00,Y
+    BCS el_next
+    STA &0E00,Y
+.el_next
+    DEX
+    DEY
+    CPY &76
+    BNE el_row
+    RTS
+.edge_ly
+    STA ely_min + 1
+    LDA #&00
+    SEC
+    SBC &7A
+    STA &78
+.ely_row
+    TXA
+    CMP &0E00,Y
+    BCS ely_max
+    STA &0E00,Y
+.ely_max
+    CMP &0F00,Y
+    BCC ely_step
+    STA &0F00,Y
+.ely_step
+    LDA &78
+    CLC
+.ely_min
+    ADC #&00
+    BCC ely_next
+    SBC &7A
+    DEX
+.ely_next
+    STA &78
+    DEY
+    CPY &76
+    BNE ely_row
+    RTS
+.edge_out
+ENDIF
     LDA &0300,X
     STA &70
     LDA &0301,X

@@ -390,6 +390,10 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   the end.
 - The short set's means, from the tee / after a shot: b 9.41 / 15.89 -> 9.14 / 15.83 s, swr1 and swr2 6.33 / 14.15 ->
   5.76 / 13.96, master 6.16 / 14.08 -> 5.60 / 13.88.
+- C.CB's edges with both ends on the tables (x and y 0-255) in bytes (`edge_in`, in the bank): X the pixel and Y the
+  row, a loop for each of the four ways (left or right, more pixels or more rows). The others go the old way
+  (`edge_out`). Checked by `make triangle_check` (14,000 random triangles). swr1 and swr2 5.12 / 13.76 s, master 4.95 /
+  13.70. The one bank has 52 bytes left.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
