@@ -408,9 +408,14 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
 - The multiply (`mul_tables`): quarter squares, 4 x 512 bytes; 970 -> 523 cycles on `routine_check.mjs`'s inputs (the
   original 1576). That check leaves V out now: nothing in the game tests it.
 - The short set's means: swr2 4.42 / 13.39 s, master 4.26 / 13.35 s.
-- The disc: 397 sectors of files. `ssd_create.py` stops at 398 with the catalogue's 2 counted twice, so that's 1 short of
-  its limit, though DFS could have 398 of files. Packing C.CD and C.CB, or 80 tracks, would make room.
+- The disc is full: 396 sectors of files, the most `ssd_create.py` takes on 40 tracks (it counts the catalogue's 2 twice;
+  DFS itself would take 398). Another page for `C.SW2`, or anything else that grows a file by a sector, needs room
+  made first: packing C.CD and C.CB (below), or 80 tracks (`DISC_TRACKS=80`).
 - Room: `C.SW2` about 90 bytes in 13 pages (each page more is a sector), C.CB 7 bytes to the next sector.
+- Left to speed up, from hole 1's profile on swr2 (load 2.21, set-up 1.33, draw 3.62 s): the edges that leave the screen
+  (`edge_out`, about 0.3 s), the divide (`L2272`, `div_*`, about 0.25 s of the set-up) and the span tables' clear (0.09 s).
+- Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and
+  with the pace, `make shift_test` and `make brk_check` right. The full views and rounds: see below when they're done.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
