@@ -15,7 +15,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `MASTER=0`, C.CB (Master; in the improved game, any machine with sideways RAM) with `MASTER=1`, and each build's
   course menu (improved game); `render.6502` is the renderer, included in the main code for C.CD and the original
   builds, and for the improved C.CB assembled into the spare end of the course's sideways RAM bank with its faster
-  maths and sort (the file C.SWR, which start-up puts there); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
+  maths and sort (the file C.SWR, which start-up puts there; with two banks, C.SW2, which has `bank2.6502`'s fill,
+  multiply and tables too); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
   `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
@@ -109,7 +110,8 @@ What the skills look up, for this project:
   Master build (C.CB) used sideways RAM banks 4 and 5; the improved C.CB runs on any machine where the front end
   finds a sideways RAM bank. NMOS opcodes only, in both.
 - **Build**: `make` (assembles and checks), `make disc` for `build/disc/holedout.ssd`.
-  Symbols: `build/asm/main/b/symbols.json` and `build/asm/main/master/symbols.json` (the improved game; the
+  Symbols: `build/asm/main/b/symbols.json`, `build/asm/main/master/symbols.json` (one bank) and
+  `build/asm/main/swr2/symbols.json` (two: `swr2` and `master` machines; its C.CB is the same) (the improved game; the
   original's are under `build/check/`); listings `asm.lst` beside them. The same label has
   different addresses in the two builds, so name the build when quoting one.
 - **The kit's tools**: run them in place from `submodules/beeb-port-kit/template/tools`, e.g.

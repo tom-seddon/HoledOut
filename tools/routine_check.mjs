@@ -1,7 +1,7 @@
 // One routine of the improved game against the original's on the same random inputs: the zero page, pages 2-7 and the
-// registers it leaves must be the same, and the mean cycles of each are printed. For the maths routines, whose inputs
+// registers it leaves (but for V, which nothing in the game tests) must be the same, and the mean cycles of each are printed. For the maths routines, whose inputs
 // are signed numbers at &50 up and &55 up: ENTRY=L2303 (the multiply, default) or L2259 (the divide). BUILD=b compares
-// C.CD on a 32K B, BUILD=swr1 (default) C.CB on a B with a bank of sideways RAM; the original is C.CD on a 32K B. Exits 1 if any
+// C.CD on a 32K B, BUILD=swr1 (default) or swr2 C.CB on a B with one or two banks of sideways RAM; the original is C.CD on a 32K B. Exits 1 if any
 // case differs. Needs make disc and make check first.
 // usage: ENTRY=L2259 node tools/routine_check.mjs [CASES]
 import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
@@ -22,7 +22,7 @@ async function machine(disc, symPath, improved, which) {
 }
 const A = await machine("orig/hfe/Holed_Out_FSD0121_1.hfe", "build/check/main/b/symbols.json", false, "b");
 const which = process.env.BUILD || "swr1";
-const B = await machine("build/disc/holedout.ssd", `build/asm/main/${which === "b" ? "b" : "master"}/symbols.json`, true, which);
+const B = await machine(`${process.env.DIR || "build"}/disc/holedout.ssd`, `${process.env.DIR || "build"}/asm/main/${({ b: "b", swr1: "master" })[which] ?? "swr2"}/symbols.json`, true, which);
 let seed = 12345;
 const rnd = () => { seed = (seed * 1103515245 + 12345) >>> 0; return seed >>> 8; };
 const num = (bytes) => { // a random size, then a random value of that size, either sign
@@ -42,7 +42,7 @@ async function run(M, inp) {
     await s.runUntilAddress(0x3c0, 2);
     const after = s.readMemory(0, 0x800), ch = [];
     for (let i = 0; i < 0x800; i++) if ((i < 0x100 || i >= 0x200) && after[i] !== before[i]) ch.push(`${i.toString(16)}=${after[i]}`);
-    return { mem: ch.join(","), reg: [c.a, c.x, c.y, c.p.asByte() & 0xc3].join(","), cyc: s.elapsedCycles - t0 };
+    return { mem: ch.join(","), reg: [c.a, c.x, c.y, c.p.asByte() & 0x83].join(","), cyc: s.elapsedCycles - t0 };
 }
 let bad = 0, ca = 0, cb = 0;
 for (let i = 0; i < N; i++) {

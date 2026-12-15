@@ -19,13 +19,13 @@ async function unexpanded(swram, sockets) {
 const CASES = [
     ["b: no sideways RAM", () => openMachine("b", { disc }), "b"],
     ["swr1: RAM in bank 7", () => openMachine("swr1", { disc }), "master", 7, 7],
-    ["swr2: RAM in banks 6 and 1", () => openMachine("swr2", { disc }), "master", 6, 1],
-    ["master: RAM in banks 4-7", () => openMachine("master", { disc }), "master", 7, 6],
-    ["RAM in banks 0-7", () => open({ disc }), "master", 7, 6],
+    ["swr2: RAM in banks 6 and 1", () => openMachine("swr2", { disc }), "swr2", 6, 1],
+    ["master: RAM in banks 4-7", () => openMachine("master", { disc }), "swr2", 7, 6],
+    ["RAM in banks 0-7", () => open({ disc }), "swr2", 7, 6],
     ["RAM in bank 0", () => open({ disc, swram: [0] }), "master", 0, 0],
     ["no ROM board, no RAM", () => unexpanded(false, [0, 1, 14, 15]), "b"],
     ["no ROM board, RAM in socket 12", () => unexpanded([7], [7, 0, 14, 15]), "master", 12, 12],
-    ["no ROM board, RAM in sockets 12 and 13", () => unexpanded([7, 2], [7, 2, 14, 15]), "master", 13, 12],
+    ["no ROM board, RAM in sockets 12 and 13", () => unexpanded([7, 2], [7, 2, 14, 15]), "swr2", 13, 12],
 ];
 let want = null, bad = 0;
 for (const [name, make, which, code, course] of CASES) {

@@ -70,7 +70,8 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 # The reassembled game: src/holedout.6502 is C.CD (Model B) and DRIVER with MASTER=0, C.CB (Master) with
 # MASTER=1; DISC (0, 1, 2 for main, extra1, extra2) picks the disc's two course names, the only difference between
 # the three discs' code. ORIGINAL=1 builds the game as it was; ORIGINAL=0 is the improved one.
-# `make asm` builds the improved game into $(BUILD)/asm/main/b and $(BUILD)/asm/main/master (the same for every
+# `make asm` builds the improved game into $(BUILD)/asm/main/b, $(BUILD)/asm/main/master and, for two sideways RAM banks
+# (BANKS=2: the same C.CB, with C.SW2 for its bank rather than C.SWR), $(BUILD)/asm/main/swr2 (the same for every
 # DISC, the course names being in its menu), the course files' code into $(BUILD)/asm/courses, and the packed files
 # into $(BUILD)/asm/packed: the course files, COURSE_SPLIT a course (src/layout.6502), and SCREEN.
 # `make check` builds the original into $(BUILD)/check/DISC/b and .../master and compares every file with the
@@ -95,6 +96,9 @@ endef
 .PHONY:asm
 asm: baron zx02 orig
 	$(call ASSEMBLE,$(ASM)/main,0,main)
+	mkdir -p $(ASM)/main/swr2
+	$(BARON) -D MASTER=1 -D BANKS=2 -D DISC=0 -D ORIGINAL=0 -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(ASM)/main/swr2 --inf --symbols $(ASM)/main/swr2/symbols.json -v src/holedout.6502 > $(ASM)/main/swr2/asm.lst
+	cmp $(ASM)/main/swr2/C.CB $(ASM)/main/master/C.CB
 	rm -rf $(ASM)/courses $(ASM)/packed
 	mkdir -p $(ASM)/courses $(ASM)/packed
 	$(BARON) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(ASM)/courses --inf --symbols $(ASM)/courses/symbols.json -v src/course.6502 > $(ASM)/courses/asm.lst
@@ -124,7 +128,7 @@ DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
 	mkdir -p $(BUILD)/disc
-	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/packed
+	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/main/swr2 $(ASM)/packed
 
 # the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B (b), a
 # Model B with one and two banks of sideways RAM (swr1, swr2: C.CB) and a Master, improved game against the original discs (tools/view_check.sh);

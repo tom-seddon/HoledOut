@@ -395,6 +395,23 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   (`edge_out`). Checked by `make triangle_check` (14,000 random triangles). swr1 and swr2 5.12 / 13.76 s, master 4.95 /
   13.70. The one bank has 52 bytes left.
 
+### The two-bank build (`C.SW2`)
+
+- C.CB is one file for one bank and two (`make asm` compares them): what it uses in the bank is at fixed places at the
+  bank's top (`layout.6502`: `BANK_VDUV` and the other JMPs, then the fill's variables), and the start-up loads
+  `C.SWR` (`BANK_CODE`, 10 pages above the course) or, when the course's bank and the code's differ, `C.SW2`
+  (`BANK2_CODE`, 13 pages), then calls `BANK_INIT`. `C.SW2` is the same source with `-D BANKS=2`, in `build/asm/main/swr2`:
+  `render.6502` with `bank2.6502` for its fill, and tables at &8000 up that `bank_init` works out.
+- The fill (`bank2.6502`): tables by pixel for a span's masks, columns and offsets, and by row for its address; the whole
+  bytes by a run of stores entered so as to end at the last (nothing patched), one copy of the row code for even
+  rows, one for odd and one with the outline. Checked by `make triangle_check`.
+- The multiply (`mul_tables`): quarter squares, 4 x 512 bytes; 970 -> 523 cycles on `routine_check.mjs`'s inputs (the
+  original 1576). That check leaves V out now: nothing in the game tests it.
+- The short set's means: swr2 4.42 / 13.39 s, master 4.26 / 13.35 s.
+- The disc: 397 sectors of files. `ssd_create.py` stops at 398 with the catalogue's 2 counted twice, so that's 1 short of
+  its limit, though DFS could have 398 of files. Packing C.CD and C.CB, or 80 tracks, would make room.
+- Room: `C.SW2` about 90 bytes in 13 pages (each page more is a sector), C.CB 7 bytes to the next sector.
+
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
 - The course and hole data format, from the code that reads it: `docs/course_format.md` (where the courses are on

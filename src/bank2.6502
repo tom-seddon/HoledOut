@@ -1,0 +1,539 @@
+\ The second sideways RAM bank's own code (BANKS = 2, the file C.SW2): the fill and the multiply, with tables that
+\ bank_init works out once at &8000 up, where a machine with one bank has the course. INCLUDEd by render.6502 in place of
+\ its fill, at the bank file's start (BANK2_CODE), which fill_even_right must be at (see RUN_EVEN).
+
+\ By a row's min (&0E00), m: the fill goes from pixel m + 1
+T_LM = &8000                        \ the byte's pixels from m + 1 on
+T_RM = &8100                        \ by its max (&0F00): the byte's pixels up to it (255 as 254: pixel 255 is never filled)
+T_LO = &8200                        \ the byte's offset in the row
+T_HI = &8300
+T_LC = &8400                        \ the next byte's column times 4, + 1
+T_RC = &8500                        \ by max: the byte's column times 4
+T_RL = &8600                        \ by row (&40 up): its address
+T_RH = &8700
+T_OA = &8800                        \ by pixel: the outline's AND and ORA
+T_OO = &8900
+\ f(n) = n * n DIV 4, so that a * b = f(a + b) - f(a - b): f(n) and f(n - 255), n 0-511
+T_SUML = &8A00
+T_SUMH = &8C00
+T_DIFL = &8E00
+T_DIFH = &9000
+\ The fill's whole bytes, n of them after the first (&70): LDY #8 * n : STA (&70),Y down to n = 1, 4 bytes each, so
+\ from offset 256 - 4 * n, then off the end of the page into the last byte's code. From n = 32 the pointer is &72,
+\ a page on.
+RUN_WIDE = &AA00                    \ RTS at its end
+RUN_OUT = &AC00                     \ JMP to fill_out_right
+RUN_ODD = &AE00                     \ JMP to fill_odd_right
+RUN_EVEN = BANK2_CODE - &100        \ fill_even_right follows it
+
+fill_p = &70                        \ the row's first byte
+fill_p2 = &72                       \ a page on
+fill_max = &74
+fill_row = &75
+fill_ry = &76                       \ the last byte, from (fill_p)
+fill_m = &77
+fill_even = &78                     \ the colour's whole byte, even rows and odd
+fill_odd = &79
+fill_this = &7A                     \ (outlined) this row's
+
+\ the pixels in A of the byte at (p),Y take colour c
+MACRO FILL_BYTE p, c
+    EOR (p),Y
+    AND fill_m
+    EOR (p),Y
+    STA (p),Y
+ENDMACRO
+
+\ Row X's span: its first byte, then (by way of run) its whole bytes and, from FILL_RIGHT, its last. next has X = the row.
+MACRO FILL_ROW c, run, next
+    LDY &0E00,X
+    LDA &0F00,X
+    STA fill_max
+    CPY fill_max
+    BCS none                         \ no pixel after the first (or no span: min &FF, or max 0)
+    LDA T_LO,Y                       \ C = 0
+    ADC T_RL,X
+    STA fill_p
+    LDA T_HI,Y
+    ADC T_RH,X
+    STA fill_p + 1
+    LDA T_LC,Y
+    STX fill_row
+    LDX fill_max
+    SBC T_RC,X                       \ C = 0 (and T_LC is 1 more): -4 * the whole bytes, or 4 if first and last are one
+    CMP #&100 - 4 * 30
+    BCC special
+    STA go + 1
+    EOR #&FF
+    ASL A                            \ C = 0: 8 * n - 2
+    ADC #10
+    STA fill_ry
+    LDA T_LM,Y
+    STA fill_m
+    LDY #0
+    LDA c
+    FILL_BYTE fill_p, c
+    LDA c
+.go
+    JMP run
+.none
+    JMP next
+.special
+    CMP #4
+    BEQ one
+    BCS wide
+    LDA T_LM,Y                       \ first and last next to each other
+    STA fill_m
+    LDY #0
+    LDA c
+    FILL_BYTE fill_p, c
+    LDY #8
+    LDA T_RM,X
+    STA fill_m
+    LDA c
+    FILL_BYTE fill_p, c
+    LDX fill_row
+    JMP next
+.one
+    LDA T_LM,Y
+    AND T_RM,X
+    STA fill_m
+    LDY #0
+    LDA c
+    FILL_BYTE fill_p, c
+    LDX fill_row
+    JMP next
+.wide                                \ 31 or more
+    STA gowide + 1
+    EOR #&FF
+    ASL A
+    CLC
+    ADC #10                          \ the last's offset less &100
+    STA fill_ry
+    LDA fill_p
+    STA fill_p2
+    LDX fill_p + 1
+    INX
+    STX fill_p2 + 1
+    LDA T_LM,Y
+    STA fill_m
+    LDY #0
+    LDA c
+    FILL_BYTE fill_p, c
+    LDA c
+.gowide
+    JSR RUN_WIDE
+    LDX fill_max
+    LDA T_RM,X
+    STA fill_m
+    LDY fill_ry
+    LDA c
+    FILL_BYTE fill_p2, c
+    LDX fill_row
+    JMP next
+ENDMACRO
+MACRO FILL_RIGHT c                   \ X = the row's max
+    LDY fill_ry
+    LDA (fill_p),Y
+    EOR c
+    AND T_RM,X
+    EOR (fill_p),Y
+    STA (fill_p),Y
+    LDX fill_row
+ENDMACRO
+
+    ASSERT P% = BANK2_CODE, "fill_even_right must follow RUN_EVEN"
+.fill_even_right
+    FILL_RIGHT fill_even
+.fill_even_next
+    CPX span_dirty_max
+    BCC fill_even_on
+.fill_even_done
+    RTS
+.fill_even_on
+    INX
+.fill_odd_row
+    FILL_ROW fill_odd, RUN_ODD, fill_odd_next
+.fill_odd_done
+    RTS
+.fill_odd_right
+    FILL_RIGHT fill_odd
+.fill_odd_next
+    CPX span_dirty_max
+    BCS fill_odd_done
+    INX
+.fill_even_row
+    FILL_ROW fill_even, RUN_EVEN, fill_even_next
+
+\ The fill: rows span_dirty_min (or the view's first) to span_dirty_max, each from its min + 1 to its max
+.L1B68
+    LDA fill_pixels
+    ORA fill_pixels + 1
+    ORA fill_pixels + 2
+    ORA fill_pixels + 3
+    STA fill_even
+    LDA fill_pixels + 4
+    ORA fill_pixels + 5
+    ORA fill_pixels + 6
+    ORA fill_pixels + 7
+    STA fill_odd
+    LDX view_row
+    CPX span_dirty_min
+    BCS fill_first
+    LDX span_dirty_min
+.fill_first
+    CPX span_dirty_max
+    BEQ fill_some
+    BCC fill_some
+    RTS
+.fill_some
+    BIT fill_outline
+    BMI fill_out_row
+    TXA
+    LSR A
+    BCS fill_first_odd
+    JMP fill_even_row
+.fill_first_odd
+    JMP fill_odd_row
+
+\ The same with the outline, a pixel at the min (but not pixel 0) and one after the max (but not 256), drawn in any row
+\ with a span, even if nothing is between them
+.fill_out_right
+    FILL_RIGHT fill_this
+.fill_out_end
+    LDY fill_max
+    CPY #&FF
+    BEQ fill_out_next
+    LDA T_LO,Y                       \ (by pixel - 1)
+    CLC
+    ADC T_RL,X
+    STA fill_p
+    LDA T_HI,Y
+    ADC T_RH,X
+    STA fill_p + 1
+    LDX #0
+    LDA (fill_p,X)
+    AND T_OA + 1,Y
+    ORA T_OO + 1,Y
+    STA (fill_p,X)
+    LDX fill_row
+.fill_out_next
+    CPX span_dirty_max
+    BCC fill_out_on
+    RTS
+.fill_out_on
+    INX
+.fill_out_row
+    STX fill_row
+    LDY &0E00,X
+    CPY #&FF
+    BEQ fill_out_next
+    LDA &0F00,X
+    BEQ fill_out_next
+    TXA
+    LSR A
+    LDA fill_even
+    BCC fill_out_colour
+    LDA fill_odd
+.fill_out_colour
+    STA fill_this
+    CPY #0
+    BEQ fill_out_span
+    LDA T_LO - 1,Y
+    CLC
+    ADC T_RL,X
+    STA fill_p
+    LDA T_HI - 1,Y
+    ADC T_RH,X
+    STA fill_p + 1
+    LDX #0
+    LDA (fill_p,X)
+    AND T_OA,Y
+    ORA T_OO,Y
+    STA (fill_p,X)
+    LDX fill_row
+.fill_out_span
+    FILL_ROW fill_this, RUN_OUT, fill_out_end
+
+\ The multiply (L2303): &5A-&5F = &50-&52 * &55-&57, signed. As the original leaves them: the multiplier 0, X 0 and Y as
+\ L22C4 left it, or, for a negative product, X 7, Y &FF and &60 changed too (the original's loop takes 7 bytes, and the one
+\ after L3C79's 6 is &1A). Only V differs, which nothing tests. f(a + b) - f(a - b) comes from the tables with a (a byte of &55-&57) in the operands and b (a byte of the
+\ multiplier) in Y.
+.mul_tables
+    LDX #&02
+    JSR L22C4                        \ the signs off
+    LDA &55
+    STA mul_al + 1
+    STA mul_ah + 1
+    EOR #&FF
+    STA mul_bl + 1
+    STA mul_bh + 1
+    LDA &56
+    STA mul_cl + 1
+    STA mul_ch + 1
+    EOR #&FF
+    STA mul_dl + 1
+    STA mul_dh + 1
+    LDA &57
+    STA mul_el + 1
+    STA mul_eh + 1
+    EOR #&FF
+    STA mul_fl + 1
+    STA mul_fh + 1
+    LDA #&00
+    STA &5A
+    STA &5B
+    STA &5C
+    STA &5D
+    STA &5E
+    STA &5F
+    TYA
+    PHA
+    LDX #&00
+.mul_byte2                           \ the product so far + the multiplier's byte X * &55-&57, at &5A + X
+    LDY &50,X
+    BEQ mul_next2
+    SEC
+.mul_al
+    LDA T_SUML,Y
+.mul_bl
+    SBC T_DIFL,Y
+    STA mul_0 + 1
+.mul_ah
+    LDA T_SUMH,Y
+.mul_bh
+    SBC T_DIFH,Y
+    STA mul_1 + 1
+    SEC
+.mul_cl
+    LDA T_SUML,Y
+.mul_dl
+    SBC T_DIFL,Y
+    STA mul_1b + 1
+.mul_ch
+    LDA T_SUMH,Y
+.mul_dh
+    SBC T_DIFH,Y
+    STA mul_2 + 1
+    SEC
+.mul_el
+    LDA T_SUML,Y
+.mul_fl
+    SBC T_DIFL,Y
+    STA mul_2b + 1
+.mul_eh
+    LDA T_SUMH,Y
+.mul_fh
+    SBC T_DIFH,Y
+    STA mul_3 + 1
+    CLC                              \ the three 16-bit products, then that to the product so far
+    LDA &5A,X
+.mul_0
+    ADC #&00
+    STA &5A,X
+    LDA &5B,X
+.mul_1
+    ADC #&00
+    STA &5B,X
+    LDA &5C,X
+.mul_2
+    ADC #&00
+    STA &5C,X
+.mul_3
+    LDA #&00                         \ (&5D + X is still 0)
+    ADC #&00
+    STA &5D,X
+    CLC
+    LDA &5B,X
+.mul_1b
+    ADC #&00
+    STA &5B,X
+    LDA &5C,X
+.mul_2b
+    ADC #&00
+    STA &5C,X
+    BCC mul_next2
+    INC &5D,X
+.mul_next2
+    INX
+    CPX #&03
+    BNE mul_byte2
+    PLA
+    TAY
+    LDA #&00
+    STA &50
+    STA &51
+    STA &52
+    LDX #&00
+    LDA &0328
+    BNE mul_negative
+    CLC
+    RTS
+.mul_negative
+    CLC
+FOR i = 0..6
+    LDA &5A + i
+    EOR #&FF
+    ADC #{1, 0, 0, 0, 0, 0, &1A}[i]
+    STA &5A + i
+NEXT
+    LDX #&07
+    LDY #&FF
+    RTS
+
+\ The tables, once, from the start-up
+.bank_init
+    LDX #&00
+.init_pixel                          \ X a pixel: as a min, X + 1 the first filled; as a max; as the outline's
+    TXA
+    CLC
+    ADC #&01
+    PHA
+    AND #&03
+    TAY
+    LDA fill_lmask,Y
+    STA T_LM,X
+    PLA
+    AND #&FC
+    PHA
+    CLC
+    ADC #&05
+    STA T_LC,X
+    PLA
+    ASL A
+    STA T_LO,X
+    LDA #&00
+    ADC #&00
+    STA T_HI,X
+    TXA
+    AND #&FC
+    STA T_RC,X
+    TXA
+    AND #&03
+    TAY
+    LDA fill_rmask,Y
+    STA T_RM,X
+    LDA L3FF4,Y
+    STA T_OA,X
+    LDA L4010,Y
+    STA T_OO,X
+    INX
+    BNE init_pixel
+    LDA fill_rmask + 2
+    STA T_RM + 255
+    LDA #LO(SCREEN_OUT)              \ the rows' addresses
+    STA fill_p
+    LDA #HI(SCREEN_OUT)
+    STA fill_p + 1
+    LDX #&40
+.init_row
+    LDA fill_p
+    STA T_RL,X
+    LDA fill_p + 1
+    STA T_RH,X
+    TXA
+    AND #&07
+    CMP #&07
+    LDA #&00                         \ 1 on, or from a character row's last line SCREEN_ROW - 7
+    TAY
+    BCC init_line
+    LDA #LO(SCREEN_ROW - 8)
+    LDY #HI(SCREEN_ROW - 8)
+.init_line
+    SEC
+    ADC fill_p
+    STA fill_p
+    TYA
+    ADC fill_p + 1
+    STA fill_p + 1
+    INX
+    BNE init_row
+    LDX #&08                         \ the runs
+.init_run
+    LDA #&A0                         \ LDY #
+    JSR init_put
+    TXA                              \ -2 * the entry's offset: X is 1 on
+    SEC
+    SBC #&01
+    ASL A
+    EOR #&FF
+    CLC
+    ADC #&01
+    JSR init_put
+    LDA #&91                         \ STA (),Y
+    JSR init_put
+    LDA #fill_p
+    CPX #&84
+    BCS init_near
+    LDA #fill_p2
+.init_near
+    JSR init_put
+    CPX #&00
+    BNE init_run
+    LDA #&60                         \ RTS
+    STA RUN_WIDE + &100
+    LDA #&4C                         \ JMP
+    STA RUN_OUT + &100
+    STA RUN_ODD + &100
+    LDA #LO(fill_out_right)
+    STA RUN_OUT + &101
+    LDA #HI(fill_out_right)
+    STA RUN_OUT + &102
+    LDA #LO(fill_odd_right)
+    STA RUN_ODD + &101
+    LDA #HI(fill_odd_right)
+    STA RUN_ODD + &102
+    \ the squares: f(0) = 0, f(n) = f(n - 1) + n DIV 2
+    LDX #&00
+    STX fill_p
+    STX fill_p + 1
+.init_square                         \ n = X
+    TXA
+    LSR A
+    CLC
+    ADC fill_p
+    STA fill_p
+    STA T_SUML,X
+    BCC init_square_hi
+    INC fill_p + 1
+.init_square_hi
+    LDA fill_p + 1
+    STA T_SUMH,X
+    INX
+    BNE init_square
+.init_square2                        \ n = 256 + X
+    TXA
+    LSR A
+    ORA #&80
+    CLC
+    ADC fill_p
+    STA fill_p
+    STA T_SUML + &100,X
+    BCC init_square2_hi
+    INC fill_p + 1
+.init_square2_hi
+    LDA fill_p + 1
+    STA T_SUMH + &100,X
+    INX
+    BNE init_square2
+    LDY #&FF                         \ f(n - 255): n = 0-255 is f(255 - n), as f(-a) = f(a); then f(1) on
+.init_diff
+    LDA T_SUML,X
+    STA T_DIFL,Y
+    LDA T_SUMH,X
+    STA T_DIFH,Y
+    LDA T_SUML + 1,X
+    STA T_DIFL + &100,X
+    LDA T_SUMH + 1,X
+    STA T_DIFH + &100,X
+    DEY
+    INX
+    BNE init_diff
+    RTS
+.init_put                            \ A at X in each run, and X on
+    STA RUN_WIDE,X
+    STA RUN_OUT,X
+    STA RUN_ODD,X
+    STA RUN_EVEN,X
+    INX
+    RTS

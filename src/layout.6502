@@ -51,7 +51,19 @@ LOAD_ZP = &A0                       \ 8 bytes
 \ renderer (render.6502, the file C.SWR), loaded into the screen's first BANK_ROWS rows and copied there whole.
 BANK_CODE = &8000 + 18 * HOLE_SIZE
 BANK_PAGES = (&C000 - BANK_CODE) DIV 256
-BANK_ROWS = (BANK_PAGES * 256 + SCREEN_ROW - 1) DIV SCREEN_ROW
+\ With two banks the course has one to itself, and the other has another file, C.SW2 (the same source with BANKS = 2, and
+\ bank2.6502), which puts its tables below itself. The main code, C.CB, is the same for both: the start-up loads the
+\ file for the banks there are.
+IF DEFINED(BANKS)
+banks = BANKS
+ELSE
+banks = 1
+ENDIF
+BANK2_PAGES = 13
+BANK2_CODE = &C000 - BANK2_PAGES * 256
+\ the screen rows the larger file loads into
+BANK_ROWS = (BANK2_PAGES * 256 + SCREEN_ROW - 1) DIV SCREEN_ROW
+ASSERT BANK_PAGES <= BANK2_PAGES, "BANK_ROWS must do for both"
 ASSERT BANK_ROWS * (SCREEN_ROW - SCREEN_VIEW) <= HOLE_SIZE, "the panel's columns kept at &4100 reach &4400"
 
 \ What the main code uses in the bank, at its top so as to be in the same place whichever bank file is there: the

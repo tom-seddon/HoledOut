@@ -4,7 +4,10 @@
 \ into the section bank, the file C.SWR, which the start-up copies to the bank above the course (&B600), where the
 \ handler's name is bank_vduv and L1A9F (in the main code) pages the bank in and goes there.
 
-IF ORIGINAL = 0 AND MASTER = 1
+IF banks = 2
+INCLUDE "bank2.6502"
+ENDIF
+IF ORIGINAL = 0 AND MASTER = 1 AND banks = 1
 \ The fill's whole bytes (C.CB), at the start of the bank so as to start a page: column c (0-63) of the row at (&70)
 \ is LDY #c*8 : STA (&70),Y, or in the second half (&76) a page on, 4 bytes each. The fill enters at the first whole
 \ byte's column and puts an RTS in place of the LDY after the last, with A the row's whole byte.
@@ -163,8 +166,16 @@ ENDIF
     BPL L1B53                        \ 1B60/1B41 10 F1
     PLA                              \ 1B62/1B43 68
     CMP #&F5                         \ 1B63/1B44 C9 F5
+IF banks = 2
+    BNE fill_not
+    JMP L1B68                        \ (bank2.6502)
+.fill_not
+    RTS
+ELSE
     BEQ L1B68                        \ 1B65/1B46 F0 01
     RTS                              \ 1B67/1B48 60
+ENDIF
+IF banks = 1
 IF ORIGINAL = 0 AND MASTER = 1
 .L1B68
     LDA view_hi
@@ -633,6 +644,7 @@ ENDIF
     JMP L1B72                        \ 1BFD/1BDE 4C 72 1B
 .L1C00
     RTS                              \ 1C00/1BE1 60
+ENDIF
 ENDIF
 IF ORIGINAL = 1 OR MASTER = 0
 .L1C01

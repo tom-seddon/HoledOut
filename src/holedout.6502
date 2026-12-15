@@ -6599,31 +6599,30 @@ IF ORIGINAL = 0
     INX
     CPX #plot_end - plot_start
     BNE startup_plot
+IF MASTER = 0
     LDX #page3_end - page3_start - 1
 .startup_page3
     LDA page3_load,X
     STA page3_start,X
     DEX
     BPL startup_page3
+ENDIF
 IF MASTER
-    \ The renderer (C.SWR) into the bank, which then stays paged in. The file loads into the screen's first rows (the
+    \ The renderer (C.SWR, or C.SW2 with two banks) into its bank, which then stays paged in. The file loads into the screen's first rows (the
     \ display off meanwhile); their panel columns are kept at &4100 (the first hole's place) and put back after,
     \ and their view, empty before, cleared again.
     LDA #8
     STA &FE00
     LDA #&30
     STA &FE01
-FOR r = 0..BANK_ROWS - 1
     LDY #SCREEN_ROW - SCREEN_VIEW - 1
-.save
+.startup_save
+FOR r = 0..BANK_ROWS - 1
     LDA SCREEN_OUT + r * SCREEN_ROW + SCREEN_VIEW,Y
     STA &4100 + r * (SCREEN_ROW - SCREEN_VIEW),Y
-    DEY
-    BPL save
 NEXT
-    LDX #LO(bank_name)
-    LDY #HI(bank_name)
-    JSR load_named
+    DEY
+    BPL startup_save
     LDA &6F                          \ the sideways RAM banks the front end found (its &8F, copied by R%)
     LSR A
     LSR A
@@ -6633,9 +6632,23 @@ NEXT
     LDA &6F
     AND #&0F
     STA code_bank
+    CMP course_bank
+    BEQ startup_file
+    LDA #'2'                         \ two: C.SW2
+    STA bank_name + 4
+    LDA #HI(BANK2_CODE)
+    STA startup_bank + 5
+    LDA #BANK2_PAGES
+    STA startup_pages + 1
+.startup_file
+    LDX #LO(bank_name)
+    LDY #HI(bank_name)
+    JSR load_named
+    LDA code_bank
     STA &F4
     STA &FE30
     LDY #0
+.startup_pages
     LDX #BANK_PAGES
 .startup_bank
     LDA SCREEN_OUT,Y
@@ -6646,21 +6659,25 @@ NEXT
     INC startup_bank + 5
     DEX
     BNE startup_bank
-FOR r = 0..BANK_ROWS - 1
+    ASSERT LO(BANK_CODE) = 0 AND LO(BANK2_CODE) = 0
     LDY #SCREEN_ROW - SCREEN_VIEW - 1
-.restore
+.startup_restore
+FOR r = 0..BANK_ROWS - 1
     LDA &4100 + r * (SCREEN_ROW - SCREEN_VIEW),Y
     STA SCREEN_OUT + r * SCREEN_ROW + SCREEN_VIEW,Y
+NEXT
     DEY
-    BPL restore
+    BPL startup_restore
     LDA #0
     TAY
-.clear
+.startup_clear
+FOR r = 0..BANK_ROWS - 1
     STA SCREEN_OUT + r * SCREEN_ROW,Y
     STA SCREEN_OUT + r * SCREEN_ROW + 256,Y
-    INY
-    BNE clear
 NEXT
+    INY
+    BNE startup_clear
+    JSR BANK_INIT                    \ (the display still off)
     LDA #8                           \ CRTC R8 as load_done sets it
     STA &FE00
     LDA &0291
@@ -6842,6 +6859,7 @@ ENDSECTION
 .page3_load
 SECTION page3, org = &03C5, guard = &03E0
 .page3_start
+IF MASTER = 0
 \ fill_merge: A's pixels of the byte at (&72),Y set to the row's colour (&7B); fill_next: Y on to the next byte. C = 0
 \ after.
 .fill_merge
@@ -6861,6 +6879,7 @@ SECTION page3, org = &03C5, guard = &03E0
     CLC
 .fill_next_done
     RTS
+ENDIF
 .page3_end
 ENDSECTION
 ENDIF
@@ -6870,7 +6889,7 @@ ENDSECTION
 \ The renderer with sideways RAM (C.CB, ORIGINAL = 0): the file C.SWR, which C.CB's start-up loads into the screen
 \ and copies to the bank above the course's 18 holes of 3 pages (&8000-&B5FF). The other builds write it empty, as a
 \ section can't be in an IF.
-SECTION bank, org = BANK_CODE, load = SCREEN_OUT, guard = &C000, filename = "C.SWR"
+SECTION bank, org = {BANK_CODE, BANK2_CODE}[banks - 1], load = SCREEN_OUT, guard = &C000, filename = {"C.SWR", "C.SW2"}[banks - 1]
 .bank_start
 IF ORIGINAL = 0 AND MASTER = 1
 INCLUDE "render.6502"
@@ -6882,10 +6901,15 @@ IF ORIGINAL = 0 AND MASTER = 1
     JMP L1A8F
     JMP sort_trees
     JMP div_bank
+IF banks = 2
+    JMP mul_tables                   \ (bank2.6502)
+    JMP bank_init
+ELSE
     JMP mul_main
     RTS                              \ nothing to set up
     NOP
     NOP
+ENDIF
     ASSERT P% = BANK_VIEW, "the bank's JMPs and layout.6502's names for them differ"
     EQUB &3A,&02,&20                 \ as the original's fill starts with
     EQUB &60
