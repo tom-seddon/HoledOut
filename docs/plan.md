@@ -300,8 +300,8 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
   &1146 for DRIVER's call) to 300 ms a step on all, and the aim waits for 3 vsyncs rather than 2, 60 ms as before. The
   power meter waits for a vsync each turn and is as it was. The ball's flight is quicker, 100 -> 80 ms a step: kept so
   (Tom: leave it faster, as long as the checks don't mind; they don't, as the views and rounds compare the screen
-  once it's still and replay the shots by the power meter's turns, which are paced as before). The harness's view
-  times include the menu's first draw, so they rose ~0.3 s with this.
+  when the game first polls the keys in its club menu or aim loop, and replay the shots by those loops' turns, not by
+  time). That first poll now comes after the menu's first wait, so the harness's view times rose ~0.3 s with this.
 - **The ball could fly faster still** (Tom: "the ball has always felt a bit slow"). Each step of the flight (`L24B8`
   to `L2543`) works out the ball's place on screen (`L23E6`), waits for a vsync (`L2C51`), draws the ball and its
   shadow (`L27F4`, `L2845`, `L261F`, `L23E6` again, `L27F9`, `L280E`, `L27E8`), makes the flight's sound
@@ -318,6 +318,9 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
 - The outlines' pixels (when L1C07 is a NOP) drawn in the bank's row loop, as `L1C01` draws them, rather than by
   `fill_atm` and `L1C01` for each: bsw tee 6.45 -> 6.33 s, master 6.32 -> 6.16 (the short set's means, with the
   club menu's pace in them).
+- Against the originals, on the same short set (tee / after a shot, s): the original B 25.15 / 26.45, Master 18.86 /
+  23.73; now b 9.41 / 15.17 (2.7 and 1.7 times as fast), bsw 6.33 / 13.49 (4.0 and 2.0), master 6.16 / 13.42 (3.1 and
+  1.8). A tee view's time runs from the hole's load, a shot's from its last key, so with the ball's flight.
 - Room now: the bank 387 bytes free (&BE7D-&BFFF), C.CB's main code about 425 below &4100. Not done: a table
   multiply (~0.2 s, needs ~1 KB: for the two-bank build, below).
 
