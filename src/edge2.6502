@@ -1,0 +1,593 @@
+\ The edges that leave the tables, for two sideways RAM banks (INCLUDEd by bank2.6502; span_edge comes here with X and Y the
+\ ends' offsets from &0300, unless both are on the tables: edge_in). render.6502's edge_out does the same job by stepping
+\ from pixel to pixel, as the original did, and is kept for an edge of 256 rows or more.
+\
+\ The original's steps, where x moves at least as much as y: e starts at 0; each pixel adds the rows, dy, and when that
+\ makes it dx or more, takes dx off and goes up a row. So with dx = q * dy + r, a row has q pixels, or q + 1 if r > u, u
+\ what was left of e at the row's start, and then u is u - r, plus dy if it had q + 1. A division for the edge, then each
+\ row costs the same however long it is. Where y moves more, each row has one pixel, and x moves on the row that makes e
+\ dy or more, as edge_in does it.
+\
+\ A pixel left of the tables counts as 0 and one right as 255, so there a row can only change its min, to 0, or its
+\ max, to &FF. An edge going right can be to the left, then on, then to the right, and has a loop for each; going left, the
+\ other way round. Rows below the tables are stepped over, and the edge stops above them.
+
+ec_x = &70                          \ x, 16 bits signed, while it isn't in X
+ec_xh = &71
+ec_skip = &73                       \ rows below the tables
+ec_row = &74                        \ the first row on them
+ec_end = &76                        \ the row after the last
+ec_u = &78
+ec_r = &79
+ec_dy = &7A
+ec_q = &7C                          \ dx, then q
+ec_qh = &7D
+
+\ u on by a row: C = 1 and A changed if it has q + 1 pixels (to is the code for that), else C = 1 and no branch
+MACRO EC_STEP to
+    LDA ec_u
+    SEC
+    SBC ec_r
+    BCC to
+    STA ec_u
+ENDMACRO
+\ A and then 8 bits at n, divided by ec_dy: the quotient at n, the remainder in A (which must start less than ec_dy)
+MACRO EC_DIVIDE n
+    ASL n
+FOR b = 0..7
+    ROL A
+    BCS take
+    CMP ec_dy
+    BCC none
+.take
+    SBC ec_dy
+    SEC
+.none
+    ROL n
+NEXT
+ENDMACRO
+
+.ec_slow
+    JMP edge_out
+.ec_level                            \ a level edge: just the second point, unless they're the same one
+    LDA &0300,X
+    CMP &0300,Y
+    BNE ec_level_row
+    LDA &0301,X
+    CMP &0301,Y
+    BEQ ec_return
+.ec_level_row
+    LDA &0303,Y
+    BNE ec_return                    \ off the tables
+    LDA &0302,Y
+    EOR #&FF
+    TAX
+    LDA &0301,Y
+    BMI ec_level_left
+    BNE ec_level_right
+    LDA &0300,Y
+    JMP edge_level_x
+.ec_level_left
+    LDA #&00
+    JMP edge_level_x
+.ec_level_right
+    LDA #&FF
+    JMP edge_level_x
+.ec_return
+    RTS
+
+.edge_clip
+    LDA &0302,Y
+    SEC
+    SBC &0302,X
+    STA ec_dy
+    LDA &0303,Y
+    SBC &0303,X
+    BMI ec_swap
+    BNE ec_slow
+    LDA ec_dy
+    BEQ ec_level
+    BNE ec_up                        \ always
+.ec_swap                             \ the first is higher: the other way round
+    CMP #&FF
+    BNE ec_slow
+    LDA #&00                         \ C = 1
+    SBC ec_dy
+    BEQ ec_slow                      \ 256 rows
+    STA ec_dy
+    STX ec_x
+    TYA
+    TAX
+    LDY ec_x
+.ec_up                               \ X the lower end, Y the higher
+    LDA &0303,Y
+    BMI ec_return                    \ all below the tables
+    BEQ ec_top
+    LDA &0303,X
+    BEQ ec_top_off
+    BPL ec_return                    \ all above them
+.ec_top_off
+    LDA #&FF
+    STA ec_end
+    LDA #&00
+    STA span_dirty_min
+    BEQ ec_bottom                    \ always
+.ec_top
+    LDA &0302,Y
+    BEQ ec_return                    \ the rows stop before this one, so all below
+    EOR #&FF
+    STA ec_end
+    CLC
+    ADC #&01                         \ the first row it writes is the one after
+    CMP span_dirty_min
+    BCS ec_bottom
+    STA span_dirty_min
+.ec_bottom
+    LDA &0303,X
+    BMI ec_below
+    STA ec_skip                      \ (0)
+    LDA &0302,X
+    EOR #&FF
+    STA ec_row
+    CMP span_dirty_max
+    BCC ec_dx
+    STA span_dirty_max
+    BCS ec_dx                        \ always
+.ec_below
+    LDA #&00                         \ the rows below the tables: less than 255, as the edge reaches them
+    SEC
+    SBC &0302,X
+    STA ec_skip
+    LDA #&FF
+    STA ec_row
+    STA span_dirty_max
+.ec_dx
+    LDA &0300,X
+    STA ec_x
+    LDA &0301,X
+    STA ec_xh
+    LDA &0300,Y
+    SEC
+    SBC ec_x
+    STA ec_q
+    LDA &0301,Y
+    SBC ec_xh
+    BPL ec_right
+    JMP ec_left
+
+\ Going right
+.ec_right
+    STA ec_qh
+    BNE ec_right_runs
+    LDA ec_q
+    CMP ec_dy
+    BCS ec_right_runs
+    JMP ec_right_steep
+.ec_right_runs
+    JSR ec_divide
+    LDX ec_skip
+    BEQ ecr_start
+.ecr_skip
+    EC_STEP ecr_skip_more
+    CLC
+.ecr_skip_x
+    LDA ec_x
+    ADC ec_q
+    STA ec_x
+    LDA ec_xh
+    ADC ec_qh
+    STA ec_xh
+    DEX
+    BNE ecr_skip
+    BEQ ecr_start                    \ always
+.ecr_skip_more
+    ADC ec_dy                        \ C = 1 after
+    STA ec_u
+    BCS ecr_skip_x                   \ always
+.ecr_start
+    LDY ec_row
+    LDA ec_xh
+    BEQ ecr_enter
+    BMI ecr_left
+    JMP ec_fill_max
+.ecr_left                            \ the row starts left of the tables
+    LDA #&00
+    STA &0E00,Y
+    EC_STEP ecr_left_more
+    CLC
+.ecr_left_x
+    LDA ec_x
+    ADC ec_q
+    STA ec_x
+    LDA ec_xh
+    ADC ec_qh
+    STA ec_xh
+    BMI ecr_left_next                \ ends there too
+    BNE ecr_over                     \ ends right of them
+    LDX ec_x
+    BEQ ecr_left_on
+    DEX                              \ its last
+    TXA
+    INX
+    CMP &0F00,Y
+    BCC ecr_left_on
+    STA &0F00,Y
+.ecr_left_on
+    DEY
+    CPY ec_end
+    BNE ecr_enter
+    RTS
+.ecr_left_next
+    DEY
+    CPY ec_end
+    BNE ecr_left
+    RTS
+.ecr_left_more
+    ADC ec_dy
+    STA ec_u
+    BCS ecr_left_x                   \ always
+.ecr_over
+    JMP ec_fill_max
+.ecr_enter                           \ the row starts on the tables
+    LDX ec_x
+    LDA ec_qh
+    BEQ ecr_row
+    TXA                              \ 256 pixels or more: it ends beyond them
+    CMP &0E00,Y
+    BCS ecr_over
+    STA &0E00,Y
+    BCC ecr_over                     \ always
+.ecr_row
+    TXA
+    CMP &0E00,Y
+    BCS ecr_step
+    STA &0E00,Y
+.ecr_step
+    EC_STEP ecr_more
+    TXA
+    CLC
+    ADC ec_q
+    BCS ecr_over
+.ecr_last
+    TAX                              \ the next row's first; C = 0
+    SBC #&00
+    CMP &0F00,Y
+    BCC ecr_next
+    STA &0F00,Y
+.ecr_next
+    DEY
+    CPY ec_end
+    BNE ecr_row
+    RTS
+.ecr_more
+    ADC ec_dy
+    STA ec_u
+    TXA
+    ADC ec_q                         \ C = 1: a pixel more
+    BCC ecr_last
+    BCS ecr_over                     \ always
+
+\ The rest of an edge that has gone off to the right, from row Y, and to the left
+.ec_fill_max
+    LDA #&FF
+.ec_fill_max_row
+    STA &0F00,Y
+    DEY
+    CPY ec_end
+    BNE ec_fill_max_row
+    RTS
+.ec_fill_min
+    LDA #&00
+.ec_fill_min_row
+    STA &0E00,Y
+    DEY
+    CPY ec_end
+    BNE ec_fill_min_row
+    RTS
+
+\ q and r: ec_q/ec_qh (dx) by ec_dy; and u = 0
+.ec_divide
+{
+    LDA #&00
+    STA ec_u
+    LDA ec_qh
+    CMP ec_dy
+    BCC low
+    LDA #&00
+    EC_DIVIDE ec_qh
+    JMP both
+.low
+    LDX #&00
+    STX ec_qh
+.both
+    EC_DIVIDE ec_q
+    STA ec_r
+    RTS
+}
+
+\ Going left
+.ec_left
+    TAX                              \ dx = -dx
+    LDA #&00
+    SEC
+    SBC ec_q
+    STA ec_q
+    STX ec_qh
+    LDA #&00
+    SBC ec_qh
+    STA ec_qh
+    BNE ec_left_runs
+    LDA ec_q
+    CMP ec_dy
+    BCS ec_left_runs
+    JMP ec_left_steep
+.ec_left_runs
+    JSR ec_divide
+    LDX ec_skip
+    BEQ ecl_start
+.ecl_skip
+    EC_STEP ecl_skip_more            \ C = 1
+.ecl_skip_x
+    LDA ec_x
+    SBC ec_q
+    STA ec_x
+    LDA ec_xh
+    SBC ec_qh
+    STA ec_xh
+    DEX
+    BNE ecl_skip
+    BEQ ecl_start                    \ always
+.ecl_skip_more
+    ADC ec_dy
+    STA ec_u
+    CLC                              \ a pixel more
+    BCC ecl_skip_x                   \ always
+.ecl_start
+    LDY ec_row
+    LDA ec_xh
+    BEQ ecl_enter
+    BPL ecl_right
+    JMP ec_fill_min
+.ecl_right                           \ the row starts right of the tables
+    LDA #&FF
+    STA &0F00,Y
+    EC_STEP ecl_right_more
+.ecl_right_x
+    LDA ec_x
+    SBC ec_q
+    STA ec_x
+    LDA ec_xh
+    SBC ec_qh
+    STA ec_xh
+    BMI ecl_under                    \ ends left of them
+    BNE ecl_right_next               \ ends there too
+    LDX ec_x
+    INX                              \ its last
+    BEQ ecl_right_last
+    TXA
+    CMP &0E00,Y
+    BCS ecl_right_last
+    STA &0E00,Y
+.ecl_right_last
+    DEY
+    CPY ec_end
+    BNE ecl_enter
+    RTS
+.ecl_right_next
+    DEY
+    CPY ec_end
+    BNE ecl_right
+    RTS
+.ecl_right_more
+    ADC ec_dy
+    STA ec_u
+    CLC
+    BCC ecl_right_x                  \ always
+.ecl_under
+    JMP ec_fill_min
+.ecl_enter                           \ the row starts on the tables
+    LDX ec_x
+    LDA ec_qh
+    BEQ ecl_row
+    TXA
+    CMP &0F00,Y
+    BCC ecl_under
+    STA &0F00,Y
+    BCS ecl_under                    \ always
+.ecl_row
+    TXA
+    CMP &0F00,Y
+    BCC ecl_step
+    STA &0F00,Y
+.ecl_step
+    EC_STEP ecl_more
+    TXA
+    SBC ec_q                         \ C = 1
+    BCC ecl_under
+.ecl_last
+    TAX                              \ the next row's first; C = 1
+    ADC #&00
+    CMP &0E00,Y
+    BCS ecl_next
+    STA &0E00,Y
+.ecl_next
+    DEY
+    CPY ec_end
+    BNE ecl_row
+    RTS
+.ecl_more
+    ADC ec_dy
+    STA ec_u
+    CLC
+    TXA
+    SBC ec_q                         \ a pixel more
+    BCS ecl_last
+    BCC ecl_under                    \ always
+
+\ y moving more than x: u is e - dy + 256, so that C is set when x moves
+.ec_right_steep
+    LDA #&00
+    SEC
+    SBC ec_dy
+    LDX ec_skip
+    BEQ ecrs_start
+.ecrs_skip
+    CLC
+    ADC ec_q
+    BCC ecrs_skip_next
+    SBC ec_dy
+    INC ec_x
+    BNE ecrs_skip_next
+    INC ec_xh
+.ecrs_skip_next
+    DEX
+    BNE ecrs_skip
+.ecrs_start
+    STA ec_u
+    LDY ec_row
+    LDA ec_xh
+    BEQ ecrs_enter
+    BMI ecrs_left
+    JMP ec_fill_max
+.ecrs_left
+    LDA #&00
+    STA &0E00,Y
+    LDA ec_u
+    CLC
+    ADC ec_q
+    BCC ecrs_left_same
+    SBC ec_dy
+    STA ec_u
+    INC ec_x
+    BNE ecrs_left_next
+    INC ec_xh
+    BNE ecrs_left_next
+    DEY                              \ on to them
+    CPY ec_end
+    BNE ecrs_enter
+    RTS
+.ecrs_left_same
+    STA ec_u
+.ecrs_left_next
+    DEY
+    CPY ec_end
+    BNE ecrs_left
+    RTS
+.ecrs_enter
+    LDX ec_x
+.ecrs_row
+    TXA
+    CMP &0E00,Y
+    BCS ecrs_max
+    STA &0E00,Y
+.ecrs_max
+    CMP &0F00,Y
+    BCC ecrs_step
+    STA &0F00,Y
+.ecrs_step
+    LDA ec_u
+    CLC
+    ADC ec_q
+    BCC ecrs_next
+    SBC ec_dy
+    INX
+    BEQ ecrs_off
+.ecrs_next
+    STA ec_u
+    DEY
+    CPY ec_end
+    BNE ecrs_row
+    RTS
+.ecrs_off                            \ off to the right from the next row
+    DEY
+    CPY ec_end
+    BEQ ecrs_done
+    JMP ec_fill_max
+.ecrs_done
+    RTS
+
+.ec_left_steep
+    LDA #&00
+    SEC
+    SBC ec_dy
+    LDX ec_skip
+    BEQ ecls_start
+.ecls_skip
+    CLC
+    ADC ec_q
+    BCC ecls_skip_next
+    SBC ec_dy
+    LDY ec_x
+    BNE ecls_skip_x
+    DEC ec_xh
+.ecls_skip_x
+    DEC ec_x
+.ecls_skip_next
+    DEX
+    BNE ecls_skip
+.ecls_start
+    STA ec_u
+    LDY ec_row
+    LDA ec_xh
+    BEQ ecls_enter
+    BPL ecls_right
+    JMP ec_fill_min
+.ecls_right
+    LDA #&FF
+    STA &0F00,Y
+    LDA ec_u
+    CLC
+    ADC ec_q
+    BCC ecls_right_same
+    SBC ec_dy
+    STA ec_u
+    LDA ec_x
+    DEC ec_x
+    TAX
+    BNE ecls_right_next
+    DEC ec_xh
+    BNE ecls_right_next
+    DEY                              \ on to them
+    CPY ec_end
+    BNE ecls_enter
+    RTS
+.ecls_right_same
+    STA ec_u
+.ecls_right_next
+    DEY
+    CPY ec_end
+    BNE ecls_right
+    RTS
+.ecls_enter
+    LDX ec_x
+.ecls_row
+    TXA
+    CMP &0E00,Y
+    BCS ecls_max
+    STA &0E00,Y
+.ecls_max
+    CMP &0F00,Y
+    BCC ecls_step
+    STA &0F00,Y
+.ecls_step
+    LDA ec_u
+    CLC
+    ADC ec_q
+    BCC ecls_next
+    SBC ec_dy
+    CPX #&00
+    BEQ ecls_off
+    DEX
+.ecls_next
+    STA ec_u
+    DEY
+    CPY ec_end
+    BNE ecls_row
+    RTS
+.ecls_off                            \ off to the left from the next row
+    DEY
+    CPY ec_end
+    BEQ ecls_done
+    JMP ec_fill_min
+.ecls_done
+    RTS

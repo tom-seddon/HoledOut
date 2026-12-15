@@ -751,7 +751,11 @@ IF MASTER
     ORA &0301,Y
     ORA &0303,Y
     BEQ edge_in
+IF banks = 2
+    JMP edge_clip                    \ (edge2.6502)
+ELSE
     JMP edge_out
+ENDIF
 
 .edge_level                          \ a level edge: just the second point, unless they're the same one
     LDA &0300,X
@@ -761,6 +765,7 @@ IF MASTER
     EOR #&FF
     TAX
     LDA &0300,Y
+.edge_level_x
     CMP &0E00,X
     BCS edge_level_max
     STA &0E00,X

@@ -16,7 +16,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   course menu (improved game); `render.6502` is the renderer, included in the main code for C.CD and the original
   builds, and for the improved C.CB assembled into the spare end of the course's sideways RAM bank with its faster
   maths and sort (the file C.SWR, which the front end puts there; with two banks, C.SW2, which has `bank2.6502`'s fill,
-  multiply and tables too); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
+  multiply and tables and `edge2.6502`'s edges too); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
   `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the

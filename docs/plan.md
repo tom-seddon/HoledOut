@@ -410,6 +410,11 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
 - The multiply (`mul_tables`): quarter squares, 4 x 512 bytes; 970 -> 523 cycles on `routine_check.mjs`'s inputs (the
   original 1576). That check leaves V out now: nothing in the game tests it.
 - The short set's means: swr2 4.42 / 13.39 s, master 4.26 / 13.35 s.
+- The edges that leave the tables (`edge2.6502`, `edge_clip`; two banks only): where x moves more than y, a row's pixels are
+  dx DIV dy or one more, so one division an edge and then the same short work a row, instead of a step a pixel; a loop each
+  for the rows left of the tables, on them and right of them; rows below them stepped over, an edge wholly above or below
+  left at once. Over 21 holes' tees (Cone, Eagle, Owlet): 0.53 -> 0.13 s a view of 4.35 (load not counted). On-screen edges are too
+  short (6 rows, 16 pixels) for a division to pay: still 0.37 s a view.
 - The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
   (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt

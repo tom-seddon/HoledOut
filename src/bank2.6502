@@ -21,9 +21,9 @@ T_DIFH = &9000
 \ The fill's whole bytes, n of them after the first (&70): LDY #8 * n : STA (&70),Y down to n = 1, 4 bytes each, so
 \ from offset 256 - 4 * n, then off the end of the page into the last byte's code. From n = 32 the pointer is &72,
 \ a page on.
-RUN_WIDE = &AA00                    \ RTS at its end
-RUN_OUT = &AC00                     \ JMP to fill_out_right
-RUN_ODD = &AE00                     \ JMP to fill_odd_right
+RUN_WIDE = BANK2_CODE - &900        \ RTS at its end
+RUN_OUT = BANK2_CODE - &700         \ JMP to fill_out_right
+RUN_ODD = BANK2_CODE - &500         \ JMP to fill_odd_right
 RUN_EVEN = BANK2_CODE - &100        \ fill_even_right follows it
 
 fill_p = &70                        \ the row's first byte
@@ -254,6 +254,8 @@ ENDMACRO
     LDX fill_row
 .fill_out_span
     FILL_ROW fill_this, RUN_OUT, fill_out_end
+
+INCLUDE "edge2.6502"
 
 \ The multiply (L2303): &5A-&5F = &50-&52 * &55-&57, signed. As the original leaves them: the multiplier 0, X 0 and Y as
 \ L22C4 left it, or, for a negative product, X 7, Y &FF and &60 changed too (the original's loop takes 7 bytes, and the one
