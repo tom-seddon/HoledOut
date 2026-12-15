@@ -315,8 +315,11 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
   golfer's swing; not looked at yet), still goes with it.
 - **Still to do: the full run on agentbox** (`make check disc shift_test views rounds`, all 1620 views and 2280
   rounds), not yet run on this work.
-- Room now: the bank 428 bytes free (&BE54-&BFFF), C.CB's main code about 430 below &4100. Not done: the outlines'
-  pixels inside the fill (~0.15 s a view), a table multiply (~0.2 s, needs ~1 KB).
+- The outlines' pixels (when L1C07 is a NOP) drawn in the bank's row loop, as `L1C01` draws them, rather than by
+  `fill_atm` and `L1C01` for each: bsw tee 6.45 -> 6.33 s, master 6.32 -> 6.16 (the short set's means, with the
+  club menu's pace in them).
+- Room now: the bank 387 bytes free (&BE7D-&BFFF), C.CB's main code about 425 below &4100. Not done: a table
+  multiply (~0.2 s, needs ~1 KB: for the two-bank build, below).
 
 ## Idea (Tom, 2026-12-15): a build for two sideways RAM banks, notes only
 

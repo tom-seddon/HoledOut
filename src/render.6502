@@ -218,8 +218,8 @@ IF ORIGINAL = 0 AND MASTER = 1
 \ With sideways RAM (C.CB), the row's span from &7A to &7C as C.CD fills it (see the fill below), but each byte found
 \ from the row's address (&70), or from a pointer a page on (&76) in the row's second half, with Y the byte's column
 \ times 8 there, and the whole bytes between the ends stored by fill_cols. With the outlines (L1C07 a NOP), the one
-\ at the start and the one after the end as C.CD does them, leaving &7A and (&72) as it does; without, those are left
-\ as they were.
+\ at the start and the one after the end drawn here as L1C01 draws them, leaving &7A and (&72) as C.CD does; without,
+\ those are left as they were.
 .L1B72
     STX &74
     LDA &0E00,X
@@ -238,11 +238,33 @@ IF ORIGINAL = 0 AND MASTER = 1
     LDA #&00                         \ the odd rows'
 .fill_colour
     STA &7B
+    LDA &70                          \ (&76) a page on from the row's address
+    STA &76
+    LDX &71
+    INX
+    STX &77
     BIT L1C07
     BPL fill_span
-    LDA &7A                          \ the start's outline
-    JSR fill_atm
-    JSR L1C01
+    LDA &7A                          \ the start's outline, as L1C01 draws it (none at pixel 0)
+    BEQ fill_span
+    AND #&03
+    TAX
+    LDA &7A
+    AND #&FC
+    ASL A                            \ C: in the row's second half
+    TAY
+    BCS fill_ohi
+    LDA (&70),Y
+    AND L3FF4,X
+    ORA L4010,X
+    STA (&70),Y
+    BCC fill_ostart                  \ always
+.fill_ohi
+    LDA (&76),Y
+    AND L3FF4,X
+    ORA L4010,X
+    STA (&76),Y
+.fill_ostart
     LDY &7C
 .fill_span                           \ Y = &7C
     CPY #&FF
@@ -270,11 +292,6 @@ IF ORIGINAL = 0 AND MASTER = 1
     STA &75
     JMP fill_right
 .fill_go
-    LDA &70                          \ (&76) a page on from the row's address
-    STA &76
-    LDY &71
-    INY
-    STY &77
     TXA
     EOR &7D
     AND #&FC
@@ -370,34 +387,40 @@ IF ORIGINAL = 0 AND MASTER = 1
     JMP L1B72
 .L1C00
     RTS
-.fill_end                            \ the outline after the span, as C.CD leaves &7A and (&72)
+.fill_end                            \ the outline after the span, leaving &7A, (&72) and Y as C.CD does
     LDX &7C
     INX
-    PHP                              \ Z: &7C is 255
     BNE fill_end_x
-    DEX
+    DEX                              \ &7C is 255: &7A 255, and no outline
 .fill_end_x
     STX &7A
     TXA
-    JSR fill_atm
-    PLP
-    BEQ fill_end_done
-    JSR L1C01
-.fill_end_done
-    JMP L1BDD
-\ (&72) the screen byte holding pixel A of the row at (&70), Y = 0
-.fill_atm
-    LDY #&00
-    STY &73
     AND #&FC
-    ASL A
-    ROL &73
+    ASL A                            \ C: in the row's second half
+    TAY
+    LDA &71
+    ADC #&00
+    STA &73
+    TYA
+    CLC
     ADC &70
     STA &72
-    LDA &71
-    ADC &73
-    STA &73
-    RTS
+    BCC fill_end_c
+    INC &73
+.fill_end_c
+    LDY #&00
+    LDA &7C
+    CMP #&FF
+    BEQ fill_end_done
+    TXA
+    AND #&03
+    TAX
+    LDA (&72),Y
+    AND L3FF4,X
+    ORA L4010,X
+    STA (&72),Y
+.fill_end_done
+    JMP L1BDD
 \ fill_cols from the column whose offset is here
 .fill_run
     JMP fill_cols
