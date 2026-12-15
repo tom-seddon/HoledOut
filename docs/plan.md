@@ -442,6 +442,22 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   9.35 / 15.97, swr1 5.19 / 13.62, swr2 4.45 / 13.14, master 4.31 / 13.06. On `speed`: b 9.49 / 16.06, one bank 6.47 /
   14.12, master 6.33 / 14.02.
 
+### To weigh up later: one bank for speed only (Tom, 2026-12-15)
+
+Now one bank holds the course and some of the speed-ups, and two the course and all of them. Instead, one bank could hold
+only the faster renderer (what two banks have now, `C.SW2`), each hole loading from disc as on a 32K B; two banks would then
+add the resident course, so no loading during a round, and whatever further speed-ups need the room. Each version would
+still use its RAM for something the player notices.
+
+- For: redraws come in play, with the player watching; a hole's load comes between holes, where players pause anyway.
+  Two players on a par 75 course: some 150 redraws against 18 loads.
+- By the times so far: a load is ~2.3 s a hole on a B, ~41 s a round. Two banks' lead over one is 0.48 s after a shot: ~36 s
+  a round for one player, ~72 s for two, so even the total time is about level for one player and better for more. The
+  faster the two-bank renderer gets, the better this looks. `make views`' mean from the tee would look worse, as it has
+  the load in it.
+- To do it: C.CB would need C.CD's way of loading a hole (`COURSE_HOLE`), in its main code.
+- Decide once the two-bank speed-ups are done, when their sizes and gains are known. Until then, carry on as planned.
+
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
 - The course and hole data format, from the code that reads it: `docs/course_format.md` (where the courses are on
