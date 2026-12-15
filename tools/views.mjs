@@ -53,7 +53,11 @@ if (menu) {
     }
     if (improved) await s.runUntilAddress(L.poll, 60); // the menu waiting for a key, once it has loaded
     else await s.runFrames(200);
+    // The course key (and the RETURN type() adds). The hole may start to load before the typing is done (a fast
+    // menu): a breakpoint stops it there, and the keys still to come are dropped.
+    const bp = s.addBreakpoint("execute", L.L2F0B);
     await typeKeys(s, course, 0);
+    s.removeBreakpoint(bp);
 }
 // L2F0B loads the hole L2F09 says: on a Model B (C.CD) a letter (&41 is hole 1: the original's file M.x, the improved
 // game's hole in its course file), with sideways RAM (C.CB) the hole's page in the bank (&80, 3 pages a hole, M2EEA
@@ -61,10 +65,13 @@ if (menu) {
 const hole1 = bank ? 0x80 : 0x41;
 for (let tries = 0; ; tries++) {
     if (tries > 20) throw new Error("never reached the load of hole 1");
-    await s.runUntilAddress(L.L2F0B, 120);
+    if (c.pc !== L.L2F0B) await s.runUntilAddress(L.L2F0B, 120);
     if (s.readMemory(L.L2F09, 1)[0] === hole1) break;
     await s.runFor(10);
 }
+// the same keyboard whenever the typing ended: no key held, none waiting
+s.releaseAllKeys();
+s.flushKeyboardBuffer();
 if (process.env.SPAN_CHECK && L.span_dirty_all !== undefined) {
     // span_dirty_min and _max are zero page addresses, assignments rather than labels: read them from the code that
     // uses them, the clear's first instruction (LDX zp) and its CPX zp
