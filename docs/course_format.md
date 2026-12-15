@@ -184,6 +184,45 @@ From the data (`tools/holemap.py` prints them):
 | Dune Royal | 74 | 6,864 |
 | Owlet Wood | 73 | 6,743 |
 
+## The clubs
+
+Not in the course files, but what a map is read with: how far each club goes. The menu (`L04BE`-`L04F4`) counts the
+clubs 0-13 in `&20` (`L04F7` names them): the 1, 3 and 5 woods, the 1-9 irons, the wedge, the putter. Each has a value
+in `L0621` (39, 36, 35, 34, 32, 31, 30, 28, 27, 26, 23, 20, 16; the putter &B0, its top bit set, and &28 on the green,
+`L04B1`). `L2BDD` multiplies it by the shot's power for the ball's forward speed (`&1A`, and `&BA` from it), and the
+upward speed (`&00`) is 39 times the power for every club (10 for the putter, `L2BFC`). In flight (`L2470`-`L261C`) the
+upward speed falls by 1 a step; at the first bounce (`L255C`) it turns over at about a third (×&5A/256), and the lie the
+ball lands on counts (`L259D`-`L25D1`): a path doubles the bounce, a bunker halves the speed and the bounce, and on the
+ground rough takes 8 off the forward speed every step, besides the 1 every other step everywhere (`L2541`).
+
+Measured in the original game, not worked out (`tools/club_distances.mjs`, which says how): each club at full power
+(the meter's 100%, which it reaches at the power loop's 62nd turn), aimed straight, no wind, from a fairway tee onto
+open fairway, in yards. Carry is to the first bounce, total to where the ball stops.
+
+| club | `L0621` | carry | total |
+|---|---|---|---|
+| 1 wood | 39 | 176 | 259 |
+| 3 wood | 36 | 162 | 232 |
+| 5 wood | 35 | 157 | 223 |
+| 1 iron | 34 | 152 | 214 |
+| 2 iron | 32 | 143 | 197 |
+| 3 iron | 31 | 138 | 189 |
+| 4 iron | 30 | 133 | 180 |
+| 5 iron | 28 | 128 | 172 |
+| 6 iron | 27 | 124 | 164 |
+| 7 iron | 26 | 119 | 156 |
+| 8 iron | 23 | 105 | 133 |
+| 9 iron | 20 | 90 | 112 |
+| wedge | 16 | 71 | 84 |
+
+The distance goes with the meter: at 24% (the 31st turn) every club went 24% of these, within a yard. From 80% to 99%
+the game adds 0 to 3 to the meter at random (`L2B7D`-`L2B8D`); 100% gets nothing. Landing on the green rolls as on the
+fairway; on rough the roll is half or less (the 1 wood 211 yards in all, the wedge 73), the carry the same. The putter
+off the green (its top bit: the low upward speed) is a low shot with a long roll that ran off line in the test, so it
+isn't in the table. The rest is the player's to judge: the wind (random at each shot, `L1547`; none when `&82`, the
+level chosen, is below 2, `L1592`), the lie the shot is played from (rough or a bunker, when `&82` isn't 0, cuts the
+power by `L2A4C`, by club, `L2BA7`-`L2BD7`) and the trees. The table is on the maps' page (`index.html`).
+
 ## The maps
 
 The maps are for the player, like a real course's map: advance warning of the general shape of each hole and the

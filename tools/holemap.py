@@ -9,7 +9,7 @@ usage: holemap.py [--far] ORIGDIR OUTDIR
              NAME/NN.svg, NAME/NN.png  hole NN's map (01-18)
              NAME.json                 the course's holes as read (trees, areas, the fixed fields)
            and legend.svg, the key (the same for every map), and index.html, every map on one page, each course's
-           with the key above it.
+           with the key above it, and the clubs' distances (CLUBS).
 
 The map is the hole as the game has it in its own units (16 to the yard), looking down: the tee at the bottom and the
 cup, at the origin, at the top; +x is to the right as the golfer at the tee looks at the green, as the game's view draws
@@ -60,6 +60,11 @@ P_BG, P_TREE, P_TREE_EDGE, P_TEE, P_CUP, P_FLAG, P_RING, P_SLOPE = range(11, 19)
 PNG_PALETTE = [mean_colour(t) for t in range(11)] + [
     (0, 0, 0), (96, 96, 0), (0, 255, 255), (255, 255, 255), (255, 255, 255), (255, 0, 0), (110, 110, 110), (0, 0, 0)]
 TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #&3C)
+# Each club's carry and total in yards at full power, no wind, on fairway: measured in the original game by
+# tools/club_distances.mjs (docs/course_format.md, the clubs). On index.html.
+CLUBS = [('1 wood', 176, 259), ('3 wood', 162, 232), ('5 wood', 157, 223), ('1 iron', 152, 214), ('2 iron', 143, 197),
+         ('3 iron', 138, 189), ('4 iron', 133, 180), ('5 iron', 128, 172), ('6 iron', 124, 164), ('7 iron', 119, 156),
+         ('8 iron', 105, 133), ('9 iron', 90, 112), ('wedge', 71, 84)]
 THUMB = 0.5             # index.html's maps, at this fraction of their size: all to the same scale
 SLOPE_BASE, SLOPE_SCALE = 120, 28  # the slope's arrow: this long and this more a step of slope (15 to 24 yards)
 TEE_MARGIN = 160        # the map's bottom edge, beyond the tee box's end (10 yards)
@@ -341,10 +346,17 @@ def main():
     orig, out = args
     index = ['<!DOCTYPE html><html><head><meta charset="utf-8"><title>Holed Out: hole maps</title><style>',
              'body{background:#222;color:#ddd;font-family:Helvetica,Arial,sans-serif}',
-             'div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}</style></head>',
+             'div{display:flex;flex-wrap:wrap;gap:8px;align-items:flex-start}',
+             'table{border-collapse:collapse}td,th{padding:1px 10px;text-align:right}th:first-child,td:first-child'
+             '{text-align:left}tr:nth-child(even){background:#333}p img{max-width:100%}</style></head>',
              '<body>',
              '<h1>Holed Out: hole maps</h1><p>From the original course files by tools/holemap.py;'
-             ' docs/course_format.md describes the data.</p>']
+             ' docs/course_format.md describes the data.</p>',
+             '<h2>Clubs</h2><p>How far each club hits the ball at full power (the meter at 100%), with no wind, on the'
+             ' fairway, in yards: carry to the first bounce, total to where it stops. Less power goes as far in'
+             ' proportion: 50% half as far. The rough stops the ball sooner, and the wind is yours to judge.</p>',
+             '<table><tr><th>club</th><th>carry</th><th>total</th></tr>' +
+             ''.join(f'<tr><td>{c}</td><td>{a}</td><td>{t}</td></tr>' for c, a, t in CLUBS) + '</table>']
     for disc, courses in DISCS.items():
         for course in courses:
             os.makedirs(os.path.join(out, course), exist_ok=True)
