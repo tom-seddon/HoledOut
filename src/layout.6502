@@ -48,11 +48,13 @@ COURSE_BANK = COURSE_CODE + 3
 LOAD_ZP = &A0                       \ 8 bytes
 
 \ With sideways RAM (C.CB), the bank holds the course's 18 holes, 3 pages each, from &8000, and above them the
-\ renderer (render.6502, the file C.SWR), loaded into the screen's first BANK_ROWS rows and copied there whole.
+\ renderer (render.6502, the file C.SWR). The front end puts it there, before the title picture (ffee.6502's load_bank):
+\ it is packed (tools/mkcode.py) and loads at BANK_LOAD, where the picture goes, the colours black, and unpacks straight
+\ into the bank, so it could be any size up to the whole bank, if it packs into the picture's 12,160 bytes.
+BANK_LOAD = &3000
 BANK_CODE = &8000 + 18 * HOLE_SIZE
-BANK_PAGES = (&C000 - BANK_CODE) DIV 256
 \ With two banks the course has one to itself, and the other has another file, C.SW2 (the same source with BANKS = 2, and
-\ bank2.6502), which puts its tables below itself. The main code, C.CB, is the same for both: the start-up loads the
+\ bank2.6502), which puts its tables below itself. The main code, C.CB, is the same for both: the front end loads the
 \ file for the banks there are.
 IF DEFINED(BANKS)
 banks = BANKS
@@ -61,10 +63,7 @@ banks = 1
 ENDIF
 BANK2_PAGES = 13
 BANK2_CODE = &C000 - BANK2_PAGES * 256
-\ the screen rows the larger file loads into
-BANK_ROWS = (BANK2_PAGES * 256 + SCREEN_ROW - 1) DIV SCREEN_ROW
-ASSERT BANK_PAGES <= BANK2_PAGES, "BANK_ROWS must do for both"
-ASSERT BANK_ROWS * (SCREEN_ROW - SCREEN_VIEW) <= HOLE_SIZE, "the panel's columns kept at &4100 reach &4400"
+ASSERT LO(BANK_CODE) = 0 AND LO(BANK2_CODE) = 0, "load_bank unpacks to a page"
 
 \ What the main code uses in the bank, at its top so as to be in the same place whichever bank file is there: the
 \ routines' JMPs, then the variables the main code sets for the fill. &BFFF is left alone (the front end's probe).

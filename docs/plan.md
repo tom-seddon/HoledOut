@@ -108,7 +108,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   into the view of the screen's bottom row, hidden meanwhile (CRTC R6 = 23). Both builds start a round there, as the
   Master's did; the B's round end no longer reloads the course from the front end's files. C.CB loads the course into
   sideways RAM only when it isn't the one already there (`bank_course`).
-- BREAK: DRIVER pointed the MOS's BREAK intercept at &07E0 as a number, which stopped being `L07E0` when the renderer
+- BREAK (since changed: BREAK is the MOS's own now, see `break-handler` below): DRIVER pointed the MOS's BREAK intercept at &07E0 as a number, which stopped being `L07E0` when the renderer
   work moved DRIVER down a byte, so on `main` BREAK in play hangs the improved game. Fixed here (by label): BREAK goes
   back to the front end on all three machines, as on the original.
 - C.CB is the sideways RAM build on any machine; jsbeeb's DFS Model Bs all have sideways RAM, so `tools/beeb.mjs`'s
@@ -127,8 +127,8 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 
 - Checked: quitting a round (CTRL+Q at the scores, `L11E8`) brings the menu back, and another course then loads
   and plays, on a B and a Master. Starting a new round from `M1165` also works, with another course or the same one
-  again. BREAK at the menu goes back to the front end (B and Master).
-- Checked: BREAK while a course file loads (in its OSFILE, display off, and in its unpacking) brings the front end
+  again. BREAK at the menu goes back to the front end (B and Master; not since `break-handler`).
+- Checked (before `break-handler`): BREAK while a course file loads (in its OSFILE, display off, and in its unpacking) brings the front end
   back, and the game then plays, on a B and a Master. A write-protected disc plays to hole 1 on a 32K B and a Master
   (jsbeeb does enforce the protection: `*SAVE` there gives "Disk read only").
 - The target matrix (beeb-target-matrix skill; `tools/beeb.mjs`'s `open({ tube })` fits a second processor), each to
@@ -400,9 +400,9 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   One bank is taken as about as fast as it can be, with its 48 bytes left, and its speed is fine; the work now is on
   two banks, whose lead over one (4.45 s from the tee against 5.19) is too small.
 - C.CB is one file for one bank and two (`make asm` compares them): what it uses in the bank is at fixed places at the
-  bank's top (`layout.6502`: `BANK_VDUV` and the other JMPs, then the fill's variables), and the start-up loads
+  bank's top (`layout.6502`: `BANK_VDUV` and the other JMPs, then the fill's variables), and the front end loads
   `C.SWR` (`BANK_CODE`, 10 pages above the course) or, when the course's bank and the code's differ, `C.SW2`
-  (`BANK2_CODE`, 13 pages), then calls `BANK_INIT`. `C.SW2` is the same source with `-D BANKS=2`, in `build/asm/main/swr2`:
+  (`BANK2_CODE`, 13 pages); the start-up calls `BANK_INIT`. `C.SW2` is the same source with `-D BANKS=2`, in `build/asm/main/swr2`:
   `render.6502` with `bank2.6502` for its fill, and tables at &8000 up that `bank_init` works out.
 - The fill (`bank2.6502`): tables by pixel for a span's masks, columns and offsets, and by row for its address; the whole
   bytes by a run of stores entered so as to end at the last (nothing patched), one copy of the row code for even
@@ -423,7 +423,15 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   tree sort 0.10; the span tables' clear 0.09; the background 0.08; `L2D8E` (the panel's bottom row) 0.08; `L1A9F`'s own
   work 0.07. And the points and edges were sped up for one bank too. After a shot, much of the time is the ball's
   flight, paced on purpose. (`view_profile.mjs` names the fill's runs at &AA00-&B2FF `course_names`: they have no label.)
-- Room: `C.SW2` about 90 bytes in 13 pages (up to 15 fit its 6 rows of the screen).
+- Room: `C.SW2` 88 bytes in 13 pages (`BANK2_PAGES`), and 6,144 bytes at &9200-&A9FF below its generated code. One bank:
+  48 bytes.
+- The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
+  found the banks. C.SWR and C.SW2 are packed (2,558 -> 1,651 and 3,326 -> 1,963 bytes), load at &3000, where the picture
+  then goes, with every colour black, and unpack straight into the bank. Before, the start-up loaded the file over the
+  panel through 6 rows of the screen, so it couldn't be more than 15 pages; now it can fill the bank. The start-up only
+  pages the bank in and calls `BANK_INIT`, whose tables need C.CB's and `low`'s. The first question comes 0.4-0.6 s later,
+  the course menu 0.45-0.85 s sooner after the last answer. The disc: 352 sectors of files, 44 free. Checked: the title
+  screen the same as before on swr1, swr2 and master; SHIFT+BREAK while the bank loads and in play, and BREAK in play.
 - Left to speed up, from hole 1's profile on swr2 (load 2.21, set-up 1.33, draw 3.62 s): the edges that leave the screen
   (`edge_out`, about 0.3 s), the divide (`L2272`, `div_*`, about 0.25 s of the set-up) and the span tables' clear (0.09 s).
 - Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and

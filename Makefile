@@ -74,7 +74,7 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 # (BANKS=2: the same C.CB, with C.SW2 for its bank rather than C.SWR), $(BUILD)/asm/main/swr2 (the same for every
 # DISC, the course names being in its menu), the course files' code into $(BUILD)/asm/courses, and the packed files
 # into $(BUILD)/asm/packed: the course files, COURSE_SPLIT a course (src/layout.6502), SCREEN, and
-# the main code (C.CD, C.CB).
+# the code (C.CD, C.CB, C.SWR, C.SW2).
 # `make check` builds the original into $(BUILD)/check/DISC/b and .../master and compares every file with the
 # original disc's, byte for byte. Each build directory gets the files, their .inf, a listing (asm.lst) and Baron's
 # symbol dump (symbols.json).
@@ -107,6 +107,8 @@ asm: baron zx02 orig
 	$(PYTHON3) tools/mkscreen.py $(ZX02) $(BUILD)/orig/main/SCREEN $(ASM)/packed
 	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/b/C.CD C.CD $(ASM)/packed
 	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.CB C.CB $(ASM)/packed
+	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.SWR C.SWR $(ASM)/packed
+	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/swr2/C.SW2 C.SW2 $(ASM)/packed
 
 # $(call COMPARE,DISC)
 define COMPARE
@@ -131,7 +133,7 @@ DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
 	mkdir -p $(BUILD)/disc
-	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/main/swr2 $(ASM)/packed
+	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/packed
 
 # the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B (b), a
 # Model B with one and two banks of sideways RAM (swr1, swr2: C.CB) and a Master, improved game against the original discs (tools/view_check.sh);

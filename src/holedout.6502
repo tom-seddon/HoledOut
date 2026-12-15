@@ -6608,21 +6608,8 @@ IF MASTER = 0
     BPL startup_page3
 ENDIF
 IF MASTER
-    \ The renderer (C.SWR, or C.SW2 with two banks) into its bank, which then stays paged in. The file loads into the screen's first rows (the
-    \ display off meanwhile); their panel columns are kept at &4100 (the first hole's place) and put back after,
-    \ and their view, empty before, cleared again.
-    LDA #8
-    STA &FE00
-    LDA #&30
-    STA &FE01
-    LDY #SCREEN_ROW - SCREEN_VIEW - 1
-.startup_save
-FOR r = 0..BANK_ROWS - 1
-    LDA SCREEN_OUT + r * SCREEN_ROW + SCREEN_VIEW,Y
-    STA &4100 + r * (SCREEN_ROW - SCREEN_VIEW),Y
-NEXT
-    DEY
-    BPL startup_save
+    \ The renderer is in its bank already, which stays paged in from here: the front end loaded C.SWR there, or C.SW2 with
+    \ two banks, before the title picture (ffee.6502's load_bank).
     LDA &6F                          \ the sideways RAM banks the front end found (its &8F, copied by R%)
     LSR A
     LSR A
@@ -6632,58 +6619,9 @@ NEXT
     LDA &6F
     AND #&0F
     STA code_bank
-    CMP course_bank
-    BEQ startup_file
-    LDA #'2'                         \ two: C.SW2
-    STA bank_name + 4
-    LDA #HI(BANK2_CODE)
-    STA startup_bank + 5
-    LDA #BANK2_PAGES
-    STA startup_pages + 1
-.startup_file
-    LDX #LO(bank_name)
-    LDY #HI(bank_name)
-    JSR load_named
-    LDA code_bank
     STA &F4
     STA &FE30
-    LDY #0
-.startup_pages
-    LDX #BANK_PAGES
-.startup_bank
-    LDA SCREEN_OUT,Y
-    STA BANK_CODE,Y
-    INY
-    BNE startup_bank
-    INC startup_bank + 2
-    INC startup_bank + 5
-    DEX
-    BNE startup_bank
-    ASSERT LO(BANK_CODE) = 0 AND LO(BANK2_CODE) = 0
-    LDY #SCREEN_ROW - SCREEN_VIEW - 1
-.startup_restore
-FOR r = 0..BANK_ROWS - 1
-    LDA &4100 + r * (SCREEN_ROW - SCREEN_VIEW),Y
-    STA SCREEN_OUT + r * SCREEN_ROW + SCREEN_VIEW,Y
-NEXT
-    DEY
-    BPL startup_restore
-    LDA #0
-    TAY
-.startup_clear
-FOR r = 0..BANK_ROWS - 1
-    STA SCREEN_OUT + r * SCREEN_ROW,Y
-    STA SCREEN_OUT + r * SCREEN_ROW + 256,Y
-NEXT
-    INY
-    BNE startup_clear
-    JSR BANK_INIT                    \ (the display still off)
-    LDA #8                           \ CRTC R8 as load_done sets it
-    STA &FE00
-    LDA &0291
-    AND #1
-    EOR #1
-    STA &FE01
+    JSR BANK_INIT
 ENDIF
     LDA WRCHV                        \ OSWRCH through plot_wrch
     STA plot_old
@@ -6702,11 +6640,6 @@ ENDIF
     STA panel_def                    \ &9F not yet defined by L053B
     startup_a
     JMP M1165
-IF MASTER
-.bank_name
-    EQUS "C.SWR", 13
-    ASSERT P% <= &4100, "C.CB's start-up reaches &4100, where it keeps the panel's columns"
-ENDIF
 \ Some of DRIVER, moved to the MOS's printer buffer (&0880-&08BF, unused: the game prints nothing) to make room for
 \ the panel printer. Both C.CD and C.CB carry it, the same bytes at the same address, as DRIVER is shared.
 .low_load
@@ -6886,10 +6819,10 @@ ENDIF
 .main_end
 ENDSECTION
 
-\ The renderer with sideways RAM (C.CB, ORIGINAL = 0): the file C.SWR, which C.CB's start-up loads into the screen
-\ and copies to the bank above the course's 18 holes of 3 pages (&8000-&B5FF). The other builds write it empty, as a
+\ The renderer with sideways RAM (C.CB, ORIGINAL = 0): the file C.SWR, which the front end unpacks into the bank above
+\ the course's 18 holes of 3 pages (&8000-&B5FF), or C.SW2 for a bank of its own. The other builds write it empty, as a
 \ section can't be in an IF.
-SECTION bank, org = {BANK_CODE, BANK2_CODE}[banks - 1], load = SCREEN_OUT, guard = &C000, filename = {"C.SWR", "C.SW2"}[banks - 1]
+SECTION bank, org = {BANK_CODE, BANK2_CODE}[banks - 1], guard = &C000, filename = {"C.SWR", "C.SW2"}[banks - 1]
 .bank_start
 IF ORIGINAL = 0 AND MASTER = 1
 INCLUDE "render.6502"

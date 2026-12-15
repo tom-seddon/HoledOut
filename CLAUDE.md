@@ -15,7 +15,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `MASTER=0`, C.CB (Master; in the improved game, any machine with sideways RAM) with `MASTER=1`, and each build's
   course menu (improved game); `render.6502` is the renderer, included in the main code for C.CD and the original
   builds, and for the improved C.CB assembled into the spare end of the course's sideways RAM bank with its faster
-  maths and sort (the file C.SWR, which start-up puts there; with two banks, C.SW2, which has `bank2.6502`'s fill,
+  maths and sort (the file C.SWR, which the front end puts there; with two banks, C.SW2, which has `bank2.6502`'s fill,
   multiply and tables too); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
   `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
@@ -42,7 +42,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   three discs' code), `ORIGINAL` (1: the game as it was, byte for byte; 0: improved). Every change to the game goes
   under `ORIGINAL = 0`, so `make check` keeps proving the original.
 - `make disc`: `build/disc/holedout.ssd`, the improved game with all six courses, `DISC_TRACKS` (default 40) tracks.
-  C.CD and C.CB are packed on it (`tools/mkcode.py`); FFEE's `unpack_file` unpacks them for the front end.
+  C.CD, C.CB, C.SWR and C.SW2 are packed on it (`tools/mkcode.py`); FFEE (`unpack_file`, `load_bank`) unpacks them for
+  the front end.
 - `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes
   inserted before `L1143`, so nearly everything moves, then plays hole 1 on a Model B and a Master and compares the
   view with the original disc's. Run it after changing the source in ways the byte-for-byte check can't cover. It only
