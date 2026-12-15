@@ -442,6 +442,8 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   the course menu 0.45-0.85 s sooner after the last answer. The disc: 352 sectors of files, 44 free. Checked: the title
   screen the same as before on swr1, swr2 and master; SHIFT+BREAK while the bank loads and in play, and BREAK in play.
   The full check passed on 7638fad: 2,160 views and 3,040 round screens the same, the drawing times as before.
+- The full check passed on aa3797a (these edges and the divide): 2,160 views and 3,040 round screens the same. Means, tee /
+  after a shot: b 9.35 / 15.97 s, swr1 5.18 / 13.62, swr2 3.73 / 12.44, master 3.60 / 12.36.
 - Where the time goes now, hole 1's set-up and drawing on swr2, 4.11 s (one bank 5.71): the fill 0.87, text and the panel 0.64,
   edges 0.64, multiply 0.39, points and shapes 0.34, the perspective's other sums 0.26, `club_pace`'s wait 0.26, the divide
   0.15, interrupts 0.13, the tree sort 0.10, the span tables' clear 0.09.
@@ -466,6 +468,8 @@ still use its RAM for something the player notices.
   a round for one player, ~72 s for two, so even the total time is about level for one player and better for more. The
   faster the two-bank renderer gets, the better this looks. `make views`' mean from the tee would look worse, as it has
   the load in it.
+- Since the faster edges and divide, two banks' lead after a shot is 1.18 s (13.62 -> 12.44): ~88 s a round a player, so
+  about twice what the loads would cost even for one player.
 - To do it: C.CB would need C.CD's way of loading a hole (`COURSE_HOLE`), in its main code.
 - A middle way: one bank with the faster renderer and the course too, but packed, so no loading in a round with one bank
   either. The holes' streams (two halves a course, without `course.6502`): Cone 6,897 bytes, Pine 7,087, Eagle 9,514, Owlet
