@@ -432,7 +432,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   tree sort 0.10; the span tables' clear 0.09; the background 0.08; `L2D8E` (the panel's bottom row) 0.08; `L1A9F`'s own
   work 0.07. And the points and edges were sped up for one bank too. After a shot, much of the time is the ball's
   flight, paced on purpose. (`view_profile.mjs` names the fill's runs at &AA00-&B2FF `course_names`: they have no label.)
-- Room: `C.SW2` 88 bytes in 13 pages (`BANK2_PAGES`), and 6,144 bytes at &9200-&A9FF below its generated code. One bank:
+- Room: `C.SW2` 80 bytes in 19 pages (`BANK2_PAGES`), and 4,608 bytes at &9200-&A3FF below its generated code. One bank:
   48 bytes.
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SWR and C.SW2 are packed (2,558 -> 1,651 and 3,326 -> 1,963 bytes), load at &3000, where the picture
@@ -442,8 +442,9 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   the course menu 0.45-0.85 s sooner after the last answer. The disc: 352 sectors of files, 44 free. Checked: the title
   screen the same as before on swr1, swr2 and master; SHIFT+BREAK while the bank loads and in play, and BREAK in play.
   The full check passed on 7638fad: 2,160 views and 3,040 round screens the same, the drawing times as before.
-- Left to speed up, from hole 1's profile on swr2 (load 2.21, set-up 1.33, draw 3.62 s): the edges that leave the screen
-  (`edge_out`, about 0.3 s), the divide (`L2272`, `div_*`, about 0.25 s of the set-up) and the span tables' clear (0.09 s).
+- Where the time goes now, hole 1's set-up and drawing on swr2, 4.11 s (one bank 5.71): the fill 0.87, text and the panel 0.64,
+  edges 0.64, multiply 0.39, points and shapes 0.34, the perspective's other sums 0.26, `club_pace`'s wait 0.26, the divide
+  0.15, interrupts 0.13, the tree sort 0.10, the span tables' clear 0.09.
 - Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and
   with the pace, `make shift_test` and `make brk_check` right. All 2,160 views are the same
   as the originals' (`make views`' set, on the build of a0d54d5). The whole rounds too: 3,040 screens
