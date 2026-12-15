@@ -298,9 +298,21 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
   fast"). A step with a key held, original -> faster drawing: the club menu 298 ms on a B (225 on a Master) -> 65 (34
   with sideways RAM), the aim 60 -> 40 ms on all. Now the club menu waits for vsyncs after drawing (`club_pace`, at
   &1146 for DRIVER's call) to 300 ms a step on all, and the aim waits for 3 vsyncs rather than 2, 60 ms as before. The
-  power meter waits for a vsync each turn and is as it was. The ball's flight is quicker, 100 -> 80 ms a step (it waits
-  for 4 vsyncs a step and its maths now fits in one frame fewer): left so, Tom to decide. The harness's view times
-  include the menu's first draw, so they rose ~0.3 s with this.
+  power meter waits for a vsync each turn and is as it was. The ball's flight is quicker, 100 -> 80 ms a step: kept so
+  (Tom: leave it faster, as long as the checks don't mind; they don't, as the views and rounds compare the screen
+  once it's still and replay the shots by the power meter's turns, which are paced as before). The harness's view
+  times include the menu's first draw, so they rose ~0.3 s with this.
+- **The ball could fly faster still** (Tom: "the ball has always felt a bit slow"). Each step of the flight (`L24B8`
+  to `L2543`) works out the ball's place on screen (`L23E6`), waits for a vsync (`L2C51`), draws the ball and its
+  shadow (`L27F4`, `L2845`, `L261F`, `L23E6` again, `L27F9`, `L280E`, `L27E8`), makes the flight's sound
+  (`L1659`), then waits for 3 more vsyncs (`L2530`, `LDX #&03 : JSR L2CFA`). The work used to spill into a fifth
+  frame (100 ms a step); it now fits, so the waits alone set the pace, 4 frames (80 ms). Waiting for 2 vsyncs at
+  `L2530` rather than 3 would make it 60 ms, and 1 would make it 40, if the work still fits in the frames left (measure
+  on a 32K B, the slowest: `build/work/clubkeys/flight.mjs` times the steps). Where the ball goes doesn't change: a
+  step is a fixed slice of the flight's time, whatever its pace. To check: that the ball still looks right (it's
+  drawn and rubbed out each step, so fewer frames could make it flicker), that the flight's sound still sounds right,
+  and that the game's other loop paced by vsyncs, `L2422` (4 a turn, `&B0` counting to &0D or &16: probably the
+  golfer's swing; not looked at yet), still goes with it.
 - **Still to do: the full run on agentbox** (`make check disc shift_test views rounds`, all 1620 views and 2280
   rounds), not yet run on this work.
 - Room now: the bank 428 bytes free (&BE54-&BFFF), C.CB's main code about 430 below &4100. Not done: the outlines'
