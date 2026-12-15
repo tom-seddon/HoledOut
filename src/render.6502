@@ -1,0 +1,762 @@
+\ The renderer: the game's VDUV handler (L1A9F), which takes the game's own PLOTs (&D0 on), the span tables' clear
+\ (L1A8F), the triangles' edges into the span tables (span_edge, L1C50) and the fill from them (L1B68). INCLUDEd by
+\ holedout.6502: into C.CD (MASTER = 0) and the original builds in its place, and with sideways RAM (C.CB, ORIGINAL = 0)
+\ into the section bank, the file C.SWR, which the start-up copies to the bank above the course (&B600), where the
+\ handler's name is bank_vduv and L1A9F (in the main code) pages the bank in and goes there.
+
+.L1A8F
+IF ORIGINAL = 0
+    \ Clear only the rows written since the last clear: the rest are clear already. With none (min &FF, max 0) this
+    \ clears row &FF, which is harmless.
+    LDX span_dirty_min
+.span_clear_loop
+    LDA #&FF
+    STA &0E00,X
+    LDA #&00
+    STA &0F00,X
+    CPX span_dirty_max
+    INX
+    BCC span_clear_loop
+    \ L1C20, given a point whose y is off the tables, compares and stores into the max table at the row Y was left
+    \ at: the last row it wrote (dirty already), or at the start of an edge 0 or 1 (L1C50's Y). Clear those two
+    \ always.
+    STA &0F00
+    STA &0F01
+    STA span_dirty_max
+    LDA #&FF
+    STA span_dirty_min
+ELSE
+    LDX #&00                         \ 1A8F/1A70 A2 00
+.L1A91
+    LDA #&FF                         \ 1A91/1A72 A9 FF
+    STA &0E00,X                      \ 1A93/1A74 9D 00 0E
+    LDA #&00                         \ 1A96/1A77 A9 00
+    STA &0F00,X                      \ 1A98/1A79 9D 00 0F
+    INX                              \ 1A9B/1A7C E8
+    BNE L1A91                        \ 1A9C/1A7D D0 F3
+ENDIF
+.L1A9E
+    RTS                              \ 1A9E/1A7F 60
+IF ORIGINAL = 0 AND MASTER = 1
+.bank_vduv
+ELSE
+.L1A9F
+ENDIF
+    JSR L34ED                        \ 1A9F/1A80 20 ED 34
+    BCS L1A9E                        \ 1AA2/1A83 B0 FA
+    PHA                              \ 1AA4/1A85 48
+    CMP #&F6                         \ 1AA5/1A86 C9 F6
+    BCS L1AAC                        \ 1AA7/1A88 B0 03
+    JSR L1A8F                        \ 1AA9/1A8A 20 8F 1A
+.L1AAC
+IF ORIGINAL = 0
+    \ The triangle's three edges: between the point before the last (&0314), the last (&0324) and the new one (&0320)
+    LDX #LO(&0314)
+    LDY #LO(&0324)
+    JSR span_edge
+    LDX #LO(&0324)
+    LDY #LO(&0320)
+    JSR span_edge
+    LDX #LO(&0320)
+    LDY #LO(&0314)
+    JSR span_edge
+ELSE
+    LDA &0314                        \ 1AAC/1A8D AD 14 03
+    STA &70                          \ 1AAF/1A90 85 70
+    LDA &0315                        \ 1AB1/1A92 AD 15 03
+    CLC                              \ 1AB4/1A95 18
+    ADC #&80                         \ 1AB5/1A96 69 80
+    STA &71                          \ 1AB7/1A98 85 71
+    LDA &0316                        \ 1AB9/1A9A AD 16 03
+    STA &72                          \ 1ABC/1A9D 85 72
+    LDA &0317                        \ 1ABE/1A9F AD 17 03
+    CLC                              \ 1AC1/1AA2 18
+    ADC #&80                         \ 1AC2/1AA3 69 80
+    STA &73                          \ 1AC4/1AA5 85 73
+    LDA &0324                        \ 1AC6/1AA7 AD 24 03
+    STA &74                          \ 1AC9/1AAA 85 74
+    LDA &0325                        \ 1ACB/1AAC AD 25 03
+    CLC                              \ 1ACE/1AAF 18
+    ADC #&80                         \ 1ACF/1AB0 69 80
+    STA &75                          \ 1AD1/1AB2 85 75
+    LDA &0326                        \ 1AD3/1AB4 AD 26 03
+    STA &76                          \ 1AD6/1AB7 85 76
+    LDA &0327                        \ 1AD8/1AB9 AD 27 03
+    CLC                              \ 1ADB/1ABC 18
+    ADC #&80                         \ 1ADC/1ABD 69 80
+    STA &77                          \ 1ADE/1ABF 85 77
+    JSR L1C50                        \ 1AE0/1AC1 20 50 1C
+    LDA &0324                        \ 1AE3/1AC4 AD 24 03
+    STA &70                          \ 1AE6/1AC7 85 70
+    LDA &0325                        \ 1AE8/1AC9 AD 25 03
+    CLC                              \ 1AEB/1ACC 18
+    ADC #&80                         \ 1AEC/1ACD 69 80
+    STA &71                          \ 1AEE/1ACF 85 71
+    LDA &0326                        \ 1AF0/1AD1 AD 26 03
+    STA &72                          \ 1AF3/1AD4 85 72
+    LDA &0327                        \ 1AF5/1AD6 AD 27 03
+    CLC                              \ 1AF8/1AD9 18
+    ADC #&80                         \ 1AF9/1ADA 69 80
+    STA &73                          \ 1AFB/1ADC 85 73
+    LDA &0320                        \ 1AFD/1ADE AD 20 03
+    STA &74                          \ 1B00/1AE1 85 74
+    LDA &0321                        \ 1B02/1AE3 AD 21 03
+    CLC                              \ 1B05/1AE6 18
+    ADC #&80                         \ 1B06/1AE7 69 80
+    STA &75                          \ 1B08/1AE9 85 75
+    LDA &0322                        \ 1B0A/1AEB AD 22 03
+    STA &76                          \ 1B0D/1AEE 85 76
+    LDA &0323                        \ 1B0F/1AF0 AD 23 03
+    CLC                              \ 1B12/1AF3 18
+    ADC #&80                         \ 1B13/1AF4 69 80
+    STA &77                          \ 1B15/1AF6 85 77
+    JSR L1C50                        \ 1B17/1AF8 20 50 1C
+    LDA &0320                        \ 1B1A/1AFB AD 20 03
+    STA &70                          \ 1B1D/1AFE 85 70
+    LDA &0321                        \ 1B1F/1B00 AD 21 03
+    CLC                              \ 1B22/1B03 18
+    ADC #&80                         \ 1B23/1B04 69 80
+    STA &71                          \ 1B25/1B06 85 71
+    LDA &0322                        \ 1B27/1B08 AD 22 03
+    STA &72                          \ 1B2A/1B0B 85 72
+    LDA &0323                        \ 1B2C/1B0D AD 23 03
+    CLC                              \ 1B2F/1B10 18
+    ADC #&80                         \ 1B30/1B11 69 80
+    STA &73                          \ 1B32/1B13 85 73
+    LDA &0314                        \ 1B34/1B15 AD 14 03
+    STA &74                          \ 1B37/1B18 85 74
+    LDA &0315                        \ 1B39/1B1A AD 15 03
+    CLC                              \ 1B3C/1B1D 18
+    ADC #&80                         \ 1B3D/1B1E 69 80
+    STA &75                          \ 1B3F/1B20 85 75
+    LDA &0316                        \ 1B41/1B22 AD 16 03
+    STA &76                          \ 1B44/1B25 85 76
+    LDA &0317                        \ 1B46/1B27 AD 17 03
+    CLC                              \ 1B49/1B2A 18
+    ADC #&80                         \ 1B4A/1B2B 69 80
+    STA &77                          \ 1B4C/1B2D 85 77
+    JSR L1C50                        \ 1B4E/1B2F 20 50 1C
+ENDIF
+    LDX #&03                         \ 1B51/1B32 A2 03
+.L1B53
+    LDA &0324,X                      \ 1B53/1B34 BD 24 03
+    STA &0314,X                      \ 1B56/1B37 9D 14 03
+    LDA &0320,X                      \ 1B59/1B3A BD 20 03
+    STA &0324,X                      \ 1B5C/1B3D 9D 24 03
+    DEX                              \ 1B5F/1B40 CA
+    BPL L1B53                        \ 1B60/1B41 10 F1
+    PLA                              \ 1B62/1B43 68
+    CMP #&F5                         \ 1B63/1B44 C9 F5
+    BEQ L1B68                        \ 1B65/1B46 F0 01
+    RTS                              \ 1B67/1B48 60
+.L1B68
+    LDA #&3A                         \ 1B68/1B49 A9 3A
+    STA &71                          \ 1B6A/1B4B 85 71
+.L1B6C
+    LDX #&02                         \ 1B6C/1B4D A2 02
+    STX &70                          \ 1B6E/1B4F 86 70
+.L1B70
+    LDX #&20                         \ 1B70/1B51 A2 20
+IF ORIGINAL = 0
+    \ Start in the character row holding the first row in use (span_dirty_min): skip whole ones before it. (&70
+    \ AND 7 is the row's line in its character row: the view needn't start at a character row's top.)
+.fill_skip
+    LDA &70
+    AND #&07
+    EOR #&07                         \ rows after this one in its character row
+    STA &7B
+    TXA
+    CLC
+    ADC &7B                          \ the character row's last row
+    BCS L1B72
+    CMP span_dirty_min
+    BCS L1B72                        \ a row in use in this character row
+    TAX
+    INX                              \ the next character row's first row
+    LDA &70
+    AND #&F8
+    ADC #&80                         \ C = 0: its address, &280 on
+    STA &70
+    LDA &71
+    ADC #&02
+    STA &71
+    BCC fill_skip                    \ always
+.fill_none                           \ no span in this row (L1BDD out of a branch's reach)
+    JMP L1BDD
+ENDIF
+.L1B72
+    STX &74                          \ 1B72/1B53 86 74
+    LDA &0E00,X                      \ 1B74/1B55 BD 00 0E
+    CMP #&FF                         \ 1B77/1B58 C9 FF
+IF ORIGINAL
+    BEQ L1BDD                        \ 1B79/1B5A F0 62
+ELSE
+    BEQ fill_none
+ENDIF
+    STA &7A                          \ 1B7B/1B5C 85 7A
+    LDA &0F00,X                      \ 1B7D/1B5E BD 00 0F
+IF ORIGINAL
+    BEQ L1BDD                        \ 1B80/1B61 F0 5B
+ELSE
+    BEQ fill_none
+ENDIF
+    STA &7C                          \ 1B82/1B63 85 7C
+IF ORIGINAL = 0
+    \ This row's colour for a whole byte: its four pixels' (L1C15 holds the even rows', then the odd rows')
+    TXA
+    AND #&01
+    ASL A
+    ASL A
+    TAX
+    LDA L1C15,X
+    ORA L1C15+1,X
+    ORA L1C15+2,X
+    ORA L1C15+3,X
+    STA &7B
+ENDIF
+IF ORIGINAL
+    LDY #&00                         \ 1B84/1B65 A0 00
+    STY &72                          \ 1B86/1B67 84 72
+    STY &73                          \ 1B88/1B69 84 73
+    LDA &7A                          \ 1B8A/1B6B A5 7A
+    AND #&FC                         \ 1B8C/1B6D 29 FC
+    ASL A                            \ 1B8E/1B6F 0A
+    ROL &73                          \ 1B8F/1B70 26 73
+    CLC                              \ 1B91/1B72 18
+    ADC &70                          \ 1B92/1B73 65 70
+    STA &72                          \ 1B94/1B75 85 72
+    LDA &71                          \ 1B96/1B77 A5 71
+    ADC &73                          \ 1B98/1B79 65 73
+    STA &73                          \ 1B9A/1B7B 85 73
+    JSR L1C01                        \ 1B9C/1B7D 20 01 1C
+    JMP L1BC1                        \ 1B9F/1B80 4C C1 1B
+.L1BA2
+    CMP #&FF                         \ 1BA2/1B83 C9 FF
+    BCS L1BDD                        \ 1BA4/1B85 B0 37
+    AND #&03                         \ 1BA6/1B87 29 03
+    PHA                              \ 1BA8/1B89 48
+    TAX                              \ 1BA9/1B8A AA
+    TAY                              \ 1BAA/1B8B A8
+    LDA &74                          \ 1BAB/1B8C A5 74
+    ROR A                            \ 1BAD/1B8E 6A
+    BCC L1BB4                        \ 1BAE/1B8F 90 04
+    TXA                              \ 1BB0/1B91 8A
+    ORA #&04                         \ 1BB1/1B92 09 04
+    TAX                              \ 1BB3/1B94 AA
+.L1BB4
+    LDA L3FF4,Y                      \ 1BB4/1B95 B9 F4 3F
+    LDY #&00                         \ 1BB7/1B98 A0 00
+    AND (&72),Y                      \ 1BB9/1B9A 31 72
+    ORA L1C15,X                      \ 1BBB/1B9C 1D 15 1C
+    STA (&72),Y                      \ 1BBE/1B9F 91 72
+    PLA                              \ 1BC0/1BA1 68
+.L1BC1
+    CMP #&03                         \ 1BC1/1BA2 C9 03
+    BNE L1BD0                        \ 1BC3/1BA4 D0 0B
+    LDA &72                          \ 1BC5/1BA6 A5 72
+    CLC                              \ 1BC7/1BA8 18
+    ADC #&08                         \ 1BC8/1BA9 69 08
+    STA &72                          \ 1BCA/1BAB 85 72
+    BCC L1BD0                        \ 1BCC/1BAD 90 02
+    INC &73                          \ 1BCE/1BAF E6 73
+.L1BD0
+    INC &7A                          \ 1BD0/1BB1 E6 7A
+    LDA &7A                          \ 1BD2/1BB3 A5 7A
+    CMP &7C                          \ 1BD4/1BB5 C5 7C
+    BCC L1BA2                        \ 1BD6/1BB7 90 CA
+    BEQ L1BA2                        \ 1BD8/1BB9 F0 C8
+    JSR L1C01                        \ 1BDA/1BBB 20 01 1C
+ELSE
+\ The row's span, from &7A to &7C, as the original filled it a pixel at a time: the outline at &7A (L1C01), then
+\ pixels &7A+1 to &7C but never 255, then the outline after the last (unless &7C is 255). Here the partly covered
+\ bytes at the ends take their pixels together (fill_merge, with the colour a whole byte's: each of L1C15's pixels
+\ has only its own bits), and the bytes between them are stored whole.
+    LDA &7A
+    JSR fill_at
+    JSR L1C01                        \ the start's outline (when L1C07 is a NOP)
+    LDA &7C
+    CMP #&FF
+    BCC fill_last
+    LDA #&FE                         \ pixel 255 is never filled
+.fill_last
+    STA &7D                          \ the last pixel filled
+    LDX &7A
+    INX                              \ the first (&7A isn't 255: the row would have no span)
+    CPX &7D
+    BEQ fill_from
+    BCS fill_end                     \ no pixel to fill
+.fill_from
+    TXA
+    AND #&03
+    BNE fill_first
+    LDY #&08                         \ the first pixel is in the next byte
+.fill_first
+    TXA
+    LSR A
+    LSR A
+    STA &7A                          \ its byte in the row (&7A is set again at the end)
+    TXA
+    AND #&03
+    TAX
+    LDA fill_lmask,X                 \ the first's byte: from the first pixel
+    STA &75
+    LDA &7D
+    LSR A
+    LSR A
+    CLC
+    SBC &7A                          \ the whole bytes between the first's and the last's, - 1 if they're one
+    BMI fill_right
+    TAX
+    LDA &75
+    JSR fill_merge
+    TXA
+    BEQ fill_rmost
+.fill_whole
+    LDA &7B
+    STA (&72),Y
+    JSR fill_next
+    DEX
+    BNE fill_whole
+.fill_rmost
+    LDA #&FF
+    STA &75
+.fill_right
+    LDA &7D
+    AND #&03
+    TAX
+    LDA fill_rmask,X                 \ the last's byte: to the last pixel
+    AND &75
+    JSR fill_merge
+.fill_end
+    LDX &7C
+    INX
+    PHP                              \ Z: &7C is 255
+    BNE fill_end_x
+    DEX
+.fill_end_x
+    STX &7A                          \ as the original left it
+    TXA
+    JSR fill_at
+    PLP
+    BEQ fill_done                    \ the original stopped at 255, with no outline after
+    JSR L1C01                        \ the outline after the span
+.fill_done
+    JMP L1BDD
+\ fill_at: (&72) the screen byte holding pixel A of the row at (&70), Y = 0
+.fill_at
+    LDY #&00
+    STY &73
+    AND #&FC
+    ASL A
+    ROL &73
+    ADC &70                          \ (C = 0: &73 was 0)
+    STA &72
+    LDA &71
+    ADC &73
+    STA &73
+    RTS
+ENDIF
+.L1BDD
+    INC &70                          \ 1BDD/1BBE E6 70
+    BNE L1BE3                        \ 1BDF/1BC0 D0 02
+    INC &71                          \ 1BE1/1BC2 E6 71
+.L1BE3
+    LDA &70                          \ 1BE3/1BC4 A5 70
+    AND #&07                         \ 1BE5/1BC6 29 07
+    BNE L1BF8                        \ 1BE7/1BC8 D0 0F
+    CLC                              \ 1BE9/1BCA 18
+    LDA &70                          \ 1BEA/1BCB A5 70
+    ADC #&78                         \ 1BEC/1BCD 69 78
+    STA &70                          \ 1BEE/1BCF 85 70
+    LDA &71                          \ 1BF0/1BD1 A5 71
+    ADC #&02                         \ 1BF2/1BD3 69 02
+    BMI L1C00                        \ 1BF4/1BD5 30 0A
+    STA &71                          \ 1BF6/1BD7 85 71
+.L1BF8
+    LDX &74                          \ 1BF8/1BD9 A6 74
+IF ORIGINAL = 0
+    CPX span_dirty_max               \ no row beyond it has a span
+    BCS L1C00
+ENDIF
+    INX                              \ 1BFA/1BDB E8
+    BEQ L1C00                        \ 1BFB/1BDC F0 03
+    JMP L1B72                        \ 1BFD/1BDE 4C 72 1B
+.L1C00
+    RTS                              \ 1C00/1BE1 60
+.L1C01
+    LDA &7A                          \ 1C01/1BE2 A5 7A
+    BEQ L1C14                        \ 1C03/1BE4 F0 0F
+    AND #&03                         \ 1C05/1BE6 29 03
+.L1C07
+    RTS                              \ 1C07/1BE8 60
+    TAX                              \ 1C08/1BE9 AA
+    LDA L3FF4,X                      \ 1C09/1BEA BD F4 3F
+    AND (&72),Y                      \ 1C0C/1BED 31 72
+    ORA L4010,X                      \ 1C0E/1BEF 1D 10 40
+    STA (&72),Y                      \ 1C11/1BF2 91 72
+    TXA                              \ 1C13/1BF4 8A
+.L1C14
+    RTS                              \ 1C14/1BF5 60
+.L1C15
+    LDA #LO(L1A9F)                   \ 1C15/1BF6 A9 9F
+    STA &0226                        \ 1C17/1BF8 8D 26 02
+    LDA #HI(L1A9F)                   \ 1C1A/1BFB A9 1A
+    STA &0227                        \ 1C1C/1BFD 8D 27 02
+    RTS                              \ 1C1F/1C00 60
+IF ORIGINAL
+.L1C20
+    LDA &73                          \ 1C20/1C01 A5 73
+    CMP #&80                         \ 1C22/1C03 C9 80
+    BNE L1C47                        \ 1C24/1C05 D0 21
+    LDY &70                          \ 1C26/1C07 A4 70
+    LDA &71                          \ 1C28/1C09 A5 71
+    CMP #&80                         \ 1C2A/1C0B C9 80
+    BCS L1C33                        \ 1C2C/1C0D B0 05
+    LDY #&00                         \ 1C2E/1C0F A0 00
+    JMP L1C37                        \ 1C30/1C11 4C 37 1C
+.L1C33
+    BEQ L1C37                        \ 1C33/1C14 F0 02
+    LDY #&FF                         \ 1C35/1C16 A0 FF
+.L1C37
+    TYA                              \ 1C37/1C18 98
+    PHA                              \ 1C38/1C19 48
+    LDA &72                          \ 1C39/1C1A A5 72
+    EOR #&FF                         \ 1C3B/1C1C 49 FF
+    TAY                              \ 1C3D/1C1E A8
+    PLA                              \ 1C3E/1C1F 68
+    CMP &0E00,Y                      \ 1C3F/1C20 D9 00 0E
+    BCS L1C47                        \ 1C42/1C23 B0 03
+    STA &0E00,Y                      \ 1C44/1C25 99 00 0E
+.L1C47
+    CMP &0F00,Y                      \ 1C47/1C28 D9 00 0F
+    BCC L1C4F                        \ 1C4A/1C2B 90 03
+    STA &0F00,Y                      \ 1C4C/1C2D 99 00 0F
+.L1C4F
+    RTS                              \ 1C4F/1C30 60
+ELSE
+\ The edge walker's helpers (see edge_row).
+\ edge_store: point (&70/&71, &72/&73) as a candidate for its row's min and max, x clamped to 0-255, if y is in the
+\ tables (&8000-&80FF; row y EOR &FF). L1C20, which it replaces, did the same, but given a y off the tables wrote
+\ y's high byte into the max table at the row Y was left at: 0 or 1 below the tables (L1C7B's Y), row 0 above them
+\ (the last row stored on the way up). The clear clears max rows 0 and 1 every time and the fill never reaches them
+\ (its first row is &20 at least), so leaving those writes out changes nothing drawn.
+.edge_store
+    LDA &73
+    CMP #&80
+    BNE edge_store_done
+    LDA &72
+    EOR #&FF
+    TAY
+    LDA &70
+    LDX &71
+    CPX #&80
+    BEQ edge_store_x
+    LDA #&00                         \ x below 0
+    BCC edge_store_x
+    LDA #&FF                         \ x beyond 255
+.edge_store_x
+    CMP &0E00,Y
+    BCS edge_store_min
+    STA &0E00,Y
+.edge_store_min
+    CMP &0F00,Y
+    BCC edge_store_done
+    STA &0F00,Y
+.edge_store_done
+    RTS
+\ edge_xstep: x plus its step (&0329/&032A: 1, 0 or -1)
+.edge_xstep
+    LDA &70
+    CLC
+    ADC &0329
+    STA &70
+    LDA &71
+    ADC &032A
+    STA &71
+    RTS
+ENDIF
+IF ORIGINAL = 0
+\ L1C50's edge from the point at &0300+X to the one at &0300+Y (MOS internal coordinates, x then y, each low byte
+\ first), the high bytes offset by &80: EOR #&80 is the CLC : ADC #&80 the original did.
+.span_edge
+    LDA &0300,X
+    STA &70
+    LDA &0301,X
+    EOR #&80
+    STA &71
+    LDA &0302,X
+    STA &72
+    LDA &0303,X
+    EOR #&80
+    STA &73
+    LDA &0300,Y
+    STA &74
+    LDA &0301,Y
+    EOR #&80
+    STA &75
+    LDA &0302,Y
+    STA &76
+    LDA &0303,Y
+    EOR #&80
+    STA &77
+ENDIF
+.L1C50
+    LDX #&03                         \ 1C50/1C31 A2 03
+    LDY #&00                         \ 1C52/1C33 A0 00
+.L1C54
+    LDA &70,X                        \ 1C54/1C35 B5 70
+    CMP &74,X                        \ 1C56/1C37 D5 74
+    BEQ L1C5B                        \ 1C58/1C39 F0 01
+    INY                              \ 1C5A/1C3B C8
+.L1C5B
+    DEX                              \ 1C5B/1C3C CA
+    BPL L1C54                        \ 1C5C/1C3D 10 F6
+    TYA                              \ 1C5E/1C3F 98
+    BNE L1C62                        \ 1C5F/1C40 D0 01
+    RTS                              \ 1C61/1C42 60
+.L1C62
+    LDA &72                          \ 1C62/1C43 A5 72
+    CMP &76                          \ 1C64/1C45 C5 76
+    LDA &73                          \ 1C66/1C47 A5 73
+    SBC &77                          \ 1C68/1C49 E5 77
+    BCC L1C7B                        \ 1C6A/1C4B 90 0F
+    LDX #&03                         \ 1C6C/1C4D A2 03
+.L1C6E
+    LDA &70,X                        \ 1C6E/1C4F B5 70
+    PHA                              \ 1C70/1C51 48
+    LDA &74,X                        \ 1C71/1C52 B5 74
+    STA &70,X                        \ 1C73/1C54 95 70
+    PLA                              \ 1C75/1C56 68
+    STA &74,X                        \ 1C76/1C57 95 74
+    DEX                              \ 1C78/1C59 CA
+    BPL L1C6E                        \ 1C79/1C5A 10 F3
+.L1C7B
+IF ORIGINAL = 0
+    \ Add the rows this edge can write to the dirty range: L1C20 writes row y EOR &FF, for y &8000-&80FF. The lower
+    \ end (&72/&73) gives the last row, the higher (&76/&77) the first.
+    LDX #&00                         \ the first row: 0 if the higher end is beyond &80FF
+    LDA &77
+    CMP #&80
+    BCC span_edge_rows_done          \ the whole edge is below &8000
+    BNE span_edge_first
+    LDA &76
+    EOR #&FF
+    TAX
+.span_edge_first
+    CPX span_dirty_min
+    BCS span_edge_first_done
+    STX span_dirty_min
+.span_edge_first_done
+    LDX #&FF                         \ the last row: &FF if the lower end is below &8000
+    LDA &73
+    CMP #&80
+    BCC span_edge_last
+    BNE span_edge_rows_done          \ the whole edge is beyond &80FF (the min above is just wider than it need be)
+    LDA &72
+    EOR #&FF
+    TAX
+.span_edge_last
+    CPX span_dirty_max
+    BCC span_edge_rows_done
+    STX span_dirty_max
+.span_edge_rows_done
+ENDIF
+    LDX #&01                         \ 1C7B/1C5C A2 01
+    LDY #&00                         \ 1C7D/1C5E A0 00
+    STY &032A                        \ 1C7F/1C60 8C 2A 03
+    LDA &70                          \ 1C82/1C63 A5 70
+    CMP &74                          \ 1C84/1C65 C5 74
+    BEQ L1C89                        \ 1C86/1C67 F0 01
+    INY                              \ 1C88/1C69 C8
+.L1C89
+    LDA &71                          \ 1C89/1C6A A5 71
+    SBC &75                          \ 1C8B/1C6C E5 75
+    BNE L1C92                        \ 1C8D/1C6E D0 03
+    TYA                              \ 1C8F/1C70 98
+    BEQ L1C95                        \ 1C90/1C71 F0 03
+.L1C92
+    BCC L1C96                        \ 1C92/1C73 90 02
+    DEX                              \ 1C94/1C75 CA
+.L1C95
+    DEX                              \ 1C95/1C76 CA
+.L1C96
+    STX &0329                        \ 1C96/1C77 8E 29 03
+    TXA                              \ 1C99/1C7A 8A
+    BPL L1C9F                        \ 1C9A/1C7B 10 03
+    STA &032A                        \ 1C9C/1C7D 8D 2A 03
+.L1C9F
+    LDA &76                          \ 1C9F/1C80 A5 76
+    SEC                              \ 1CA1/1C82 38
+    SBC &72                          \ 1CA2/1C83 E5 72
+    STA &7A                          \ 1CA4/1C85 85 7A
+    LDA &77                          \ 1CA6/1C87 A5 77
+    SBC &73                          \ 1CA8/1C89 E5 73
+    STA &7B                          \ 1CAA/1C8B 85 7B
+    LDA &0329                        \ 1CAC/1C8D AD 29 03
+    BPL L1CBF                        \ 1CAF/1C90 10 0E
+    LDA &70                          \ 1CB1/1C92 A5 70
+    SEC                              \ 1CB3/1C94 38
+    SBC &74                          \ 1CB4/1C95 E5 74
+    STA &7C                          \ 1CB6/1C97 85 7C
+    LDA &71                          \ 1CB8/1C99 A5 71
+    SBC &75                          \ 1CBA/1C9B E5 75
+    SEC                              \ 1CBC/1C9D 38
+    BCS L1CCA                        \ 1CBD/1C9E B0 0B
+.L1CBF
+    LDA &74                          \ 1CBF/1CA0 A5 74
+    SEC                              \ 1CC1/1CA2 38
+    SBC &70                          \ 1CC2/1CA3 E5 70
+    STA &7C                          \ 1CC4/1CA5 85 7C
+    LDA &75                          \ 1CC6/1CA7 A5 75
+    SBC &71                          \ 1CC8/1CA9 E5 71
+.L1CCA
+    STA &7D                          \ 1CCA/1CAB 85 7D
+    LDX #&00                         \ 1CCC/1CAD A2 00
+    STX &78                          \ 1CCE/1CAF 86 78
+    STX &79                          \ 1CD0/1CB1 86 79
+    LDA &7C                          \ 1CD2/1CB3 A5 7C
+    CMP &7A                          \ 1CD4/1CB5 C5 7A
+    LDA &7D                          \ 1CD6/1CB7 A5 7D
+    SBC &7B                          \ 1CD8/1CB9 E5 7B
+    BCS L1CF2                        \ 1CDA/1CBB B0 16
+    LDA &7A                          \ 1CDC/1CBD A5 7A
+    PHA                              \ 1CDE/1CBF 48
+    LDA &7B                          \ 1CDF/1CC0 A5 7B
+    PHA                              \ 1CE1/1CC2 48
+    LDA &7C                          \ 1CE2/1CC3 A5 7C
+    STA &7A                          \ 1CE4/1CC5 85 7A
+    LDA &7D                          \ 1CE6/1CC7 A5 7D
+    STA &7B                          \ 1CE8/1CC9 85 7B
+    PLA                              \ 1CEA/1CCB 68
+    STA &7D                          \ 1CEB/1CCC 85 7D
+    PLA                              \ 1CED/1CCE 68
+    STA &7C                          \ 1CEE/1CCF 85 7C
+    LDX #&FF                         \ 1CF0/1CD1 A2 FF
+.L1CF2
+    STX &0328                        \ 1CF2/1CD3 8E 28 03
+IF ORIGINAL
+.L1CF5
+    JSR L1C20                        \ 1CF5/1CD6 20 20 1C
+    LDA &78                          \ 1CF8/1CD9 A5 78
+    CLC                              \ 1CFA/1CDB 18
+    ADC &7A                          \ 1CFB/1CDC 65 7A
+    STA &78                          \ 1CFD/1CDE 85 78
+    LDA &79                          \ 1CFF/1CE0 A5 79
+    ADC &7B                          \ 1D01/1CE2 65 7B
+    STA &79                          \ 1D03/1CE4 85 79
+    LDA &78                          \ 1D05/1CE6 A5 78
+    CMP &7C                          \ 1D07/1CE8 C5 7C
+    LDA &79                          \ 1D09/1CEA A5 79
+    SBC &7D                          \ 1D0B/1CEC E5 7D
+    BCC L1D34                        \ 1D0D/1CEE 90 25
+    SEC                              \ 1D0F/1CF0 38
+    LDA &78                          \ 1D10/1CF1 A5 78
+    SBC &7C                          \ 1D12/1CF3 E5 7C
+    STA &78                          \ 1D14/1CF5 85 78
+    LDA &79                          \ 1D16/1CF7 A5 79
+    SBC &7D                          \ 1D18/1CF9 E5 7D
+    STA &79                          \ 1D1A/1CFB 85 79
+    INC &72                          \ 1D1C/1CFD E6 72
+    BNE L1D22                        \ 1D1E/1CFF D0 02
+    INC &73                          \ 1D20/1D01 E6 73
+.L1D22
+    LDA &70                          \ 1D22/1D03 A5 70
+    CLC                              \ 1D24/1D05 18
+    ADC &0329                        \ 1D25/1D06 6D 29 03
+    STA &70                          \ 1D28/1D09 85 70
+    LDA &71                          \ 1D2A/1D0B A5 71
+    ADC &032A                        \ 1D2C/1D0D 6D 2A 03
+    STA &71                          \ 1D2F/1D10 85 71
+    JMP L1D51                        \ 1D31/1D12 4C 51 1D
+.L1D34
+    LDA &0328                        \ 1D34/1D15 AD 28 03
+    BPL L1D42                        \ 1D37/1D18 10 09
+    INC &72                          \ 1D39/1D1A E6 72
+    BNE L1D3F                        \ 1D3B/1D1C D0 02
+    INC &73                          \ 1D3D/1D1E E6 73
+.L1D3F
+    JMP L1D51                        \ 1D3F/1D20 4C 51 1D
+.L1D42
+    LDA &70                          \ 1D42/1D23 A5 70
+    CLC                              \ 1D44/1D25 18
+    ADC &0329                        \ 1D45/1D26 6D 29 03
+    STA &70                          \ 1D48/1D29 85 70
+    LDA &71                          \ 1D4A/1D2B A5 71
+    ADC &032A                        \ 1D4C/1D2D 6D 2A 03
+    STA &71                          \ 1D4F/1D30 85 71
+.L1D51
+    LDA &73                          \ 1D51/1D32 A5 73
+    CMP &77                          \ 1D53/1D34 C5 77
+    BNE L1CF5                        \ 1D55/1D36 D0 9E
+    LDA &72                          \ 1D57/1D38 A5 72
+    CMP &76                          \ 1D59/1D3A C5 76
+    BNE L1CF5                        \ 1D5B/1D3C D0 98
+    RTS                              \ 1D5D/1D3E 60
+ELSE
+\ The edge a row at a time. The original (L1CF5-L1D5D) stored every point of the line (Bresenham, from the lower end
+\ (&70-&73) up to but not including the row of the upper (&74-&77)) with L1C20; a row's min and max only need its
+\ first and last points, so when x moves more than y (&0328 = 0) only those are stored. Rows above the tables
+\ (y beyond &80FF) can't be stored, so the walk stops there. A level edge stores just its first point.
+    LDA &72
+    CMP &76
+    BNE edge_row
+    LDA &73
+    CMP &77
+    BNE edge_row
+    JMP edge_store                   \ level: its first point, and done
+.edge_row                            \ (&70-&73) is the row's first point
+    JSR edge_store
+.edge_step                           \ Bresenham: the error (&78/&79) plus the minor delta (&7A/&7B), the original's
+    CLC                              \ 16-bit sum, wrap and all, against the major delta (&7C/&7D)
+    LDA &78
+    ADC &7A
+    STA &78
+    TAX
+    LDA &79
+    ADC &7B
+    STA &79
+    CMP &7D
+    BCC edge_same
+    BNE edge_over
+    CPX &7C
+    BCS edge_over
+.edge_same                           \ the major coordinate moves alone: y (&0328 negative), or x in the same row
+    BIT &0328
+    BMI edge_ynext
+    LDA &70                          \ (edge_xstep, here as most steps are these)
+    CLC
+    ADC &0329
+    STA &70
+    LDA &71
+    ADC &032A
+    STA &71
+    JMP edge_step
+.edge_over                           \ C = 1: take the major delta off; x and y both move
+    TXA
+    SBC &7C
+    STA &78
+    LDA &79
+    SBC &7D
+    STA &79
+    BIT &0328
+    BMI edge_diag
+    JSR edge_store                   \ x moves more than y: the row's last point
+.edge_diag
+    JSR edge_xstep
+.edge_ynext
+    INC &72
+    BNE edge_yend
+    INC &73
+    LDA &73
+    CMP #&81
+    BEQ edge_done                    \ above the tables
+.edge_yend
+    LDA &72
+    CMP &76
+    BNE edge_row
+    LDA &73
+    CMP &77
+    BNE edge_row
+.edge_done
+    RTS
+ENDIF

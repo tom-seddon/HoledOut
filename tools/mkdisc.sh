@@ -1,7 +1,8 @@
 #!/bin/sh
 # The improved game's disc, all six courses on one: the front end (!BOOT), the original's spt, the built FFEE,
-# DRIVER, C.CD (Model B) and C.CB (sideways RAM), their menus (H.MENUB, H.MENUS), and the packed files, each with its
-# .inf (PACKDIR: the course files H.NAMEn, tools/mkcourses.py, and SCREEN, tools/mkscreen.py). TRACKS is 40 or 80.
+# DRIVER, C.CD (Model B) and C.CB (sideways RAM) with its renderer for the bank (C.SWR), their menus (H.MENUB,
+# H.MENUS), and the packed files, each with its .inf (PACKDIR: the course files H.NAMEn, tools/mkcourses.py, and
+# SCREEN, tools/mkscreen.py). TRACKS is 40 or 80.
 # usage: mkdisc.sh OUT.ssd TRACKS ORIGDIR BDIR MASTERDIR PACKDIR
 set -e
 OUT=$1; TRACKS=$2; ORIG=$3; B=$4; MASTER=$5; PACKED=$6
@@ -22,6 +23,7 @@ built "$B/FFEE" FFEE '$.FFEE'
 built "$B/DRIVER" DRIVER '$.DRIVER'
 built "$B/C.CD" C_CD 'C.CD'
 built "$MASTER/C.CB" C_CB 'C.CB'
+built "$MASTER/C.SWR" C_SWR 'C.SWR'
 built "$B/H.MENUB" H_MENUB 'H.MENUB'
 built "$MASTER/H.MENUS" H_MENUS 'H.MENUS'
 cp "$PACKED"/* "$STAGE"/

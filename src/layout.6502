@@ -47,6 +47,13 @@ COURSE_BANK = COURSE_CODE + 3
 \ these bytes at any time.
 LOAD_ZP = &A0                       \ 8 bytes
 
+\ With sideways RAM (C.CB), the bank holds the course's 18 holes, 3 pages each, from &8000, and above them the
+\ renderer (render.6502, the file C.SWR), loaded into the screen's first BANK_ROWS rows and copied there whole.
+BANK_CODE = &8000 + 18 * HOLE_SIZE
+BANK_PAGES = (&C000 - BANK_CODE) DIV 256
+BANK_ROWS = (BANK_PAGES * 256 + SCREEN_ROW - 1) DIV SCREEN_ROW
+ASSERT BANK_ROWS * (SCREEN_ROW - SCREEN_VIEW) <= HOLE_SIZE, "the panel's columns kept at &4100 reach &4400"
+
 \ The course menu (holedout.6502's section menu), a file loaded at the start of every round into &4100, where each
 \ hole goes: free until L2F0B copies hole 1 there, once the menu is done with.
 MENU_CODE = &4100
