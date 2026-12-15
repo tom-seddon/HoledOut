@@ -56,8 +56,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   Model B (`b`: 32K, no sideways RAM, so C.CD), a Model B with sideways RAM (`bsw`: C.CB, compared with the
   original on a B) and a Master, the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
   both (`tools/views.mjs`), with mean drawing times. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
-  adds the span tables' check. It runs one emulator per CPU: a machine with many cores helps a lot (`docs/plan.md`,
-  setting up, says how the many-core Mac was used).
+  adds the span tables' check. It runs one emulator per CPU, so the more cores the better: about 9 minutes
+  on 16 cores, an hour on 4.
 - `make views_short`: 12 holes of those, two shots each, on each machine (108 views, about a minute on 16 cores): the
   quick check of a change (`tools/views_short.sh`). It needs the originals' views that `make views` keeps.
 - `make rounds`: whole rounds, the improved game against the original discs (`tools/round_check.sh`,

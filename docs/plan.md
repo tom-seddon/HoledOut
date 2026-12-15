@@ -1,6 +1,6 @@
 # Plan: where the work stands, and what's next
 
-Written 2026-12-13 for a new session (on another computer) to pick up from. Read `CLAUDE.md` first for the
+Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for the
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
@@ -10,18 +10,17 @@ course's bank, and the club menu's and aim's pace put back. Nothing is pushed un
 
 **Next, in order:**
 
-1. **The full check of `speed`, still to run** (Tom: while he's away). Everything since 39d3cfc has had only
-   `make check` and the short views. From the repository's root, with the tree committed:
+1. **The full check of `speed`, still to run.** Everything since 39d3cfc has had only `make check` and the short views.
+   With the tree committed, from the repository's root, in the background (it's long):
 
-   `rsync -a --delete --exclude /build --exclude /node_modules ./ agentbox:HoledOut/`
+   `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
-   `ssh agentbox 'cd ~/HoledOut && export PATH=/opt/homebrew/bin:$PATH && nohup sh -c "(make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo EXIT \$? >> build/work/full.log" > /dev/null 2>&1 &'`
-
-   It should take 16-25 minutes: the originals kept there still match the harness (checked 2026-12-15). It passes if
-   `build/work/full.log` has "identical to the originals", "same view" for b and master, "1620 views the same", "2280
-   screens the same" (nine rounds: three kinds on three machines) and `EXIT 0`. The rounds matter most here:
-   `wrch_cb` drops bytes sent to OSWRCH, and the short views see little of a round. Then put its mean times in "Done on
-   `speed`" below.
+   On 16 cores it should take 16-25 minutes if `build/views/orig` and `build/rounds/orig` are there from an earlier run
+   with the same harness (`speed`'s, not `main`'s: switch branch first), or ~2 hours if the original game has to be
+   played again. It passes if the log has "identical to the originals", "same view" for b and master, "1620 views the
+   same", "2280 screens the same" (nine rounds: three kinds on three machines) and `EXIT 0`. The rounds matter most
+   here: `wrch_cb` drops bytes sent to OSWRCH, and the short views see little of a round. Then put its mean times in
+   "Done on `speed`" below.
 2. **Merging `speed` into `main`**, if that passes: ask Tom first, as always.
 3. **The two-bank build** (see "Next: a build for two sideways RAM banks"), in a session and on a branch of its own.
 
@@ -61,7 +60,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   sets from TIME, so it differs between discs: before that, greens' slopes differed). A view is done when the game
   first polls the club menu, or on a green the aim loop; the times are from the hole's load or the shot's last key,
   so after a shot they include the flight. The original's views are kept in `build/views/orig`. One emulator per CPU:
-  about 9 minutes on a 16-core Apple Silicon Mac; on a 4-core Intel Mac about an hour, and more emulators than CPUs
+  about 9 minutes on 16 cores, about an hour on 4, and more emulators than CPUs
   bring it to a standstill.
 - `L1990`'s side lines end just below the screen: B 25.65 s -> 23.30 s a hole, Master unchanged (its MOS clips).
 - The span tables keep a dirty range (`span_dirty_min`/`_max`, &9D/&9E): the clear clears only the rows written
@@ -123,7 +122,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   C.CB, compared with the original on a B) and `master`.
 - The disc (`tools/mkdisc.sh`): 21 files, 371 of a 40 track disc's 398 sectors, read only (nothing is saved).
   `tools/patchdisc.sh` is the old disc builder, which `make shift_test` still uses (the original game).
-- `make views` (agentbox, all of the above): 1620 views the same, every hole of all six courses on `b`, `bsw` and
+- `make views` (all of the above): 1620 views the same, every hole of all six courses on `b`, `bsw` and
   `master`. Means from the tee (from the hole's load): b 25.75 s -> 12.65 s (15.00 s before the loader work: each
   hole now loads in ~2.3 s rather than ~4.1 s), bsw 11.61 s, master 19.40 s -> 11.94 s. After a shot, unchanged by
   the loader: b 20.81 s, bsw 20.79 s, master 21.09 s.
@@ -152,17 +151,17 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   Neither supports a second processor or `*SHADOW`; both could be added (the front end could turn the Tube off, or
   ask for it to be, and the game could select main memory for the display). Untested: other DFSs and MMFS (b2), the
   B+ and the Compact (b-em), real hardware.
-- Checked: whole rounds (`make rounds`, agentbox): one player on Cone Links, match play on Pine Isles and four players
+- Checked: whole rounds (`make rounds`): one player on Cone Links, match play on Pine Isles and four players
   on Glen Aigre, each on `b`, `bsw` and `master`, played to the 18th hole's scores and on into the next round from the
   course menu that follows: 2280 screens the same, the original's against the improved game's (every view, every
   hole's scores, the next round's first view). After a match play round the next round starts with the other player
   and another wind: the original does the same (not a bug).
-- `make rounds` times on agentbox (16 cores; jsbeeb runs ~10x real time on one): 100 min in all. The original's
+- `make rounds` times on 16 cores (jsbeeb runs ~10x real time on one): 100 min in all. The original's
   rounds, which choose shots by trial: one player 12 min, match play 42, four players 87 (before trials stopped at
   `L1198`, rather than at the next view, and before the improved game replayed the original's shots: 24, 117 and 218).
   The improved game's, replaying: 3, 7 and 13 min (before: 18, 84 and 162). The original's are kept until the harness
   changes, so a run for a change to the game takes ~13 min (and the whole check, views and all, 16-25). Every course (`ROUNDS='$(ROUNDS_ALL)'`, 18 rounds on each
-  machine): about 35 core-hours the first time, so ~2.5-3 h on agentbox; ~7 core-hours, ~30-40 min, after that.
+  machine): about 35 core-hours the first time, so ~2.5-3 h on 16; ~7 core-hours, ~30-40 min, after that.
   Untried yet.
 - Packing C.CD and C.CB (49 sectors each, ~30 packed): not needed for room now, but would cut the 3 s load after
   the last answer; needs a loader that can unpack over &1100 upwards.
@@ -170,7 +169,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   menu showed (the menu was in the screen's bottom row, hidden by CRTC R6 = 23: it now loads at &4100); the course's
   name appeared in the panel before the display went off (now off first); CTRL+BREAK hung (BASIC with the screen
   output off: CTRL+BREAK reads the start-up options again, so nothing booted; the BREAK intercept now clears the boot
-  bit too, and goes back to the front end). Checked: check, shift_test, views (1620), rounds (2280) on agentbox.
+  bit too, and goes back to the front end). Checked: check, shift_test, views (1620), rounds (2280).
 - Left as it is (Tom's choice, 2026-12-15): after a course file loads, the view is cleared and stays blank for ~2.6 s while the renderer
   sets up, before the first row is drawn (at each round's start with sideways RAM; at every hole on a 32K B). The
   original shows its "PLEASE WAIT LOADING" box over a blank view then. Options: the box again (~45 bytes), the
@@ -200,7 +199,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   BREAK and CTRL+BREAK in play on b, bsw and master.
 - Not a bug: a `make views` log had the B's Pine Isles job stuck at hole 16's fourth shot (the game waiting at the
   scores, `L11E8`), on both discs. Those logs dated from before f252d58, the commit that finished `views.mjs`'s
-  shot playing. Rerun with the current tools, locally and on agentbox, all 90 views of that job match, and the
+  shot playing. Rerun with the current tools, on two machines, all 90 views of that job match, and the
   emulator gives the same times on both machines. An old log in `build/views` can outlive the run that wrote it, so
   check a log's date before reading anything into it. `view_check.sh` now stamps each run's views with the harness
   and emulator that made them (`stamp`), and makes the original's again when that changes, rather than comparing
@@ -226,7 +225,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   shifted 8 times. 0.83 s -> 0.67 s.
 - Each checked against the original's routine on 3000 random inputs (`build/work/maths/multest.mjs`, scratch: both
   discs run to the club menu, the routine called with the same inputs, every byte it changes and every register
-  compared; a deliberate fault shows), then on agentbox: check, shift_test, views (1620), rounds (2280). Means from
+  compared; a deliberate fault shows), then: check, shift_test, views (1620), rounds (2280). Means from
   the tee: b 12.71 -> 11.82 s, bsw 11.68 -> 10.80, master 12.00 -> 11.11; after a shot: b 20.80 -> 19.55, bsw 20.79
   -> 19.42, master 21.09 -> 20.13.
 - Next, by the profile: the panel's text straight to the screen from its font in page &0C (~1.4 s a view, in
@@ -268,8 +267,8 @@ room is left. Every view stays byte for byte the original's. The blank view afte
   less one) would save ~0.27 s of the set-up.
 - C.CB (any machine with sideways RAM) got 1 and 2 but not 3 and 4 here, for want of room: see the next section,
   which moves its renderer into the course's bank.
-- Checked: each change by `make check` and the first holes' views locally; the panel alone and the whole branch on
-  agentbox (check, disc, shift_test, views 1620 the same, rounds 2280 the same). Means over every view, from the tee:
+- Checked: each change by `make check` and the first holes' views; the panel alone and the whole branch by the
+  full check (check, disc, shift_test, views 1620 the same, rounds 2280 the same). Means over every view, from the tee:
   b 11.82 s (after `maths`) -> 10.72 (the panel) -> 9.22, bsw 10.80 -> 9.72 -> 8.78, master 11.11 -> 9.92 -> 8.69
   (the original: b 25.75, master 19.40); after a shot: b 19.55 -> 17.65 -> 15.73, bsw 19.42 -> 17.52 -> 16.15,
   master 20.13 -> 18.03 -> 16.15 (the original: b 28.07, master 25.21).
@@ -377,7 +376,7 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
   checking C.CB, `open()` in `tools/beeb.mjs` needs a way to leave just one bank (its `swram: false` takes them all).
   `make views`, `make views_short` and `make rounds` then get a fourth machine, a third more work. **Changing
   `beeb.mjs`, `views.mjs`, `round.mjs` or jsbeeb makes the originals' kept views and rounds be played again**: the
-  next full check takes ~2 hours on agentbox, not ~20 minutes. So make the harness changes early, and together.
+  next full check takes ~2 hours on 16 cores, not ~20 minutes. So make the harness changes early, and together.
   `views_short` doesn't check that the originals match the harness: run `make views` after such a change.
   jsbeeb may not show a B's RAM repeated in other banks, so test that part of the probe some other way.
 
@@ -510,14 +509,12 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   reassembly; that passing means the setup is right.
 - jsbeeb's tests (`make profile`, `make shift_test`, `make brk_check`) run headless through the local npm packages.
   `.mcp.json` runs the local jsbeeb-mcp for the jsbeeb MCP tools.
-- The repository has a remote, `origin` (public on GitHub). Local branches may be ahead of it: nothing is pushed
-  unless Tom asks.
-- Everything must run locally on one machine with nothing but the above: no target, script or tool may depend on
-  a remote machine. Tom will test a purely local run towards the end of development.
-- Tom's own setup, not part of the project: during development, run long emulator jobs (`make views` above all,
-  one emulator per CPU) on his 16-core Apple Silicon Mac, `ssh agentbox` (passwordless, with https access to GitHub
-  and npm); his usual development Mac is a 4-core Intel, where the full `make views` takes about an hour. How:
-  `rsync -a --delete --exclude /build --exclude /node_modules` the working tree to `~/HoledOut` there (node_modules
-  holds a native module, so run `npm ci` there rather than copying it), `make`, then `make views` under `nohup` with
-  its log in `build/work/`, checking the log for the summary at the end. Its discs come out identical to the local
-  ones. Where `ssh agentbox` doesn't answer, run the same thing locally.
+- The repository has a remote, `origin` (public on GitHub). Nothing is pushed unless Tom asks.
+- Everything runs on the machine the repository is on, with nothing but the above: no target, script or tool may depend
+  on another machine.
+- `make views` and `make rounds` run one emulator per CPU and are the long jobs: the full `make views` takes about 9
+  minutes on 16 cores and about an hour on 4. Run them in the background with a log in `build/work/`, and check the
+  log for the summary at the end.
+- A new clone has no `build/views/orig` or `build/rounds/orig` (the original game's views and rounds), so the first full
+  check makes them, ~2 hours on 16 cores. They can be copied from another clone: their stamps depend on the harness
+  and the emulator, not on where they are.
