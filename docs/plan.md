@@ -193,7 +193,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   handler installed between file operations, so look at this again if Econet matters (noted in `src/layout.6502`).
 - The extend-the-shift-test item below now covers `ORIGINAL = 0`'s new code too: it only runs hole 1 of the original.
 
-## Done on `maths` (not merged): speed for the 32K B within its RAM
+## Done on `maths` (merged into `main`): speed for the 32K B within its RAM
 
 - Where a view's time goes now, hole 1's tee view on a 32K B from the course key (`build/work/prof/view.mjs`, a
   scratch script: by phase, each routine's time with the MOS's charged to its caller): before this branch, load 1.22
