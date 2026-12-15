@@ -2053,6 +2053,59 @@ ENDIF
     ADC #&01                         \ 19CD/19AE 69 01
     STA &71                          \ 19CF/19B0 85 71
     RTS                              \ 19D1/19B2 60
+IF ORIGINAL = 0 AND MASTER = 1
+\ (C.CB) A MOVE (L19D2) or a triangle (L19F0): VDU 25 and the code, which plot_wrch would hold. With nothing held and
+\ the MOS's queue empty, put plot_wrch where those two bytes would leave it (plot_n 2, plot_k the code) and return as
+\ it would (A the code, N and Z from it, C and V clear, X and Y kept); else send them. Then L19DC's point: with a code
+\ held, its first three bytes stored where plot_wrch puts them (&0310-&0312, plot_n 5) and the last sent, which
+\ finishes the PLOT as before.
+.L19D2
+    LDA #&04
+    BNE plot_begin                   \ always
+.L19F0
+    LDA #&F5
+.plot_begin
+    PHA
+    LDA plot_n
+    ORA VDU_QUEUE
+    BNE plot_begin_wrch
+    LDA #&02
+    STA plot_n
+    PLA
+    STA plot_k
+    CLC
+    CLV
+    ORA #&00
+    RTS
+.plot_begin_wrch
+    LDA #&19
+    JSR OSWRCH
+    PLA
+    JMP OSWRCH
+.L19DC
+    LDA plot_n
+    CMP #&02
+    BNE L19DC_wrch
+    LDA &40
+    STA &0310
+    LDA &41
+    STA &0311
+    LDA &43
+    STA &0312
+    LDA #&05
+    STA plot_n
+    LDA &44
+    JMP OSWRCH
+.L19DC_wrch
+    LDA &40
+    JSR OSWRCH
+    LDA &41
+    JSR OSWRCH
+    LDA &43
+    JSR OSWRCH
+    LDA &44
+    JMP OSWRCH
+ELSE
 .L19D2
     LDA #&19                         \ 19D2/19B3 A9 19
     JSR OSWRCH                       \ 19D4/19B5 20 EE FF
@@ -2072,6 +2125,7 @@ ENDIF
     JSR OSWRCH                       \ 19F2/19D3 20 EE FF
     LDA #&F5                         \ 19F5/19D6 A9 F5
     JMP OSWRCH                       \ 19F7/19D8 4C EE FF
+ENDIF
 .L19FA
     LDY #&00                         \ 19FA/19DB A0 00
     LDA (&37),Y                      \ 19FC/19DD B1 37
