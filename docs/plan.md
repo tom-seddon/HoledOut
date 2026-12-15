@@ -4,7 +4,11 @@ Written 2026-12-13 for a new session (on another computer) to pick up from. Read
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-13):** the renderer work is at a good point and merged into `main` (not pushed): Tom
+**Latest (2026-12-15):** branch `speed`, not merged: the 32K B's speed-ups, then C.CB's renderer moved into its
+sideways RAM bank with more speed-ups, so a machine with sideways RAM now draws a view faster than a 32K B (see "Done
+on `speed`", both sections). The full agentbox run on the bank work is still to do.
+
+**Where things stood (2026-12-13):** the renderer work is at a good point and merged into `main` (not pushed): Tom
 tried the discs, finds them usefully quicker, and has paused it there. The loader and compression (A below) is on the
 `loader` branch, not yet merged: all six courses on one 40 track disc (`make disc`), with no `*SAVE`s, loading much
 quicker on a B and starting much sooner on a Master.
@@ -250,8 +254,8 @@ room is left. Every view stays byte for byte the original's. The blank view afte
   ~35 bytes that C.CD hasn't got.
 - 5, the divide: not done, for want of room. Skipping the steps that can only shift (as many as the divisor has bits,
   less one) would save ~0.27 s of the set-up.
-- C.CB (any machine with sideways RAM) gets 1 and 2 but not 3 and 4: it has 2 bytes free. Its bank has room
-  (&B600-&BFFF after a course's 54 pages) if the renderer paged it in around each triangle.
+- C.CB (any machine with sideways RAM) got 1 and 2 but not 3 and 4 here, for want of room: see the next section,
+  which moves its renderer into the course's bank.
 - Checked: each change by `make check` and the first holes' views locally; the panel alone and the whole branch on
   agentbox (check, disc, shift_test, views 1620 the same, rounds 2280 the same). Means over every view, from the tee:
   b 11.82 s (after `maths`) -> 10.72 (the panel) -> 9.22, bsw 10.80 -> 9.72 -> 8.78, master 11.11 -> 9.92 -> 8.69
@@ -259,6 +263,41 @@ room is left. Every view stays byte for byte the original's. The blank view afte
   master 20.13 -> 18.03 -> 16.15 (the original: b 28.07, master 25.21).
 - RAM now: C.CD 7 bytes free below &4100, C.CB 2, DRIVER 4, the low section 0, page 1 &019B-&019F (the hook is
   &0100-&019A, its `guard` &01A0), page 3 &03DC-&03DF. Pages 9-&0BDF hold the golfer's sprites (`SPT`), not free.
+
+## Done on `speed` (Tom, 2026-12-15): C.CB's renderer in the course's sideways RAM bank, and faster than the B's
+
+Tom: "the sideways RAM version should ideally end up faster than the unexpanded version". A course is 18 holes of
+&300 bytes unpacked, so its bank always has &B600-&BFFF (2,560 bytes) free; C.CB's renderer and its new speed-ups go
+there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
+
+- `src/render.6502` is the renderer (`L1A8F` to the end of the edge walk), moved out of `holedout.6502`: C.CD and
+  the original builds `INCLUDE` it in place, C.CB in the section `bank` (org `BANK_CODE` = &B600, written as `C.SWR`;
+  the other builds write it empty). `layout.6502` works out `BANK_CODE`, `BANK_PAGES` and `BANK_ROWS`.
+- Start-up (C.CB) loads `C.SWR` into the screen (keeping the panel's columns of the rows it covers in &4100 up), pages
+  in the bank (`M2EE9`) and leaves it paged in for good, copies the code to &B600, and puts the screen back. The MOS
+  pages back &F4's bank after its calls. VDUV still points at `L1A9F` in main RAM, a stub that pages the bank in
+  again and jumps to `bank_vduv`.
+- In the bank, each a commit, checked as below:
+  - edges with x moving more than y and a major delta up to &7FFF, and edges with y moving more and a delta up to
+    &80, a row at a time (`edge_fast`, `edge_fasty`); only deltas of &8000 or more step a pixel at a time (none in
+    hole 1's tee view);
+  - the fill: a row's whole bytes stored by an unrolled run (`fill_cols`, entered at the first column with an RTS
+    planted after the last), its ends merged as C.CD's are, its colours worked out once a triangle;
+  - the trees' sort (`L1F96`) an insertion sort (`sort_trees`);
+  - the divide (`L2259`) starts with the divisor and dividend lined up, skipping the steps that can only shift
+    (`div_bank`; tested on 3000 cases against the original: the same, 2375 -> 1134 cycles on average).
+- In C.CB's main code: `L19D2`, `L19F0` and `L19DC` hand their PLOTs to `plot_wrch` without the OSWRCH calls for
+  VDU 25 and its first bytes; and OSWRCH goes first to `wrch_cb`, which drops the panel printer's VDU 26 and VDU 24
+  when they would set what the last ones set, with nothing sent between (and a VDU 5 in VDU 5 mode).
+- Checked, for now (Tom wanted shorter checks this time, the full run when he's away): `make check` and the views of
+  Glen Aigre 1-9 and Eagle's Nest 1-3, from the tee and after two shots, on b, bsw and master: 108 the same after each
+  step. Means on those, from the tee / after a shot: before, bsw 8.02 / 14.84 (the renderer just moved), master
+  7.96 / 14.90, b 9.02 / 14.84; now bsw 6.15 / 13.18, master 6.04 / 13.11 (b unchanged). Shot views include the club
+  menu, the meter and the flight, so most of their time doesn't change.
+- **Still to do: the full run on agentbox** (`make check disc shift_test views rounds`, all 1620 views and 2280
+  rounds), not yet run on this work.
+- Room now: the bank 428 bytes free (&BE54-&BFFF), C.CB's main code about 430 below &4100. Not done: the outlines'
+  pixels inside the fill (~0.15 s a view), a table multiply (~0.2 s, needs ~1 KB).
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
