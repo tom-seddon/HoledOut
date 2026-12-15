@@ -155,7 +155,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   name appeared in the panel before the display went off (now off first); CTRL+BREAK hung (BASIC with the screen
   output off: CTRL+BREAK reads the start-up options again, so nothing booted; the BREAK intercept now clears the boot
   bit too, and goes back to the front end). Checked: check, shift_test, views (1620), rounds (2280) on agentbox.
-- Open (Tom to choose): after a course file loads, the view is cleared and stays blank for ~2.6 s while the renderer
+- Left as it is (Tom's choice, 2026-12-15): after a course file loads, the view is cleared and stays blank for ~2.6 s while the renderer
   sets up, before the first row is drawn (at each round's start with sideways RAM; at every hole on a 32K B). The
   original shows its "PLEASE WAIT LOADING" box over a blank view then. Options: the box again (~45 bytes), the
   display off until drawing starts, or leave it.
@@ -217,6 +217,13 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   DRIVER, where the old printer's code would make room), then the triangles' PLOTs straight to the renderer rather
   than through OSWRCH (up to ~1.6 s; the MOS's graphics cursor must end up the same). The divide could skip leading
   zero bits too, given room.
+
+## Next on `speed` (Tom's choice, 2026-12-15): the rest of the 32K B's speed-ups, one branch, a commit each
+
+In this order, each checked as the maths was (views and rounds on agentbox) and its time measured: 1. the panel's text
+straight to the screen; 2. the triangles' PLOTs straight to the renderer; 3. a faster edge setup; 4. the fill's single
+pixels at the ends of spans; 5. the divide skipping leading zero bits, if room is left. Every view stays byte for byte
+the original's. The blank view after a hole loads on a 32K B (below, "Open") is left as it is: the speed-ups shorten it.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
