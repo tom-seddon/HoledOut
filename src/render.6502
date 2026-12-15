@@ -699,11 +699,21 @@ ELSE
 \ (y beyond &80FF) can't be stored, so the walk stops there. A level edge stores just its first point.
     LDA &72
     CMP &76
-    BNE edge_row
+    BNE edge_walk
     LDA &73
     CMP &77
-    BNE edge_row
+    BNE edge_walk
     JMP edge_store                   \ level: its first point, and done
+.edge_walk
+IF MASTER
+    LDA &0328                        \ x moving more than y (0), and the major delta at most &80: edge_fast
+    ORA &7D
+    BNE edge_row
+    LDA &7C
+    CMP #&81
+    BCS edge_row
+    JMP edge_fast
+ENDIF
 .edge_row                            \ (&70-&73) is the row's first point
     JSR edge_store
 .edge_step                           \ Bresenham: the error (&78/&79) plus the minor delta (&7A/&7B), the original's
@@ -759,4 +769,198 @@ ELSE
     BNE edge_row
 .edge_done
     RTS
+IF MASTER
+\ With sideways RAM (C.CB), an edge whose x moves more than its y, by at most &80, a row at a time: the steps in a
+\ row counted with the error as 8 bits less the major delta (t = err - major, -&80 to -1, so t + minor stays within
+\ a signed byte, and is negative, with C clear, until the row's last step: the same steps as the 16-bit sum, which
+\ can't wrap here), and the row's first point stored as a candidate for its min and its last for its max (or the
+\ other way round going left): with first <= last that is what storing both as both does.
+.edge_fast
+    LDA &7A                          \ the minor delta (1 to &80: a level edge is done already)
+    STA edge_fast_minor + 1
+    STA edge_fast_lminor + 1
+    LDA &7C                          \ the major delta
+    STA edge_fast_major + 1
+    STA edge_fast_lmajor + 1
+    STA edge_fast_err + 1
+    LDA #&00
+    SEC
+    SBC &7C
+    STA &78                          \ t for an error of 0
+    LDA &0329
+    BPL edge_fast_row
+    JMP edge_fast_left
+.edge_fast_row                       \ x going right
+    LDX #&00                         \ the steps in this row before its last
+    LDA &78
+    CLC
+.edge_fast_step
+.edge_fast_minor
+    ADC #&00
+    BPL edge_fast_over
+    INX
+    BNE edge_fast_step               \ always
+.edge_fast_over                      \ the row's last step: take the major delta off
+    SEC
+.edge_fast_major
+    SBC #&00
+    STA &78
+    LDA &73
+    CMP #&80
+    BNE edge_fast_off                \ a row off the tables
+    LDA &72
+    EOR #&FF
+    TAY
+    STX edge_fast_steps + 1
+    LDA &70                          \ the first point, x clamped to 0-255, for the min
+    LDX &71
+    CPX #&80
+    BEQ edge_fast_first
+    LDA #&00
+    BCC edge_fast_first
+    LDA #&FF
+.edge_fast_first
+    CMP &0E00,Y
+    BCS edge_fast_last
+    STA &0E00,Y
+.edge_fast_last                      \ x on to the last point
+    LDA &70
+    CLC
+.edge_fast_steps
+    ADC #&00
+    STA &70
+    BCC edge_fast_last_x
+    INC &71
+.edge_fast_last_x
+    LDX &71                          \ the last point, clamped, for the max
+    CPX #&80
+    BEQ edge_fast_max
+    LDA #&00
+    BCC edge_fast_max
+    LDA #&FF
+.edge_fast_max
+    CMP &0F00,Y
+    BCC edge_fast_next
+    STA &0F00,Y
+.edge_fast_next                      \ x on past the last point, y up a row
+    INC &70
+    BNE edge_fast_y
+    INC &71
+.edge_fast_y
+    INC &72
+    BNE edge_fast_yend
+    INC &73
+    LDA &73
+    CMP #&81
+    BEQ edge_fast_done               \ above the tables
+.edge_fast_yend
+    LDA &72
+    CMP &76
+    BNE edge_fast_row
+    LDA &73
+    CMP &77
+    BNE edge_fast_row
+.edge_fast_done
+    LDA &78                          \ the error as the step at a time leaves it
+    CLC
+.edge_fast_err
+    ADC #&00
+    STA &78
+    RTS
+.edge_fast_off                       \ off the tables: x on to the last point and past it
+    TXA
+    SEC
+    ADC &70
+    STA &70
+    BCC edge_fast_y
+    INC &71
+    BCS edge_fast_y                  \ always
+\ x going left: the first point for the max, the last for the min
+.edge_fast_left
+    LDX #&00
+    LDA &78
+    CLC
+.edge_fast_lstep
+.edge_fast_lminor
+    ADC #&00
+    BPL edge_fast_lover
+    INX
+    BNE edge_fast_lstep              \ always
+.edge_fast_lover
+    SEC
+.edge_fast_lmajor
+    SBC #&00
+    STA &78
+    LDA &73
+    CMP #&80
+    BNE edge_fast_loff
+    LDA &72
+    EOR #&FF
+    TAY
+    LDA &70
+    STX edge_fast_lsteps + 1
+    LDX &71
+    CPX #&80
+    BEQ edge_fast_lfirst
+    LDA #&00
+    BCC edge_fast_lfirst
+    LDA #&FF
+.edge_fast_lfirst
+    CMP &0F00,Y
+    BCC edge_fast_llast
+    STA &0F00,Y
+.edge_fast_llast                     \ x back to the last point
+    LDA &70
+    SEC
+.edge_fast_lsteps
+    SBC #&00
+    STA &70
+    BCS edge_fast_llast_x
+    DEC &71
+.edge_fast_llast_x
+    LDX &71
+    CPX #&80
+    BEQ edge_fast_lmin
+    LDA #&00
+    BCC edge_fast_lmin
+    LDA #&FF
+.edge_fast_lmin
+    CMP &0E00,Y
+    BCS edge_fast_lnext
+    STA &0E00,Y
+.edge_fast_lnext                     \ x on past the last point, y up a row
+    LDA &70
+    BNE edge_fast_lx
+    DEC &71
+.edge_fast_lx
+    DEC &70
+.edge_fast_ly
+    INC &72
+    BNE edge_fast_lyend
+    INC &73
+    LDA &73
+    CMP #&81
+    BEQ edge_fast_ldone
+.edge_fast_lyend
+    LDA &72
+    CMP &76
+    BNE edge_fast_lagain
+    LDA &73
+    CMP &77
+    BNE edge_fast_lagain
+.edge_fast_ldone
+    JMP edge_fast_done
+.edge_fast_lagain
+    JMP edge_fast_left
+.edge_fast_loff                      \ off the tables: x back to the last point and past it
+    STX edge_fast_loffs + 1
+    LDA &70
+    CLC                              \ (- steps - 1)
+.edge_fast_loffs
+    SBC #&00
+    STA &70
+    BCS edge_fast_ly
+    DEC &71
+    BCC edge_fast_ly                 \ always
+ENDIF
 ENDIF
