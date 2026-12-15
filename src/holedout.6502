@@ -2105,6 +2105,90 @@ IF ORIGINAL = 0 AND MASTER = 1
     JSR OSWRCH
     LDA &44
     JMP OSWRCH
+
+\ (C.CB) OSWRCH, in front of plot_wrch. After each character the panel printer (L0646) sends VDU 26 and VDU 24 round
+\ the view (L07B2, from its end): those set the windows, the origin and the cursor to the same values whatever they
+\ were, so sent again with nothing in between they change nothing the game sees (only the MOS's scratch and queue).
+\ wrch_quiet (bit 7) says they were the last thing sent; then they are held as they come (wrch_pos: L07B2's bytes
+\ still to come + 1) and dropped, or, if a byte differs, sent after all with it. A VDU 5 with VDU 5 mode on already
+\ (&D0 bit 5) is dropped too. Any byte sent clears wrch_quiet; one that ends the sequence sets it. Bytes dropped
+\ return with A, X and Y kept, as the callers need.
+wrch_in = wrch_cb
+.wrch_cb
+    STX wrch_x
+    LDX wrch_pos
+    BNE wrch_seq
+    LDX VDU_QUEUE                    \ only a byte that starts a command
+    BNE wrch_send
+    LDX plot_n
+    BNE wrch_send
+    CMP #&05
+    BEQ wrch_vdu5
+    CMP L07B2 + 9                    \ VDU 26: the sequence starts
+    BNE wrch_send
+    LDX #9
+    STX wrch_pos
+    BIT wrch_quiet
+    BMI wrch_drop
+    BPL wrch_pass                    \ always: sent, and watched
+.wrch_vdu5
+    PHA
+    LDA &D0
+    AND #&20
+    BEQ wrch_vdu5_send
+    PLA
+.wrch_drop
+    LDX wrch_x
+    RTS
+.wrch_vdu5_send
+    PLA
+.wrch_send
+    LDX #&00
+    STX wrch_quiet
+.wrch_pass
+    LDX wrch_x
+    JMP plot_wrch
+.wrch_seq                            \ X = the bytes of L07B2 still to come + 1
+    CMP L07B2 - 1,X
+    BNE wrch_differs
+    DEX
+    STX wrch_pos
+    BIT wrch_quiet
+    BMI wrch_drop                    \ held
+    CPX #&00
+    BNE wrch_pass                    \ sent, more to come
+    LDX #&80                         \ the last, sent: now they were the last thing sent
+    STX wrch_quiet
+    BNE wrch_pass                    \ always
+.wrch_differs
+    STX wrch_differs_at              \ L07B2's bytes from 9 down to this one were held
+    LDX #&00
+    STX wrch_pos
+    BIT wrch_quiet
+    BPL wrch_send
+    STX wrch_quiet                   \ held: send them now, then this byte
+    PHA
+    TYA
+    PHA
+    LDY #9
+.wrch_replay
+    LDA L07B2,Y
+    JSR plot_wrch
+    DEY
+    CPY wrch_differs_at
+    BCS wrch_replay
+    PLA
+    TAY
+    PLA
+    JMP wrch_pass
+.wrch_x
+    EQUB &00
+.wrch_pos
+    EQUB &00
+.wrch_quiet
+    EQUB &00
+.wrch_differs_at
+    EQUB &00
 ELSE
 .L19D2
     LDA #&19                         \ 19D2/19B3 A9 19
@@ -2125,6 +2209,9 @@ ELSE
     JSR OSWRCH                       \ 19F2/19D3 20 EE FF
     LDA #&F5                         \ 19F5/19D6 A9 F5
     JMP OSWRCH                       \ 19F7/19D8 4C EE FF
+IF ORIGINAL = 0
+wrch_in = plot_wrch
+ENDIF
 ENDIF
 .L19FA
     LDY #&00                         \ 19FA/19DB A0 00
@@ -6368,9 +6455,9 @@ ENDIF
     LDA #0
     STA plot_n
     SEI
-    LDA #LO(plot_wrch)
+    LDA #LO(wrch_in)                 \ plot_wrch, or C.CB's filter in front of it
     STA WRCHV
-    LDA #HI(plot_wrch)
+    LDA #HI(wrch_in)
     STA WRCHV + 1
     CLI
     JSR span_dirty_all
