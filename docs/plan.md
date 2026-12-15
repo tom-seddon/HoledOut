@@ -218,7 +218,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   than through OSWRCH (up to ~1.6 s; the MOS's graphics cursor must end up the same). The divide could skip leading
   zero bits too, given room.
 
-## Done on `course-maps` (not merged): the course data, and maps
+## Done on `course-maps` (merged into `main`): the course data, and maps
 
 - The course and hole data format, from the code that reads it: `docs/course_format.md` (where the courses are on
   each disc and in memory, a hole's trees, areas and fixed fields, the units: 16 to the yard, the cup at the origin;
