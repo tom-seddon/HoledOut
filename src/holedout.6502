@@ -108,6 +108,9 @@ ENDIF
     LDA #&07                         \ 04BE/04BE A9 07
     JSR OSWRCH                       \ 04C0/04C0 20 EE FF
     JSR L04F7                        \ 04C3/04C3 20 F7 04
+IF ORIGINAL = 0
+    JSR &1146                        \ club_pace (C.CD's and C.CB's at the same address)
+ENDIF
 .L04C6
     JSR L0426                        \ 04C6/04C6 20 26 04
     BNE L04D5                        \ 04C9/04C9 D0 0A
@@ -849,6 +852,18 @@ IF ORIGINAL
     startup_a
 ELSE
     JMP startup                      \ DRIVER, shared by both machines, enters here
+\ The club menu's pace (DRIVER's L04BE calls it after drawing each club): the original stepped as fast as it could
+\ draw the club's name, 298 ms on a B (225 on a Master), which held a key's repeat to some 3 a second; the faster
+\ panel text took that to 65 ms on a B and 34 with sideways RAM. Waiting this many vsyncs after the drawing brings
+\ both back to 15 frames (300 ms) a step.
+.club_pace
+    ASSERT club_pace = &1146, "DRIVER's call to club_pace moved"
+IF MASTER
+    LDX #14                          \ (drawing 34 ms: the first vsync waited for ends the 2nd frame)
+ELSE
+    LDX #12                          \ (drawing 65 ms: the 4th)
+ENDIF
+    JMP L2CFA
 ENDIF
 IF ORIGINAL = 0
 .M1165                               \ a new round: the course menu (L2F0B), then hole 1
@@ -4239,7 +4254,11 @@ ENDIF
     BPL L2A81                        \ 2A84/2A65 10 FB
     JSR L2C5B                        \ 2A86/2A67 20 5B 2C
 .L2A89
+IF ORIGINAL
     LDX #&02                         \ 2A89/2A6A A2 02
+ELSE
+    LDX #&03                         \ the aim's pace: in the original, drawing the marker ran past the next vsync, so
+ENDIF                                \ a step took 3 frames; now it takes less than one, so wait for 3 as it did
     JSR L2CFA                        \ 2A8B/2A6C 20 FA 2C
     JSR L2CE9                        \ 2A8E/2A6F 20 E9 2C
     DEC &70                          \ 2A91/2A72 C6 70

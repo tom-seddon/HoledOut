@@ -294,6 +294,13 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
   step. Means on those, from the tee / after a shot: before, bsw 8.02 / 14.84 (the renderer just moved), master
   7.96 / 14.90, b 9.02 / 14.84; now bsw 6.15 / 13.18, master 6.04 / 13.11 (b unchanged). Shot views include the club
   menu, the meter and the flight, so most of their time doesn't change.
+- The club menu and the aim had no pace of their own but the drawing (Tom: the club menu's key repeat "feels much too
+  fast"). A step with a key held, original -> faster drawing: the club menu 298 ms on a B (225 on a Master) -> 65 (34
+  with sideways RAM), the aim 60 -> 40 ms on all. Now the club menu waits for vsyncs after drawing (`club_pace`, at
+  &1146 for DRIVER's call) to 300 ms a step on all, and the aim waits for 3 vsyncs rather than 2, 60 ms as before. The
+  power meter waits for a vsync each turn and is as it was. The ball's flight is quicker, 100 -> 80 ms a step (it waits
+  for 4 vsyncs a step and its maths now fits in one frame fewer): left so, Tom to decide. The harness's view times
+  include the menu's first draw, so they rose ~0.3 s with this.
 - **Still to do: the full run on agentbox** (`make check disc shift_test views rounds`, all 1620 views and 2280
   rounds), not yet run on this work.
 - Room now: the bank 428 bytes free (&BE54-&BFFF), C.CB's main code about 430 below &4100. Not done: the outlines'
