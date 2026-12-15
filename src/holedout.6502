@@ -307,6 +307,7 @@ ENDIF
 .L0642
     JSR L0646                        \ 0642/0642 20 46 06
     TXA                              \ 0645/0645 8A
+IF ORIGINAL
 .L0646
     TAY                              \ 0646/0646 A8
     TXA                              \ 0647/0647 8A
@@ -407,7 +408,6 @@ ENDIF
     CLC                              \ 06E0/06E0 18
     ADC #&18                         \ 06E1/06E1 69 18
     JMP L06DD                        \ 06E3/06E3 4C DD 06
-IF ORIGINAL
 .L06E6
     STA &26                          \ 06E6/06E6 85 26
     JSR L0707                        \ 06E8/06E8 20 07 07
@@ -425,94 +425,6 @@ IF ORIGINAL
     PLA                              \ 0702/0702 68
     TAX                              \ 0703/0703 AA
     JMP L1124                        \ 0704/0704 4C 24 11
-ELSE
-\ The cell is cleared straight on the screen, not by printing a solid block in colour 0 with VDU 5, which the MOS
-\ plots a pixel at a time (about 26,000 cycles a cell). A space is printed in its place, to move the graphics cursor
-\ on just as the block did.
-.L06E6
-    STA &26
-    JSR L0707                        \ to the cell
-    LDA #' '
-    JSR OSWRCH                       \ on as far as the block went
-    JSR L0707                        \ and back
-    \ Clear the pixels the block would have, in the panel's graphics window (x &0407-&04F7, y &0003-&02FF, origin
-    \ &040B,0; MODE 1, screen rows from &3000): from x &26 + 4 * 0-7 and y (&29,&28) - 4 * 0-7, which is pixels
-    \ 258 + &26 / 4 on (&26 is a multiple of 8) up to 317, and rows 47 + 10 * &24 on, from 64 to 255.
-    LDA &24
-    CMP #21
-    BCS cell_done                    \ below the window
-    ASL A
-    ASL A
-    ADC &24
-    ASL A
-    ADC #47
-    STA &29                          \ the top row
-    ADC #8
-    STA cell_rows_end+1
-    LDA &26
-    LSR A
-    LSR A
-    ADC #2
-    STA &28                          \ the first pixel, less 256
-    ADC #8
-    STA cell_px_end+1
-    TYA
-    PHA
-.cell_row
-    LDA &29
-    CMP #64
-    BCC cell_next                    \ above the window
-    TAX
-    AND #7
-    ASL A
-    STA &26
-    TXA
-    LSR A
-    LSR A
-    LSR A
-    STA &27
-    ASL A
-    ASL A
-    ADC &27
-    LSR A                            \ 5 * the character row / 2, and its low bit in C
-    ROR &26                          \ (row AND 7) + &80 * that bit
-    ADC #&32
-    STA &27                          \ (&26) = &3200 + &280 * the character row + (row AND 7): the row at pixel 256
-    LDA &28
-    STA &25
-.cell_px
-    LDA &25
-.cell_px_end
-    CMP #0
-    BCS cell_next
-    CMP #62
-    BCS cell_next                    \ right of the window
-    AND #&FC
-    ASL A
-    TAY
-    LDA &25
-    AND #3
-    TAX
-    LDA (&26),Y
-    AND cell_mask,X
-    STA (&26),Y
-    INC &25
-    BNE cell_px                      \ always
-.cell_next
-    INC &29
-    LDA &29
-.cell_rows_end
-    CMP #0
-    BNE cell_row
-    PLA
-    TAY
-.cell_done
-    LDX &036D
-    JMP L1124
-.cell_mask
-    EQUB &77, &BB, &DD, &EE          \ AND masks for MODE 1 pixels 0-3 in a byte
-ENDIF
-IF ORIGINAL
 .L0707
     LDA #&19                         \ 0707/0707 A9 19
     LDX #&00                         \ 0709/0709 A2 00
@@ -523,6 +435,200 @@ IF ORIGINAL
     CPX #&06                         \ 0711/0711 E0 06
     BNE L070B                        \ 0713/0713 D0 F6
     RTS                              \ 0715/0715 60
+ELSE
+\ The panel printer, improved. The original printed each character with the MOS in VDU 5 mode, in a graphics window
+\ round the panel with the origin moved there, after a solid block in colour 0 to clear the cell: about 50 OSWRCH calls
+\ and the MOS plotting each pixel, some 18,000 cycles a character. Here the cell is cleared and the character drawn
+\ straight on the screen, clipped as the MOS clipped it to the window (put_char). The VDU 5 the original's window
+\ setting ended with is still sent, and the VDU 26, VDU 24 and VDU 23 (&9F as the ball) it sent after each character,
+\ so the MOS is left as it was but for its plotting workspace (&0330-&0339, which varied anyway).
+.L0646
+    TAY
+    TXA
+    PHA
+    CPY #&3A
+    BEQ print_3a
+    LDA #&05
+    JSR OSWRCH                       \ VDU 5
+    CPY #&1F
+    BCC L06AA                        \ a column or row to move to
+    JSR put_char
+.L0689
+    INC &23
+    LDA &23
+    CMP #&0A
+    BNE L0697
+    INC &24
+    LDA #&00
+    STA &23
+.L0697
+    LDX #&09
+.L0699
+    LDA L07B2,X
+    JSR OSWRCH                       \ VDU 26, VDU 24 round the view
+    DEX
+    BPL L0699
+    LDX #&28
+    JSR L053B                        \ &9F the ball again
+    PLA
+    TAX
+    RTS
+.print_3a                            \ &3A: L076A's flag as &9F, by the MOS where its graphics cursor is, as before
+    LDX #&20
+    JSR L053B
+    LDA #&9F
+    JSR OSWRCH
+    JMP L0689
+.L06AA                               \ the column (&22 = 0), then the row (1)
+    TYA
+    LDX &22
+    STA &23,X
+    BNE L06B5
+    INC &22
+    BNE L0697                        \ always
+.L06B5
+    DEC &22
+    JMP L0697
+
+\ Character Y (&1F-&FF but &3A) in the panel's cell at column &23, row &24, as the original drew it: the cell, 8 x 8
+\ pixels from pixel 258 + 6 * &23 and screen line 47 + 10 * &24, cleared and the character's set pixels drawn in the
+\ graphics colour (&036D, with GCOL 0 as L1124 sets it), all within the panel's graphics window (pixels 257-317, lines
+\ 64-255). Codes below &30 are blank; &30 is O; &36-&40 are L076A's, defined as &9F as the original did; the rest
+\ are characters &80 on (+&3F, or +&69 below &3B). The definition is read with OSWORD 10. The screen is the MOS's
+\ MODE 1 (from &3000; the CRTC shows it from &4400, line 64). Uses &25-&29 and &03B3-&03BE.
+panel_glyph = &03B3                  \ OSWORD 10's block: the character, then its 8 rows (&03B3-&03BB)
+panel_line = &03BC                   \ the line being drawn
+panel_x0 = &03BD                     \ the cell's first pixel, from 256
+panel_tmp = &03BE
+panel_def = &03BF                    \ L076A's character last defined as &9F, by L053B (&FF: none yet)
+.put_char
+    LDA &24
+    CMP #21
+    BCC put_char_in
+    RTS                              \ below the window (a column past 9 is right of it: no pixel is drawn)
+.put_char_in
+    LDX #&FF
+    TYA
+    CMP #&30
+    BCS put_char_glyph
+    LDX #&00                         \ blank: the rows masked to nothing
+.put_char_glyph
+    STX put_char_gmask+1
+    BCC put_char_place
+    BNE put_char_1
+    LDA #&4F
+.put_char_1
+    CMP #&36
+    BCC put_char_font
+    CMP #&41
+    BCS put_char_font
+    ADC #&02
+    AND #&07
+    ASL A
+    ASL A
+    ASL A
+    TAX
+    JSR L053B
+    LDA #&9F
+    BNE put_char_read                \ always
+.put_char_font
+    CMP #&3B
+    BCS put_char_2
+    ADC #&2A
+.put_char_2
+    CLC
+    ADC #&3F
+.put_char_read
+    STA panel_glyph
+    LDX #LO(panel_glyph)
+    LDY #HI(panel_glyph)
+    LDA #&0A
+    JSR OSWORD
+.put_char_place
+    LDA &036D
+    AND #&03
+    TAX
+    LDA put_char_colours,X
+    STA put_char_colour+1
+    LDA &23                          \ the cell's first pixel from 256, 2 + 6 * &23, and its end, at most 62 (pixel
+    ASL A                            \ 318, the first right of the window)
+    ADC &23
+    ASL A
+    ADC #&02
+    STA panel_x0
+    ADC #&08
+    CMP #62
+    BCC put_char_end
+    LDA #62
+.put_char_end
+    STA put_char_xend+1
+    LDA &24                          \ the first line, 47 + 10 * &24
+    ASL A
+    ASL A
+    ADC &24
+    ASL A
+    ADC #47
+    STA panel_line
+    LDA #&00
+    STA &25                          \ the character's row
+.put_char_row
+    LDA panel_line
+    CMP #64
+    BCC put_char_next                \ above the window
+    TAX                              \ (&26) = &3200 + &280 * (line DIV 8) + (line AND 7): the line at pixel 256
+    AND #&07
+    ASL A
+    STA &26
+    TXA
+    LSR A
+    LSR A
+    LSR A
+    STA &27
+    ASL A
+    ASL A
+    ADC &27
+    LSR A
+    ROR &26
+    ADC #&32
+    STA &27
+    LDY &25
+    LDA panel_glyph + 1,Y
+.put_char_gmask
+    AND #&FF
+    STA &28                          \ the row's pixels, the next at the top
+    LDA panel_x0
+    STA &29                          \ the pixel from 256
+.put_char_pixel
+    LDA &29
+.put_char_xend
+    CMP #&00
+    BCS put_char_next
+    AND #&FC
+    ASL A
+    TAY
+    LDA &29
+    AND #&03
+    TAX
+    LDA (&26),Y
+    AND put_char_keep,X              \ cleared
+    ASL &28
+    BCC put_char_set
+    STA panel_tmp                    \ and set in the colour
+    LDA put_char_bits,X
+.put_char_colour
+    AND #&FF
+    ORA panel_tmp
+.put_char_set
+    STA (&26),Y
+    INC &29
+    BNE put_char_pixel               \ always
+.put_char_next
+    INC panel_line
+    INC &25
+    LDA &25
+    CMP #&08
+    BNE put_char_row
+    RTS
 ENDIF
 .L0716
     CMP #&30                         \ 0716/0716 C9 30
@@ -6791,6 +6897,8 @@ IF ORIGINAL = 0
     DEX
     BPL startup_low
     JSR span_dirty_all
+    LDA #&FF
+    STA panel_def                    \ &9F not yet defined by L053B
     startup_a
 IF MASTER
     LDA &6F                          \ the sideways RAM bank the front end found (its &8F, copied by R%)
@@ -6798,11 +6906,16 @@ IF MASTER
 ENDIF
     JMP M1165
 \ Some of DRIVER, moved to the MOS's printer buffer (&0880-&08BF, unused: the game prints nothing) to make room for
-\ its cell clear. Both C.CD and C.CB carry it, the same bytes at the same address, as DRIVER is shared.
+\ the panel printer. Both C.CD and C.CB carry it, the same bytes at the same address, as DRIVER is shared.
 .low_load
 SECTION low, org = &0880, guard = &08C0
 .low_start
+\ &9F defined as L076A's character from X: only if it isn't that already (panel_def; nothing else defines &9F), as
+\ after every panel character the ball would be defined again. Y = 0 and C clear at the end, as the definition left them.
 .L053B
+    CPX panel_def
+    BEQ L053B_same
+    STX panel_def
     LDA #&17                         \ 053B/053B A9 17
     JSR OSWRCH                       \ 053D/053D 20 EE FF
     LDA #&9F                         \ 0540/0540 A9 9F
@@ -6815,20 +6928,18 @@ SECTION low, org = &0880, guard = &08C0
     DEY                              \ 054E/054E 88
     BNE L0547                        \ 054F/054F D0 F6
     RTS                              \ 0551/0551 60
-.L0707
-    LDA #&19                         \ 0707/0707 A9 19
-    LDX #&00                         \ 0709/0709 A2 00
-.L070B
-    JSR OSWRCH                       \ 070B/070B 20 EE FF
-    LDA &25,X                        \ 070E/070E B5 25
-    INX                              \ 0710/0710 E8
-    CPX #&06                         \ 0711/0711 E0 06
-    BNE L070B                        \ 0713/0713 D0 F6
-    RTS                              \ 0715/0715 60
-.L07A2
-    EQUB &05,&00,&00,&04,&0B,&1D,&02,&FF,&04,&F7,&00,&03,&04,&07,&18,&1A        \ 07A2/07A2 ................
+.L053B_same
+    LDY #&00
+    CLC                              \ (OSWRCH returns with C clear: the panel printer's callers see it)
+    RTS
 .L07B2
     EQUB &02,&FF,&03,&FF,&00,&00,&00,&00,&18,&1A                                \ 07B2/07B2 ..........
+.put_char_colours                    \ colours 0-3's bytes
+    EQUB &00, &0F, &F0, &FF
+.put_char_keep                       \ MODE 1: a byte's pixels 0-3 are bits 7 and 3, 6 and 2, 5 and 1, 4 and 0
+    EQUB &77, &BB, &DD, &EE
+.put_char_bits
+    EQUB &88, &44, &22, &11
 .low_end
 ENDSECTION
 ENDIF
