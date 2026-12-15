@@ -39,16 +39,14 @@ for (const k of front.split(",")) {
 }
 const menu = improved || master;
 for (const k of menu ? ["C", "Y"] : [course, "C", "Y"]) await typeKeys(s, k);
+// The course key, from the menu (and the RETURN type() adds, which the round's end takes from the keyboard buffer).
+// With a fast menu the hole starts to load while it's being typed: the hook below sees it there.
+let choosing = !menu; // whether the hook below takes L2F0B's loads: from the course key on (not the menu's own)
 async function chooseCourse(key) {
+    choosing = false;
     await s.runUntilAddress(improved ? L.poll : L.L2F44, 120); // the menu waiting for a key, once it has loaded
+    choosing = true;
     await typeKeys(s, key, 0);
-}
-if (menu) {
-    for (let f = 0; vduv(s) >= 0x8000; f += 10) {
-        if (f > 3000) throw new Error("the game didn't start");
-        await s.runFrames(10);
-    }
-    await chooseCourse(course);
 }
 
 // L2F09 for hole n (1-18; 19 is the round's end)
@@ -75,6 +73,7 @@ const down = (k) => { s.keyDownRaw(k); held.add(k); };
 const upAll = () => { for (const k of held) s.keyUpRaw(k); held.clear(); };
 s.onExecute((pc) => {
     if (pc === L.L2F0B) {
+        if (!choosing) return;
         const at = s.readMemory(L.L2F09, 1)[0];
         if (at === holeAt(hole + 1) && hole < HOLES) {
             hole++;
@@ -139,6 +138,14 @@ s.onExecute((pc) => {
         }
     }
 });
+// the course, from the game's menu (the hook above has to see its first L2F0B)
+if (menu) {
+    for (let f = 0; vduv(s) >= 0x8000; f += 10) {
+        if (f > 3000) throw new Error("the game didn't start");
+        await s.runFrames(10);
+    }
+    await chooseCourse(course);
+}
 // Run until the next event (a view, the scores) or the round's end; returns false at the end.
 async function next(limit = 300) {
     event = null;
