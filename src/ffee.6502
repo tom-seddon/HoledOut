@@ -179,11 +179,17 @@ IF ORIGINAL
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 0AEE ................
     EQUB &00                                                                    \ 0AFE .
 ELSE
-\ (ORIGINAL = 0) The front end's loading: boot.6502 calls these at &A4E, &A51 and &A54, by number.
+\ (ORIGINAL = 0) The front end's loading: boot.6502 calls these at &A4E, &A51, &A54 and &A57, by number.
 ASSERT P% = &0A4E
     JMP screen
     JMP unpack_file
     JMP load_bank
+\ Read the catalogue entry of the file named at XY, for the drive to be up to speed when it loads.
+.look_up
+    STX load_packed_block
+    STY load_packed_block + 1
+    LDA #5
+    JMP load_packed_file
 \ Load SCREEN, the loading picture packed (tools/mkscreen.py), and unpack it in place. The stream ends at the picture's
 \ end or a few bytes after: those are cleared afterwards.
 .screen
@@ -262,31 +268,28 @@ ENDIF
 \ load_packed: the file named at XY loaded, zxsrc and zxdst set to unpack it to page A
 .load_packed
 {
-    STX block
-    STY block + 1
     PHA
-    LDA #5
-    JSR file
+    JSR look_up
     LDA #&FF
-    STA block + 6                    \ load at its own address
-    JSR file
-    LDA block + 2
+    STA load_packed_block + 6        \ load at its own address
+    JSR load_packed_file
+    LDA load_packed_block + 2
     STA zxsrc
-    LDA block + 3
+    LDA load_packed_block + 3
     STA zxsrc + 1
     LDA #0
     STA zxdst
     PLA
     STA zxdst + 1
     RTS
-.file
-    LDX #LO(block)
-    LDY #HI(block)
+}
+.load_packed_file
+    LDX #LO(load_packed_block)
+    LDY #HI(load_packed_block)
     JMP OSFILE
-.block
+.load_packed_block
     EQUW 0
     EQUD 0, 0, 0, 0
-}
 SCREEN_START = &3000
 SCREEN_END = &3000 + 19 * 640       \ the picture: 19 rows of MODE 1
 ASSERT LO(SCREEN_START) = 0

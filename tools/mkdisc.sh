@@ -1,11 +1,11 @@
 #!/bin/sh
-# The improved game's disc, all six courses on one: the front end (!BOOT), the original's spt, the built FFEE,
-# DRIVER, the menus (H.MENUB, H.MENUS), and the packed files, each with its .inf (PACKDIR: C.CD, for a 32K Model B, C.CB,
+# The improved game's disc, all six courses on one: the front end (!BOOT), the built FFEE, the menus for later rounds
+# (H.MENUB, H.MENUS), and the packed files, each with its .inf (PACKDIR: the game, C.CD, for a 32K Model B, and C.CB,
 # for sideways RAM, and its renderer, C.SW2, tools/mkcode.py; the course
 # files H.NAMEn, tools/mkcourses.py; and SCREEN, tools/mkscreen.py). TRACKS is 40 or 80.
-# usage: mkdisc.sh OUT.ssd TRACKS ORIGDIR BDIR MASTERDIR PACKDIR
+# usage: mkdisc.sh OUT.ssd TRACKS BDIR MASTERDIR PACKDIR
 set -e
-OUT=$1; TRACKS=$2; ORIG=$3; B=$4; MASTER=$5; PACKED=$6
+OUT=$1; TRACKS=$2; B=$3; MASTER=$4; PACKED=$5
 STAGE=$OUT.files
 rm -rf "$STAGE"; mkdir -p "$STAGE"
 # FILE as catalogue name NAME (DIR.NAME), with Baron's .inf beside it for the load and start addresses
@@ -13,14 +13,8 @@ built() {
     cp "$1" "$STAGE/$2"
     echo "$3 $(cut -d' ' -f2 "$1.inf") $(cut -d' ' -f3 "$1.inf") L" > "$STAGE/$2.inf"
 }
-# an original file as it was
-orig() {
-    cp "$ORIG/$1" "$ORIG/$1.inf" "$STAGE"/
-}
 built "$B/!BOOT" BOOT '$.!BOOT'
-orig spt
 built "$B/FFEE" FFEE '$.FFEE'
-built "$B/DRIVER" DRIVER '$.DRIVER'
 built "$B/H.MENUB" H_MENUB 'H.MENUB'
 built "$MASTER/H.MENUS" H_MENUS 'H.MENUS'
 cp "$PACKED"/* "$STAGE"/
