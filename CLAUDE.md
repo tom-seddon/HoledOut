@@ -87,7 +87,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   on a 32K B or with sideways RAM. `tools/routine_check.mjs`: a maths routine against the original's on random inputs.
   `tools/point_check.mjs`: a point to the screen (L2007) against the original's, on random views and points.
   `tools/tree_check.mjs`: random trees against the original's. `tools/sort_check.mjs`: their sort, on random trees.
-  `tools/pace.mjs`: the pace of the club menu, the aim and the ball's flight, which must not follow the drawing's speed
+  `tools/pace.mjs`: the pace of the club menu, the aim, the ball's flight and the flashing messages, which must not follow the drawing's speed
   (`node tools/pace.mjs new swr2`; `orig b` to compare). Run it after making anything faster: no other check sees the pace.
   `tools/flight_check.mjs`: the ball's flight against the original's on one machine, every step's screen, and how often the ball
   blinks. Run it after changing the flight or its pace (`FLIGHT_FRAMES`, make: frames a step, default 2).
