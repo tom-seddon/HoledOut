@@ -332,6 +332,10 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
   drawn and rubbed out each step, so fewer frames could make it flicker), that the flight's sound still sounds right,
   and that the game's other loop paced by vsyncs, `L2422` (4 a turn, `&B0` counting to &0D or &16: probably the
   golfer's swing; not looked at yet), still goes with it.
+  What it would save: a full drive is some 85-100 steps (`tools/pace.mjs`, hole 1 from the tee), 7-8 s at 80 ms. At 60 ms
+  it would be about 2 s shorter, at 40 ms about 3-4 s, more than any drawing work left could save after a shot.
+  Suggested: try 60 ms first. The flight's code is in every build, so it could go in all three (32K B, one bank, two);
+  it changes how the game feels, so Tom has to judge it by playing.
 - The outlines' pixels (when L1C07 is a NOP) drawn in the bank's row loop, as `L1C01` draws them, rather than by
   `fill_atm` and `L1C01` for each: bsw tee 6.45 -> 6.33 s, master 6.32 -> 6.16 (the short set's means, with the
   club menu's pace in them).
