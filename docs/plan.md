@@ -419,6 +419,9 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   same 21 tees), so the quotient's high byte is counted off and its low byte is 8 unrolled steps; the rest go to `div_bank`'s
   way. 1,432 -> 488 cycles on the game's own numbers. Only the quotient and &0328 are the original's: the five callers
   use nothing else, and `routine_check.mjs` compares only those for it.
+- The outlined fill (two banks only): most of the fill's time (528 of 764 fills a view, over the same 21 tees). The outline is colour 3, so
+  a row is one span, min to max + 1, its end bytes' outline pixels ORed into the colour: one write a byte, not two at each
+  end. 282 -> 171 cycles a row, 0.55 -> 0.33 s a view. Same tables (`T_ORM` in place of `T_OA`), the runs packed closer.
 - The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
   (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt

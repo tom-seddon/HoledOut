@@ -2,17 +2,17 @@
 \ bank_init works out once at &8000 up, where a machine with one bank has the course. INCLUDEd by render.6502 in place of
 \ its fill, at the bank file's start (BANK2_CODE), which fill_even_right must be at (see RUN_EVEN).
 
-\ By a row's min (&0E00), m: the fill goes from pixel m + 1
-T_LM = &8000                        \ the byte's pixels from m + 1 on
-T_RM = &8100                        \ by its max (&0F00): the byte's pixels up to it (255 as 254: pixel 255 is never filled)
+\ By pixel x, a span's first: a row's min (&0E00) if outlined, else its min + 1
+T_LM = &8000                        \ the byte's pixels from x on (0 as 1: pixel 0 is never drawn)
+T_RM = &8100                        \ by the span's last: the byte's pixels up to it (255 as 254: plain fills leave it)
 T_LO = &8200                        \ the byte's offset in the row
 T_HI = &8300
 T_LC = &8400                        \ the next byte's column times 4, + 1
-T_RC = &8500                        \ by max: the byte's column times 4
+T_RC = &8500                        \ by the span's last: the byte's column times 4 (256 as 255, in T_RL, which starts at &40)
 T_RL = &8600                        \ by row (&40 up): its address
 T_RH = &8700
-T_OA = &8800                        \ by pixel: the outline's AND and ORA
-T_OO = &8900
+T_ORM = &8800                       \ by a row's max (&0F00), outlined: the byte's pixels up to max + 1 (but not 256)
+T_OO = &8900                        \ by pixel: the outline's, colour 3, so its other bits needn't be cleared first
 \ f(n) = n * n DIV 4, so that a * b = f(a + b) - f(a - b): f(n) and f(n - 255), n 0-511
 T_SUML = &8A00
 T_SUMH = &8C00
@@ -20,10 +20,11 @@ T_DIFL = &8E00
 T_DIFH = &9000
 \ The fill's whole bytes, n of them after the first (&70): LDY #8 * n : STA (&70),Y down to n = 1, 4 bytes each, so
 \ from offset 256 - 4 * n, then off the end of the page into the last byte's code. From n = 32 the pointer is &72,
-\ a page on.
-RUN_WIDE = BANK2_CODE - &900        \ RTS at its end
-RUN_OUT = BANK2_CODE - &700         \ JMP to fill_out_right
-RUN_ODD = BANK2_CODE - &500         \ JMP to fill_odd_right
+\ a page on. Each run's end is in the next's page, whose first 8 bytes aren't used.
+RUN_WIDE = BANK2_CODE - &500        \ RTS at its end
+RUN_OUT_EVEN = BANK2_CODE - &400    \ JMP to out_even_right
+RUN_OUT_ODD = BANK2_CODE - &300     \ JMP to out_odd_right
+RUN_ODD = BANK2_CODE - &200         \ JMP to fill_odd_right
 RUN_EVEN = BANK2_CODE - &100        \ fill_even_right follows it
 
 fill_p = &70                        \ the row's first byte
@@ -34,7 +35,7 @@ fill_ry = &76                       \ the last byte, from (fill_p)
 fill_m = &77
 fill_even = &78                     \ the colour's whole byte, even rows and odd
 fill_odd = &79
-fill_this = &7A                     \ (outlined) this row's
+fill_this = &7A                     \ (outlined, 32 bytes or more) this row's
 
 \ the pixels in A of the byte at (p),Y take colour c
 MACRO FILL_BYTE p, c
@@ -51,13 +52,13 @@ MACRO FILL_ROW c, run, next
     STA fill_max
     CPY fill_max
     BCS none                         \ no pixel after the first (or no span: min &FF, or max 0)
-    LDA T_LO,Y                       \ C = 0
+    LDA T_LO + 1,Y                       \ C = 0
     ADC T_RL,X
     STA fill_p
-    LDA T_HI,Y
+    LDA T_HI + 1,Y
     ADC T_RH,X
     STA fill_p + 1
-    LDA T_LC,Y
+    LDA T_LC + 1,Y
     STX fill_row
     LDX fill_max
     SBC T_RC,X                       \ C = 0 (and T_LC is 1 more): -4 * the whole bytes, or 4 if first and last are one
@@ -68,7 +69,7 @@ MACRO FILL_ROW c, run, next
     ASL A                            \ C = 0: 8 * n - 2
     ADC #10
     STA fill_ry
-    LDA T_LM,Y
+    LDA T_LM + 1,Y
     STA fill_m
     LDY #0
     LDA c
@@ -82,7 +83,7 @@ MACRO FILL_ROW c, run, next
     CMP #4
     BEQ one
     BCS wide
-    LDA T_LM,Y                       \ first and last next to each other
+    LDA T_LM + 1,Y                       \ first and last next to each other
     STA fill_m
     LDY #0
     LDA c
@@ -95,7 +96,7 @@ MACRO FILL_ROW c, run, next
     LDX fill_row
     JMP next
 .one
-    LDA T_LM,Y
+    LDA T_LM + 1,Y
     AND T_RM,X
     STA fill_m
     LDY #0
@@ -115,7 +116,7 @@ MACRO FILL_ROW c, run, next
     LDX fill_p + 1
     INX
     STX fill_p2 + 1
-    LDA T_LM,Y
+    LDA T_LM + 1,Y
     STA fill_m
     LDY #0
     LDA c
@@ -187,73 +188,154 @@ ENDMACRO
     BCC fill_some
     RTS
 .fill_some
-    BIT fill_outline
-    BMI fill_out_row
     TXA
     LSR A
+    BIT fill_outline
+    BMI fill_first_out
     BCS fill_first_odd
     JMP fill_even_row
 .fill_first_odd
     JMP fill_odd_row
+.fill_first_out
+    BCS fill_first_out_odd
+    JMP out_even_row
+.fill_first_out_odd
+    JMP out_odd_row
 
 \ The same with the outline, a pixel at the min (but not pixel 0) and one after the max (but not 256), drawn in any row
-\ with a span, even if nothing is between them
-.fill_out_right
-    FILL_RIGHT fill_this
-.fill_out_end
-    LDY fill_max
-    CPY #&FF
-    BEQ fill_out_next
-    LDA T_LO,Y                       \ (by pixel - 1)
-    CLC
+\ with a span, even if nothing is between them: one span from min to max + 1, its end bytes with the outline's pixel
+\ ORed into the colour. (A row with a span has min <= max: each edge writes both, or min 0, or max &FF.)
+MACRO OUT_LEFT c                     \ Y = min
+    LDX #0
+    LDA c
+    ORA T_OO,Y
+    EOR (fill_p,X)
+    AND T_LM,Y
+    EOR (fill_p,X)
+    STA (fill_p,X)
+ENDMACRO
+MACRO OUT_RIGHT p, c                 \ Y = the last byte
+    LDX fill_max
+    LDA c
+    ORA T_OO + 1,X
+    EOR (p),Y
+    AND T_ORM,X
+    EOR (p),Y
+    STA (p),Y
+    LDX fill_row
+ENDMACRO
+MACRO OUT_ROW c, run, next
+    LDY &0E00,X
+    LDA &0F00,X
+    STA fill_max
+    CPY fill_max
+    BCS narrow
+.some
+    LDA T_LO,Y                       \ C = 0
     ADC T_RL,X
     STA fill_p
     LDA T_HI,Y
     ADC T_RH,X
     STA fill_p + 1
+    LDA T_LC,Y
+    STX fill_row
+    LDX fill_max
+    SBC T_RC + 1,X                   \ as FILL_ROW's
+    CMP #&100 - 4 * 30
+    BCC special
+    STA go + 1
+    EOR #&FF
+    ASL A
+    ADC #10
+    STA fill_ry
+    OUT_LEFT c
+    LDA c
+.go
+    JMP run
+.narrow
+    BNE none                         \ no span
+    CPY #&FF
+    BEQ none
+    CLC
+    TYA
+    BNE some                         \ just the two outline pixels (min = max = 0: no span)
+.none
+    JMP next
+.special
+    CMP #4
+    BEQ one
+    BCS wide
+    OUT_LEFT c
+    LDY #8
+    OUT_RIGHT fill_p, c
+    JMP next
+.one
+    LDA T_LM,Y
+    AND T_ORM,X
+    STA fill_m
+    LDA c
+    ORA T_OO,Y
+    ORA T_OO + 1,X
     LDX #0
-    LDA (fill_p,X)
-    AND T_OA + 1,Y
-    ORA T_OO + 1,Y
+    EOR (fill_p,X)
+    AND fill_m
+    EOR (fill_p,X)
     STA (fill_p,X)
     LDX fill_row
-.fill_out_next
+    JMP next
+.wide
+    LDX c
+    JMP out_wide
+ENDMACRO
+
+.out_even_right
+    LDY fill_ry
+    OUT_RIGHT fill_p, fill_even
+.out_even_next
     CPX span_dirty_max
-    BCC fill_out_on
+    BCC out_even_on
     RTS
-.fill_out_on
+.out_even_on
     INX
-.fill_out_row
-    STX fill_row
-    LDY &0E00,X
-    CPY #&FF
-    BEQ fill_out_next
-    LDA &0F00,X
-    BEQ fill_out_next
+.out_odd_row
+    OUT_ROW fill_odd, RUN_OUT_ODD, out_odd_next
+.out_odd_right
+    LDY fill_ry
+    OUT_RIGHT fill_p, fill_odd
+.out_odd_next
+    CPX span_dirty_max
+    BCC out_odd_on
+    RTS
+.out_odd_on
+    INX
+.out_even_row
+    OUT_ROW fill_even, RUN_OUT_EVEN, out_even_next
+
+.out_wide                            \ X the colour, A the run's entry
+    STX fill_this
+    STA out_go + 1
+    EOR #&FF
+    ASL A
+    CLC
+    ADC #10
+    STA fill_ry
+    LDA fill_p
+    STA fill_p2
+    LDX fill_p + 1
+    INX
+    STX fill_p2 + 1
+    OUT_LEFT fill_this
+    LDA fill_this
+.out_go
+    JSR RUN_WIDE
+    LDY fill_ry
+    OUT_RIGHT fill_p2, fill_this
     TXA
     LSR A
-    LDA fill_even
-    BCC fill_out_colour
-    LDA fill_odd
-.fill_out_colour
-    STA fill_this
-    CPY #0
-    BEQ fill_out_span
-    LDA T_LO - 1,Y
-    CLC
-    ADC T_RL,X
-    STA fill_p
-    LDA T_HI - 1,Y
-    ADC T_RH,X
-    STA fill_p + 1
-    LDX #0
-    LDA (fill_p,X)
-    AND T_OA,Y
-    ORA T_OO,Y
-    STA (fill_p,X)
-    LDX fill_row
-.fill_out_span
-    FILL_ROW fill_this, RUN_OUT, fill_out_end
+    BCS out_wide_odd
+    JMP out_even_next
+.out_wide_odd
+    JMP out_odd_next
 
 INCLUDE "edge2.6502"
 
@@ -499,43 +581,39 @@ NEXT
 \ The tables, once, from the start-up
 .bank_init
     LDX #&00
-.init_pixel                          \ X a pixel: as a min, X + 1 the first filled; as a max; as the outline's
+.init_pixel
     TXA
+    AND #&FC
+    STA T_RC,X
     CLC
-    ADC #&01
-    PHA
+    ADC #&05
+    STA T_LC,X
+    TXA
+    AND #&FC
+    ASL A
+    STA T_LO,X
+    LDA #&00
+    ROL A
+    STA T_HI,X
+    TXA
     AND #&03
     TAY
     LDA fill_lmask,Y
     STA T_LM,X
-    PLA
-    AND #&FC
-    PHA
-    CLC
-    ADC #&05
-    STA T_LC,X
-    PLA
-    ASL A
-    STA T_LO,X
-    LDA #&00
-    ADC #&00
-    STA T_HI,X
-    TXA
-    AND #&FC
-    STA T_RC,X
-    TXA
-    AND #&03
-    TAY
-    LDA fill_rmask,Y
+    LDA fill_rmask,Y                 \ (fill_lmask's &FF follows it)
     STA T_RM,X
-    LDA L3FF4,Y
-    STA T_OA,X
+    STA T_ORM - 1,X                  \ (T_RH's end for 0: the rows' addresses come after)
     LDA L4010,Y
     STA T_OO,X
     INX
     BNE init_pixel
+    LDA fill_lmask + 1
+    STA T_LM
     LDA fill_rmask + 2
     STA T_RM + 255
+    STA T_ORM + 255
+    LDA #&FC
+    STA T_RC + 256
     LDA #LO(SCREEN_OUT)              \ the rows' addresses
     STA fill_p
     LDA #HI(SCREEN_OUT)
@@ -587,17 +665,16 @@ NEXT
     BNE init_run
     LDA #&60                         \ RTS
     STA RUN_WIDE + &100
-    LDA #&4C                         \ JMP
-    STA RUN_OUT + &100
-    STA RUN_ODD + &100
-    LDA #LO(fill_out_right)
-    STA RUN_OUT + &101
-    LDA #HI(fill_out_right)
-    STA RUN_OUT + &102
-    LDA #LO(fill_odd_right)
-    STA RUN_ODD + &101
-    LDA #HI(fill_odd_right)
-    STA RUN_ODD + &102
+    LDX #&02
+.init_jump
+    LDA init_jumps,X
+    STA RUN_OUT_EVEN + &100,X
+    LDA init_jumps + 3,X
+    STA RUN_OUT_ODD + &100,X
+    LDA init_jumps + 6,X
+    STA RUN_ODD + &100,X
+    DEX
+    BPL init_jump
     \ the squares: f(0) = 0, f(n) = f(n - 1) + n DIV 2
     LDX #&00
     STX fill_p
@@ -647,8 +724,13 @@ NEXT
     RTS
 .init_put                            \ A at X in each run, and X on
     STA RUN_WIDE,X
-    STA RUN_OUT,X
+    STA RUN_OUT_EVEN,X
+    STA RUN_OUT_ODD,X
     STA RUN_ODD,X
     STA RUN_EVEN,X
     INX
     RTS
+.init_jumps
+    JMP out_even_right
+    JMP out_odd_right
+    JMP fill_odd_right

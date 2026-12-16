@@ -61,7 +61,7 @@ banks = BANKS
 ELSE
 banks = 1
 ENDIF
-BANK2_PAGES = 19
+BANK2_PAGES = 20
 BANK2_CODE = &C000 - BANK2_PAGES * 256
 ASSERT LO(BANK_CODE) = 0 AND LO(BANK2_CODE) = 0, "load_bank unpacks to a page"
 
