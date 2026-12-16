@@ -8,17 +8,17 @@ next steps, and should be kept current (cut what's done, add what's decided).
 course's sideways RAM bank) and `two-bank` (the two-bank build, `C.SW2`, with every speed-up in the ledger) the latest. Nothing is
 pushed unless Tom asks.
 
-**The full check** last passed at f77f5ee, the last change to the code (2026-12-16, branch `flight`): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed at d0411b0, the last change to the code (2026-12-16, branch `flight`): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. **The ball's flight faster**: built on `flight` (2026-12-16), 60 ms a step, not merged: Tom to play it, choose 60 or 40, and
-   agree the merge. "The ball's flight", below.
-2. **The alternative one- and two-bank builds**: "To weigh up later: one bank for speed only", with the ledger for what to put in
-   them (`tools/ledger.mjs` measures it). To be discussed with Tom before building.
+1. **The ball's flight faster**: done on `flight`, 40 ms a step (Tom, having played it and 60 ms). Not merged: that needs Tom's
+   go-ahead. "The ball's flight", below.
+2. **1-bank-perf and 2-bank-perf**: "To weigh up later: one bank for speed only", below, with the names Tom settled; the ledger says
+   what to put in them (`tools/ledger.mjs` measures it). Proposed to Tom, not yet agreed: `make load_times` mended first, to measure the loads.
 
 What's left in the set-up and drawing ("For later") is noted, not to be done for now.
 
@@ -324,7 +324,7 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
   (Tom: leave it faster, as long as the checks don't mind; they don't, as the views and rounds compare the screen
   when the game first polls the keys in its club menu or aim loop, and replay the shots by those loops' turns, not by
   time). `tools/pace.mjs` measures all three: run it after making anything faster. That first poll now comes after the menu's first wait, so the harness's view times rose ~0.3 s with this.
-- **The ball could fly faster still** (Tom: "the ball has always felt a bit slow"): done on `flight`, 60 ms a step: "The ball's flight",
+- **The ball could fly faster still** (Tom: "the ball has always felt a bit slow"): done on `flight`, 40 ms a step: "The ball's flight",
   below.
 - The outlines' pixels (when L1C07 is a NOP) drawn in the bank's row loop, as `L1C01` draws them, rather than by
   `fill_atm` and `L1C01` for each: bsw tee 6.45 -> 6.33 s, master 6.32 -> 6.16 (the short set's means, with the
@@ -540,8 +540,8 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
 ### The ball's flight (2026-12-16, branch `flight`, every build)
 
 - A step of the flight (`L24B8`'s loop) is a fixed slice of the flight's time, whatever its pace, so a quicker step changes only how
-  long it takes to watch: 100 ms in the original, 80 once the drawing was faster, 60 now. `FLIGHT_FRAMES` (make, 3 by default) is the
-  frames a step; 2 makes it 40 ms. A full drive is 100-144 steps: at 60 ms 2-3 s shorter than at 80, at 40 ms 4-6 s shorter.
+  long it takes to watch: 100 ms in the original, 80 once the drawing was faster, 40 now (Tom: "a lot less
+  floaty"). `FLIGHT_FRAMES` (make, 2 by default) is the frames a step: if players find it too quick, 3 makes it 60 ms. A full drive is 100-144 steps: at 60 ms 2-3 s shorter than at 80, at 40 ms 4-6 s shorter.
   Putts and the roll are the same loop, so quicker too; the golfer's swing (`L2422`, 80 ms a pose) is left as it was.
 - The ball used to blink: it was rubbed out, the shadow's place worked out (4 ms on a B), and only then both drawn, so the beam
   passed a high ball while it was gone, one frame a step; worse the shorter the step (at 40 ms, every other frame). Both places are
@@ -562,11 +562,16 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   on every machine, with 4-9 ms over in each frame. One step in 125-300 on a B takes a frame more, at any pace.
 - `tools/flight_check.mjs`: 17 shots on hole 1, drives to putts that drop, against the original's: the screen after each of the 1,122 steps
   and where the ball stops the same, at 80, 60 and 40 ms on all four machines.
-- The full check passed on f77f5ee: 2,160 views and 3,040 round screens the same, and `make shift_test` right. Means after a shot,
-  before -> now: b 15.85 -> 14.10 s, swr1 13.17 -> 11.41, swr2 and master 11.38 -> 9.61; from the tee as before.
+- The full check passed at 60 ms (f77f5ee) and at 40 (d0411b0): 2,160 views and 3,040 round screens the same, and `make shift_test`
+  right. Means after a shot, at 80 / 60 / 40 ms: b 15.85 / 14.10 / 12.33 s, swr1 13.17 / 11.41 / 9.64, swr2 11.38 / 9.61 / 7.83, master
+  11.38 / 9.61 / 7.84; from the tee as before.
 - Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so **C.CD has none free now**; C.CB's main code 115.
 
 ### To weigh up later: one bank for speed only (Tom, 2026-12-15)
+
+The names (Tom, 2026-12-16): **1-bank** and **2-bank** are the builds there are, both with the course resident, 2-bank with more of the
+speed-ups. **1-bank-perf** would have 2-bank's speed-ups, or nearly, and load each hole from disc; **2-bank-perf** 1-bank-perf's and the
+course resident, which is 2-bank as it is now, until there's more to add. (`swr1` and `swr2` are the checks' machines, not builds.)
 
 Now one bank holds the course and some of the speed-ups, and two the course and all of them. Instead, one bank could hold
 only the faster renderer (what two banks have now, `C.SW2`), each hole loading from disc as on a 32K B; two banks would then
