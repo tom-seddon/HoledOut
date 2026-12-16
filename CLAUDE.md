@@ -79,8 +79,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   rounds (`ROUND_HOLES=N`) and any not in `recordings/rounds/list` keep their originals in `build/rounds`.
   `ROUNDS='$(ROUNDS_ALL)'` has all three kinds on every course. Times are in `docs/plan.md`.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
-- `make load_times` (`tools/loadtime.mjs`) is broken for the improved game (2026-12-16): it never sees hole 1's first
-  triangle.
+- `make load_times` (`tools/loadtime.mjs`): where the waiting goes, boot to the first question, the last answer to hole 1 and
+  each of `LOAD_HOLES` (default 1-3), the original disc and the improved one on each machine. About two minutes.
 - `tools/view_profile.mjs`: the improved game's hole 1 profiled by routine, for the load, the set-up and the drawing,
   on a 32K B or with sideways RAM. `tools/routine_check.mjs`: a maths routine against the original's on random inputs.
   `tools/point_check.mjs`: a point to the screen (L2007) against the original's, on random views and points.
