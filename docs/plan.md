@@ -18,7 +18,8 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. **What more 2-bank could do** with its second bank's spare room, to be decided.
+1. Candidates, to be chosen: **the score card** ("The score card after each hole", below), and the club menu's first wait and the panel's
+   bottom row ("For later", below). What 2-bank could do with its second bank's spare room (2.5K) looks like less than any of these.
 2. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
    the bank. Tom: a possible thing for later.
 
@@ -567,6 +568,25 @@ Three things Tom saw on his Master:
   above besides: 2,160 views (`SPAN_CHECK=1`) and 3,040 round screens the same. Means from the tee / after a shot: b 8.87 / 12.53 s, swr1 3.04 / 8.79, swr2 1.98 / 8.78, master 1.99 / 8.78.
   After a shot is up from 7.83 on swr2 only because 114 of the 432 shots lose the ball, and the message is 4.4 s longer; the other 318 are
   0.31 s faster on average (the far edges), none slower.
+
+### The score card after each hole (Tom, 2026-12-16: on the performance list; measured, nothing built)
+
+`L35FE` draws it, all through the MOS, and nothing has touched it yet, so it takes what it did in the original. Seconds in jsbeeb, with all
+18 holes' scores filled in (39 lines in the grid; the fourth clear, not timed apart from the lines, taken to be as long as the others):
+
+| | 32K B (swr2 within 0.02) | Master |
+|---|---|---|
+| four clears | ~1.2 | ~0.9 |
+| the grid's lines | ~0.4 | ~0.15 |
+| each player's text | 0.49 | 0.30 |
+| the whole card, one player / two | 2.03 / 2.52 | 1.35 / 1.66 |
+
+- The clears are one inside another, each 1 pixel smaller a side, to leave the borders: black, red, black, cyan. So nearly every byte is
+  written four times, by the MOS's slow CLG. One direct fill with the borders done as edges should take under 0.1 s.
+- The lines are 474 bytes of VDU codes in a 536-byte table (`L3967`), and very regular: 15 across, every 10 pixels, and 5 down in each
+  of 4 blocks. Drawn by loops they need no table, so this should **free** memory, perhaps 200-300 bytes, in the 32K B's C.CD too (1 byte free).
+- The text is VDU 5 characters on 10-pixel rows, off the character grid, so the panel's fast text doesn't do as it is. Leave it at first.
+- Check: `make rounds` compares the card's screen at every hole.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
