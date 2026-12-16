@@ -1,0 +1,337 @@
+\ Three smaller things for two sideways RAM banks (INCLUDEd by bank2.6502): the view's background, the sort of the trees
+\ and the MOS's CLG.
+
+\ The background (L19B6, a row of 512 bytes of L1A5D and L1A5E by turns from (&70), called until it has done them all): the view's
+\ first 3 character rows at once, or the other 21, with &71 in A and (&70) as L19B6 would leave them at the last; Y = 0.
+MACRO WASH_ROWS first, last          \ the even bytes (X = 0) or the odd (X = 1) take A
+    LDY #128
+.loop
+FOR row = first..last
+    STA SCREEN_OUT + row * SCREEN_ROW,X
+    STA SCREEN_OUT + row * SCREEN_ROW + &100,X
+NEXT
+    INX
+    INX
+    DEY
+    BEQ done
+    JMP loop
+.done
+    RTS
+ENDMACRO
+.wash
+    LDX #&00
+    LDA &71
+    CMP #HI(SCREEN_OUT + 3 * SCREEN_ROW)
+    BCS wash_rest
+    LDA L1A5D
+    JSR wash_top
+    LDX #&01
+    LDA L1A5E
+    JSR wash_top
+    LDA #LO(SCREEN_OUT + 3 * SCREEN_ROW)
+    STA &70
+    LDA #HI(SCREEN_OUT + 3 * SCREEN_ROW)
+    STA &71
+    RTS
+.wash_rest
+    LDA L1A5D
+    JSR wash_bottom
+    LDX #&01
+    LDA L1A5E
+    JSR wash_bottom
+    STY &70
+    LDA #&80
+    STA &71
+    RTS
+.wash_top
+    WASH_ROWS 0, 2
+.wash_bottom
+    WASH_ROWS 3, 23
+
+\ The trees 1 to &3B by distance, as sort_trees does (render.6502: ascending, stable, the other four values with them), by
+\ a digit of 4 bits at a time, the lowest first: sort_order's trees counted by digit, then put in sort_next in order.
+\ &50-&5F the counts, then each digit's place. A digit that's the same for every tree changes nothing.
+sort_order = &9200
+sort_next = &9280
+sort_values = {L3127, L3187, L31E7, L3247, L32A7, L3307}
+sort_copy = &9300                    \ the values in order: 6 of &60
+MACRO SORT_DIGIT key, high
+    LDX #&0F
+    LDA #&00
+.zero
+    STA &50,X
+    DEX
+    BPL zero
+    LDX &3B
+.count
+    LDA key,X
+IF high
+    LSR A
+    LSR A
+    LSR A
+    LSR A
+ELSE
+    AND #&0F
+ENDIF
+    TAY
+    LDA &50,Y
+    CLC
+    ADC #&01
+    STA &0050,Y
+    DEX
+    BNE count
+    CMP &3B                          \ the last counted, tree 1's: all of them?
+    BEQ same
+    LDX #&00                         \ each digit's last place
+    TXA
+    CLC
+.place
+    ADC &50,X
+    STA &50,X
+    INX                              \ (C = 0: at most &60)
+    TXA
+    EOR #&10
+    BEQ placed
+    LDA &4F,X
+    BCC place                        \ always
+.placed
+    LDX &3B                          \ from the last back, so that equals stay in order
+.deal
+    LDY sort_order,X
+    LDA key,Y
+IF high
+    LSR A
+    LSR A
+    LSR A
+    LSR A
+ELSE
+    AND #&0F
+ENDIF
+    STX sort_x + 1
+    TAX
+    TYA
+    LDY &50,X
+    DEC &50,X
+    STA sort_next,Y
+.sort_x
+    LDX #&00
+    DEX
+    BNE deal
+    LDX &3B
+.move
+    LDA sort_next,X
+    STA sort_order,X
+    DEX
+    BNE move
+.same
+ENDMACRO
+.sort2_done
+    LDX &3B
+    LDY &3B
+    RTS
+.sort2
+    LDX &3B
+    CPX #&02
+    BCC sort2_done
+    CPX #&61
+    BCC sort2_start
+    JMP sort_trees                   \ more than 96, which the tables haven't room for
+.sort2_start
+    TXA
+    STA sort_order,X
+    DEX
+    BNE sort2_start
+    SORT_DIGIT L3127, 0
+    SORT_DIGIT L3127, 1
+    SORT_DIGIT L3187, 0
+    SORT_DIGIT L3187, 1
+    LDX &3B
+.sort2_gather
+    LDY sort_order,X
+FOR i = 0..5
+    LDA sort_values[i],Y
+    STA sort_copy + i * &60,X
+NEXT
+    DEX
+    BNE sort2_gather
+    LDX &3B
+.sort2_back
+FOR i = 0..5
+    LDA sort_copy + i * &60,X
+    STA sort_values[i],X
+NEXT
+    DEX
+    BNE sort2_back
+    LDX &3B
+    LDY &3B
+    RTS
+
+\ CLG (wrch_cb, given a VDU 16): the graphics window cleared as the MOS does it, if its background is colour 0 plotted over, in
+\ MODE 1 and unscrolled. Else to the MOS (wrch_send, with A = 16). &70-&78 are kept, and A and Y; X is wrch_x's.
+clg_p = &70
+clg_lines = &72
+clg_left = &73                       \ the pixels kept of the first byte
+clg_right = &74                      \ and of the last
+clg_last = &75                       \ the last byte, from the first
+.clg_mos
+    LDA #&10
+    JMP wrch_send
+.clg
+    LDA &035A
+    ORA &035C
+    ORA &0350
+    BNE clg_mos
+    LDA &0355
+    CMP #&01
+    BNE clg_mos
+    LDA &0351
+    CMP #&30
+    BNE clg_mos
+    LDA &0304                        \ the bytes after the first: at most 31
+    LSR A
+    LSR A
+    STA clg_bytes + 1
+    LDA &0305
+    CMP &0301
+    BNE clg_mos                      \ both sides of pixel 256
+    LDA &0300
+    LSR A
+    LSR A
+    EOR #&FF
+    SEC
+.clg_bytes
+    ADC #&00
+    CMP #32
+    BCS clg_mos
+    ASL A
+    ASL A
+    ASL A
+    STA clg_wide + 1
+    TYA
+    PHA
+    LDX #&05
+.clg_save
+    LDA clg_p,X
+    PHA
+    DEX
+    BPL clg_save
+.clg_wide
+    LDA #&00
+    STA clg_last
+    LDA &0300
+    AND #&03
+    TAX
+    LDA fill_lmask,X
+    EOR #&FF
+    STA clg_left
+    LDA &0304
+    AND #&03
+    TAX
+    LDA fill_rmask,X                 \ (fill_lmask's &FF follows it)
+    EOR #&FF
+    STA clg_right
+    LDA clg_last
+    BNE clg_two
+    LDA clg_left                     \ all in one byte
+    ORA clg_right
+    STA clg_left
+.clg_two
+    LDA &0306                        \ the lines, from the top
+    SEC
+    SBC &0302
+    TAX
+    INX
+    STX clg_lines
+    LDA &0306                        \ &3000 + &280 * (line DIV 8) + (line AND 7) + 2 * (x AND &1FC)
+    EOR #&FF
+    PHA
+    LSR A
+    LSR A
+    LSR A
+    STA clg_p + 1
+    ASL A
+    ASL A
+    ADC clg_p + 1
+    LSR A
+    STA clg_p + 1
+    LDA #&00
+    ROR A
+    STA clg_p
+    LDA &0301
+    LSR A                            \ 0, C = bit 8 of x
+    LDA &0300
+    AND #&FC
+    ROL A                            \ C = bit 7, and bit 8 to bit 0
+    TAX
+    AND #&FE
+    BCC clg_near
+    INC clg_p + 1
+    CLC
+.clg_near
+    ADC clg_p
+    STA clg_p
+    BCC clg_near2
+    INC clg_p + 1
+.clg_near2
+    TXA
+    LSR A                            \ C = bit 8: 512 bytes on
+    LDA clg_p + 1
+    BCC clg_near3
+    ADC #&01                         \ (C = 1)
+.clg_near3
+    CLC
+    ADC #&30
+    STA clg_p + 1
+    PLA
+    AND #&07
+    ORA clg_p
+    STA clg_p
+.clg_line
+    LDY clg_last
+    BEQ clg_first
+    LDA (clg_p),Y
+    AND clg_right
+    STA (clg_p),Y
+    LDX #&00
+.clg_byte
+    TYA
+    SEC
+    SBC #&08
+    TAY
+    BEQ clg_first
+    TXA
+    STA (clg_p),Y
+    BEQ clg_byte                     \ always
+.clg_first
+    LDA (clg_p),Y
+    AND clg_left
+    STA (clg_p),Y
+    INC clg_p                        \ the next line
+    LDA clg_p
+    AND #&07
+    BNE clg_next
+    LDA clg_p
+    CLC
+    ADC #LO(SCREEN_ROW - 8)
+    STA clg_p
+    LDA clg_p + 1
+    ADC #HI(SCREEN_ROW - 8)
+    STA clg_p + 1
+.clg_next
+    DEC clg_lines
+    BNE clg_line
+    LDX #&00
+    STX wrch_quiet
+.clg_restore
+    PLA
+    STA clg_p,X
+    INX
+    CPX #&06
+    BNE clg_restore
+    PLA
+    TAY
+    LDX wrch_x
+    CLC
+    CLV
+    LDA #&10
+    RTS

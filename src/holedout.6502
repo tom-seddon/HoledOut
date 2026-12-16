@@ -1837,7 +1837,11 @@ ENDIF
     LDA L1A62                        \ 1805/17E6 AD 62 1A
     STA L1A5E                        \ 1808/17E9 8D 5E 1A
 .L180B
+IF ORIGINAL = 0 AND MASTER = 1
+    JSR BANK_WASH                    \ L19B6, or the bank's own, several rows at once
+ELSE
     JSR L19B6                        \ 180B/17EC 20 B6 19
+ENDIF
     CMP #&4B                         \ 180E/17EF C9 4B
     BCC L180B                        \ 1810/17F1 90 F9
     LDA L1A5F                        \ 1812/17F3 AD 5F 1A
@@ -1845,7 +1849,11 @@ ENDIF
     LDA L1A60                        \ 1818/17F9 AD 60 1A
     STA L1A5E                        \ 181B/17FC 8D 5E 1A
 .L181E
+IF ORIGINAL = 0 AND MASTER = 1
+    JSR BANK_WASH                    \ L19B6, or the bank's own, several rows at once
+ELSE
     JSR L19B6                        \ 181E/17FF 20 B6 19
+ENDIF
     BPL L181E                        \ 1821/1802 10 FB
     JSR L1990                        \ 1823/1804 20 90 19
     LDY #&00                         \ 1826/1807 A0 00
@@ -2234,6 +2242,8 @@ wrch_in = wrch_cb
     BNE wrch_send
     CMP #&05
     BEQ wrch_vdu5
+    CMP #&10
+    BEQ wrch_clg
     CMP L07B2 + 9                    \ VDU 26: the sequence starts
     BNE wrch_send
     LDX #9
@@ -2241,6 +2251,12 @@ wrch_in = wrch_cb
     BIT wrch_quiet
     BMI wrch_drop
     BPL wrch_pass                    \ always: sent, and watched
+.wrch_clg                            \ VDU 16: the bank's, or wrch_send
+    LDA code_bank
+    STA &F4
+    STA &FE30
+    LDA #&10
+    JMP BANK_CLG
 .wrch_vdu5
     PHA
     LDA &D0
@@ -7034,15 +7050,23 @@ IF ORIGINAL = 0 AND MASTER = 1
     ASSERT P% <= BANK_JUMPS, "the bank's code reaches its JMPs"
     SKIPTO BANK_JUMPS
 IF banks = 2
+    JMP wash                         \ (misc2.6502)
+    JMP clg
     JMP tree                         \ (tree2.6502)
     JMP point                        \ (point2.6502)
 ELSE
+    JMP L19B6
+    JMP wrch_send
     JMP tree_main
     JMP point_main
 ENDIF
     JMP bank_vduv
     JMP L1A8F
+IF banks = 2
+    JMP sort2                        \ (misc2.6502)
+ELSE
     JMP sort_trees
+ENDIF
 IF banks = 2
     JMP div2                         \ (bank2.6502)
     JMP mul_tables                   \ (bank2.6502)

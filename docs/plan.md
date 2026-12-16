@@ -436,6 +436,11 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   `point_done`. The trunk's two triangles are a rectangle. Partly off the tables, a layer goes the game's way. A random
   tree 43,000 -> 14,900 cycles (the original 233,000); hole views from the tee 2.75 -> 2.36 s. `tools/tree_check.mjs` compares
   random trees with the original's.
+- The panel's characters (`put_char_fast`; with sideways RAM, one bank or two, as it's in the main code): the cell written a byte at a
+  time, not a masked pixel, and `L076A`'s digits copied, not defined as a character and read back. 142 characters a view,
+  0.36 -> 0.17 s. DRIVER, which has the old drawing, is the same file for the 32K B and full, so C.CB's start-up patches it.
+- `misc2.6502` (two banks only): the view's background unrolled (0.086 -> 0.035 s a view), the trees sorted by a radix sort of 4 bits at a
+  time (0.04-0.12 -> 0.02 s; `tools/sort_check.mjs`), and the panel's CLGs done here (0.09 -> 0.02 s).
 - The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
   (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt

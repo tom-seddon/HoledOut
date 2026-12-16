@@ -16,8 +16,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   course menu (improved game); `render.6502` is the renderer, included in the main code for C.CD and the original
   builds, and for the improved C.CB assembled into the spare end of the course's sideways RAM bank with its faster
   maths and sort (the file C.SWR, which the front end puts there; with two banks, C.SW2, which has `bank2.6502`'s fill,
-  multiply and tables, `edge2.6502`'s edges, `point2.6502`'s points and
-  `tree2.6502`'s trees too); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
+  multiply and tables, `edge2.6502`'s edges, `point2.6502`'s points,
+  `tree2.6502`'s trees and `misc2.6502`'s odds and ends too); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
   `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
@@ -81,7 +81,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `tools/view_profile.mjs`: the improved game's hole 1 profiled by routine, for the load, the set-up and the drawing,
   on a 32K B or with sideways RAM. `tools/routine_check.mjs`: a maths routine against the original's on random inputs.
   `tools/point_check.mjs`: a point to the screen (L2007) against the original's, on random views and points.
-  `tools/tree_check.mjs`: random trees against the original's.
+  `tools/tree_check.mjs`: random trees against the original's. `tools/sort_check.mjs`: their sort, on random trees.
   `tools/pace.mjs`: the pace of the club menu, the aim and the ball's flight, which must not follow the drawing's speed.
 - `make draw_stats`: counts for the same drawing (triangles, rows, pixels, OSWRCH calls).
 - `make clean`.

@@ -590,6 +590,7 @@ NEXT
 
 INCLUDE "point2.6502"
 INCLUDE "tree2.6502"
+INCLUDE "misc2.6502"
 
 \ The tables, once, from the start-up
 .bank_init
