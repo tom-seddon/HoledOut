@@ -7245,7 +7245,7 @@ ENDIF
     INX
     CPX #&39
     BNE box
-    LDX #menu_head - menu_text       \ the text: its heading, a line a course, BREAK
+    LDX #menu_head - menu_text       \ the text: its heading, then a line a course
     JSR menu_print
     LDY #0
 .line
@@ -7374,7 +7374,7 @@ ENDIF
 .menu_play
     EQUB "......PLAY ",&FF
 .menu_tail
-    EQUB &1F,&00,&09,"BREAK..CHANGE OPTIONS",&05,&FF
+    EQUB &05,&FF
 ASSERT menu_tail - menu_text < 256
 .menu_keys                           \ INKEY codes of keys 1 to 6 (-49, -50, -18, -19, -20, -53)
     EQUB &CF,&CE,&EE,&ED,&EC,&CB
