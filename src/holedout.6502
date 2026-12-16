@@ -562,7 +562,7 @@ panel_def = &03BF                    \ L076A's character last defined as &9F, by
     LDY #HI(panel_glyph)
     LDA #&0A
     JSR OSWORD
-.put_char_place
+.put_char_place                      \ C.CB's start-up makes this JMP put_char_fast
     LDA &036D
     AND #&03
     TAX
@@ -2468,6 +2468,167 @@ ENDIF
 IF ORIGINAL = 1 OR MASTER = 0
 INCLUDE "render.6502"
 ELSE
+\ (C.CB) put_char's drawing, for DRIVER's put_char_place: a row at a time, as the cell starts at a byte's third pixel
+\ (even columns: 2, 4 and 2 pixels of 3 bytes) or at its first (odd: 2 bytes, but only 2 pixels of column 9's second, the
+\ last in the window).
+.put_char_fast
+    LDA &036D
+    AND #&03
+    TAX
+    LDA put_char_colours,X
+    STA put_char_c0+1
+    STA put_char_c1+1
+    STA put_char_c2+1
+    STA put_char_c3+1
+    STA put_char_c4+1
+    LDY &23
+    CPY #10
+    BCC put_char_seen
+.put_char_unseen
+    RTS
+.put_char_seen
+    LDA &24                          \ the first line, 47 + 10 * &24, and its row in the character, 0, or to line 64
+    ASL A
+    ASL A
+    ADC &24
+    ASL A
+    ADC #47
+    LDX #&00
+    CMP #64
+    BCS put_char_top
+    EOR #&FF                         \ C = 0: 64 - it
+    ADC #65
+    CMP #&08
+    BCS put_char_unseen              \ all above the window
+    TAX
+    LDA #64
+.put_char_top
+    STX &25                          \ (&26) = &3200 + &280 * (line DIV 8) + (line AND 7) + the column's
+    TAX
+    LSR A
+    LSR A
+    LSR A
+    STA &27
+    ASL A
+    ASL A
+    ADC &27
+    LSR A
+    STA &27
+    LDA #&00
+    ROR A
+    ADC put_char_columns,Y           \ C = 0, and after
+    STA &26
+    LDA &27
+    ADC #&32
+    STA &27
+    TXA
+    AND #&07
+    ORA &26
+    STA &26
+.put_fast_row
+    LDX &25
+    LDA panel_glyph + 1,X
+    AND put_char_gmask+1
+    STA &28                          \ the row's pixels
+    LDA &23
+    LSR A
+    BCS put_char_odd
+    LDA &28
+    ASL A
+    ROL A
+    ROL A
+    AND #&03
+    TAX
+    LDA put_char_four,X
+.put_char_c0
+    AND #&FF
+    STA &29
+    LDY #&00
+    LDA (&26),Y
+    AND #&CC
+    ORA &29
+    STA (&26),Y
+    LDA &28
+    LSR A
+    LSR A
+    AND #&0F
+    TAX
+    LDA put_char_four,X
+.put_char_c1
+    AND #&FF
+    LDY #&08
+    STA (&26),Y
+    LDA &28
+    ASL A
+    ASL A
+    AND #&0F
+    TAX
+    LDA put_char_four,X
+    LDY #&10
+.put_char_c2
+    AND #&FF
+    STA &29                          \ a byte's first 2 pixels
+    LDA (&26),Y
+    AND #&33
+    ORA &29
+    STA (&26),Y
+.put_fast_next
+    LDX &25
+    INX
+    CPX #&08
+    BCS put_char_done
+    STX &25
+    INC &26                          \ the next line: its byte, or the next character row's first
+    LDA &26
+    AND #&07
+    BNE put_fast_row
+    LDA &26
+    CLC
+    ADC #LO(SCREEN_ROW - 8)
+    STA &26
+    LDA &27
+    ADC #HI(SCREEN_ROW - 8)
+    STA &27
+    JMP put_fast_row
+.put_char_done
+    RTS
+.put_char_odd
+    LDA &28
+    LSR A
+    LSR A
+    LSR A
+    LSR A
+    TAX
+    LDA put_char_four,X
+.put_char_c3
+    AND #&FF
+    LDY #&00
+    STA (&26),Y
+    LDY #&08
+    LDA &28
+    AND #&0F
+    LDX &23
+    CPX #9
+    BEQ put_char_last
+    TAX
+    LDA put_char_four,X
+.put_char_c4
+    AND #&FF
+    STA (&26),Y
+    BCC put_fast_next                \ always
+.put_char_last
+    AND #&0C
+    TAX
+    LDA put_char_four,X
+    JMP put_char_c2
+.put_char_four                       \ 4 pixels in colour 3
+FOR n = 0..15
+    EQUB n * &11
+NEXT
+.put_char_columns                    \ a cell's first byte, from pixel 256: (2 + 6 * column) DIV 4 * 8
+FOR n = 0..9
+    EQUB (2 + 6 * n) DIV 4 * 8
+NEXT
 \ The renderer is in the sideways RAM bank (render.6502, the section bank). The bank stays paged in from the start-up
 \ on (the MOS puts back the ROM in &F4 after any call that pages another), but page it in again for each PLOT anyway.
 .L1A9F
@@ -6642,6 +6803,12 @@ IF MASTER
     STA &F4
     STA &FE30
     JSR BANK_INIT
+    LDA #&4C                         \ DRIVER, the same file as C.CD's, has put_char: its drawing is put_char_fast here
+    STA put_char_place
+    LDA #LO(put_char_fast)
+    STA put_char_place + 1
+    LDA #HI(put_char_fast)
+    STA put_char_place + 2
 ENDIF
     LDA WRCHV                        \ OSWRCH through plot_wrch
     STA plot_old
