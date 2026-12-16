@@ -877,12 +877,12 @@ ELSE
     JMP startup                      \ DRIVER, shared by both machines, enters here
 \ The club menu's pace (DRIVER's L04BE calls it after drawing each club): the original stepped as fast as it could
 \ draw the club's name, 298 ms on a B (225 on a Master), which held a key's repeat to some 3 a second; the faster
-\ panel text took that to 65 ms on a B and 34 with sideways RAM. Waiting this many vsyncs after the drawing brings
+\ panel text took that to 65 ms on a B and 15 with sideways RAM. Waiting this many vsyncs after the drawing brings
 \ both back to 15 frames (300 ms) a step.
 .club_pace
     ASSERT club_pace = &1146, "DRIVER's call to club_pace moved"
 IF MASTER
-    LDX #14                          \ (drawing 34 ms: the first vsync waited for ends the 2nd frame)
+    LDX #15                          \ (drawing 15 ms: the first vsync waited for ends the 1st frame)
 ELSE
     LDX #12                          \ (drawing 65 ms: the 4th)
 ENDIF
