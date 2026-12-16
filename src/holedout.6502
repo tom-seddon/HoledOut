@@ -1992,6 +1992,7 @@ ENDIF
     LDA (&37),Y                      \ 187C/185D B1 37
     JSR L1963                        \ 187E/185F 20 63 19
     JSR L1A65                        \ 1881/1862 20 65 1A
+IF ORIGINAL
     JSR L199F                        \ 1884/1865 20 9F 19
     LDY #&00                         \ 1887/1868 A0 00
     LDA (&37),Y                      \ 1889/186A B1 37
@@ -2010,10 +2011,14 @@ ENDIF
     STY &041C                        \ 18A6/1887 8C 1C 04
     JSR L19D2                        \ 18A9/188A 20 D2 19
     JSR L1A3A                        \ 18AC/188D 20 3A 1A
+ELSE
+    JSR outline_start
+ENDIF
 .L18AF
     JSR L19D2                        \ 18AF/1890 20 D2 19
     JSR L1A3A                        \ 18B2/1893 20 3A 1A
     JSR L19F0                        \ 18B5/1896 20 F0 19
+IF ORIGINAL
     JSR L1A19                        \ 18B8/1899 20 19 1A
     LDA &041C                        \ 18BB/189C AD 1C 04
     BNE L18D4                        \ 18BE/189F D0 14
@@ -2028,12 +2033,16 @@ ENDIF
     DEC &041C                        \ 18D1/18B2 CE 1C 04
 .L18D4
     JSR L19DC                        \ 18D4/18B5 20 DC 19
+ELSE
+    JSR outline_point
+ENDIF
     DEC &3A                          \ 18D7/18B8 C6 3A
     BNE L18AF                        \ 18D9/18BA D0 D4
     JSR L19F0                        \ 18DB/18BC 20 F0 19
 IF ORIGINAL = 0 AND MASTER = 1
     JSR point_second
 ELSE
+IF ORIGINAL
     LDY #&00                         \ 18DE/18BF A0 00
 .L18E0
     LDA L1A4C,Y                      \ 18E0/18C1 B9 4C 1A
@@ -2041,6 +2050,9 @@ ELSE
     INY                              \ 18E6/18C7 C8
     CPY #&04                         \ 18E7/18C8 C0 04
     BNE L18E0                        \ 18E9/18CA D0 F5
+ELSE
+    JSR outline_second
+ENDIF
 ENDIF
     DEC &39                          \ 18EB/18CC C6 39
     BNE L187A                        \ 18ED/18CE D0 8B
@@ -2112,10 +2124,15 @@ ENDIF
 .L1977
     RTS                              \ 1977/1958 60
 .L1978
+IF ORIGINAL
     LDA #&19                         \ 1978/1959 A9 19
     JSR OSWRCH                       \ 197A/195B 20 EE FF
     LDA #&05                         \ 197D/195E A9 05
     JSR OSWRCH                       \ 197F/1960 20 EE FF
+ELSE
+    LDA #&05
+    JSR plot_code
+ENDIF
     JMP L19DC                        \ 1982/1963 4C DC 19
 .L1985
     LDA #&00                         \ 1985/1966 A9 00
@@ -2406,10 +2423,20 @@ wrch_in = wrch_cb
     EQUB &00
 ELSE
 .L19D2
+IF ORIGINAL
     LDA #&19                         \ 19D2/19B3 A9 19
     JSR OSWRCH                       \ 19D4/19B5 20 EE FF
     LDA #&04                         \ 19D7/19B8 A9 04
     JMP OSWRCH                       \ 19D9/19BA 4C EE FF
+ELSE
+    LDA #&04
+.plot_code                           \ PLOT A's first two bytes
+    PHA
+    LDA #&19
+    JSR OSWRCH
+    PLA
+    JMP OSWRCH
+ENDIF
 .L19DC
     LDA &40                          \ 19DC/19BD A5 40
     JSR OSWRCH                       \ 19DE/19BF 20 EE FF
@@ -2420,10 +2447,15 @@ ELSE
     LDA &44                          \ 19EB/19CC A5 44
     JMP OSWRCH                       \ 19ED/19CE 4C EE FF
 .L19F0
+IF ORIGINAL
     LDA #&19                         \ 19F0/19D1 A9 19
     JSR OSWRCH                       \ 19F2/19D3 20 EE FF
     LDA #&F5                         \ 19F5/19D6 A9 F5
     JMP OSWRCH                       \ 19F7/19D8 4C EE FF
+ELSE
+    LDA #&F5
+    BNE plot_code                    \ always
+ENDIF
 IF ORIGINAL = 0
 wrch_in = plot_wrch
 ENDIF
@@ -2441,8 +2473,12 @@ ENDIF
     JSR L199F                        \ 1A0E/19EF 20 9F 19
     LDA (&37),Y                      \ 1A11/19F2 B1 37
     STA &44                          \ 1A13/19F4 85 44
+IF ORIGINAL
     JSR L199F                        \ 1A15/19F6 20 9F 19
     RTS                              \ 1A18/19F9 60
+ELSE
+    JMP L199F
+ENDIF
 .L1A19
     JSR L19FA                        \ 1A19/19FA 20 FA 19
     JSR L2007                        \ 1A1C/19FD 20 07 20
@@ -4549,10 +4585,15 @@ ENDIF
 .L2848
     LDX #&F6                         \ 2848/2829 A2 F6
 .L284A
+IF ORIGINAL
     LDA #&19                         \ 284A/282B A9 19
     JSR OSWRCH                       \ 284C/282D 20 EE FF
     TXA                              \ 284F/2830 8A
     JSR OSWRCH                       \ 2850/2831 20 EE FF
+ELSE
+    TXA
+    JSR plot_code
+ENDIF
     LDX #&00                         \ 2853/2834 A2 00
 .L2855
     LDA L2861,X                      \ 2855/2836 BD 61 28
@@ -6063,6 +6104,7 @@ IF ORIGINAL = 0 AND MASTER = 1
 ELSE
     JSR L1A8F                        \ 30AE/309B 20 8F 1A
 ENDIF
+IF ORIGINAL
     JSR L199F                        \ 30B1/309E 20 9F 19
     LDY #&00                         \ 30B4/30A1 A0 00
     LDA (&37),Y                      \ 30B6/30A3 B1 37
@@ -6081,9 +6123,13 @@ ENDIF
     STY &041C                        \ 30D3/30C0 8C 1C 04
     JSR L19D2                        \ 30D6/30C3 20 D2 19
     JSR L1A3A                        \ 30D9/30C6 20 3A 1A
+ELSE
+    JSR outline_start
+ENDIF
 .L30DC
     JSR L19D2                        \ 30DC/30C9 20 D2 19
     JSR L1A3A                        \ 30DF/30CC 20 3A 1A
+IF ORIGINAL
     LDA #&19                         \ 30E2/30CF A9 19
     JSR OSWRCH                       \ 30E4/30D1 20 EE FF
     LDA #&FD                         \ 30E7/30D4 A9 FD
@@ -6102,12 +6148,23 @@ ENDIF
     DEC &041C                        \ 3105/30F2 CE 1C 04
 .L3108
     JSR L19DC                        \ 3108/30F5 20 DC 19
+ELSE
+    LDA #&FD
+    JSR plot_code
+    JSR outline_point
+ENDIF
     DEC &3A                          \ 310B/30F8 C6 3A
     BNE L30DC                        \ 310D/30FA D0 CD
+IF ORIGINAL
     LDA #&19                         \ 310F/30FC A9 19
     JSR OSWRCH                       \ 3111/30FE 20 EE FF
     LDA #&FD                         \ 3114/3101 A9 FD
     JSR OSWRCH                       \ 3116/3103 20 EE FF
+ELSE
+    LDA #&FD
+    JSR plot_code
+.outline_second                      \ the polygon's second point, L1A4C, after a PLOT's first bytes
+ENDIF
     LDY #&00                         \ 3119/3106 A0 00
 .L311B
     LDA L1A4C,Y                      \ 311B/3108 B9 4C 1A
@@ -6116,6 +6173,53 @@ ENDIF
     CPY #&04                         \ 3122/310F C0 04
     BNE L311B                        \ 3124/3111 D0 F5
     RTS                              \ 3126/3113 60
+IF ORIGINAL = 0
+\ A polygon's outline, as L187A draws it and L30A6 measures it (the original had this twice). outline_start: past the
+\ byte before it, its number of points to &3A, and the cursor to its first, kept in L1A48.
+.outline_start
+    JSR L199F
+    LDY #&00
+    LDA (&37),Y
+    STA &3A
+    JSR L199F
+    JSR L1A19
+    LDY #&01
+.outline_first
+    LDA &0040,Y
+    STA L1A48,Y
+    LDA &0043,Y
+    STA L1A4A,Y
+    DEY
+    BPL outline_first
+    INY
+    STY &041C
+    JSR L19D2
+    JMP L1A3A
+\ The polygon's next point, for the PLOT whose first two bytes have gone; its second is kept in L1A4C
+.outline_point
+    JSR L1A19
+    LDA &041C
+    BNE outline_send
+    LDY #&01
+.outline_keep
+    LDA &0040,Y
+    STA L1A4C,Y
+    LDA &0043,Y
+    STA L1A4E,Y
+    DEY
+    BPL outline_keep
+    STY &041C                        \ (&FF)
+.outline_send
+    JMP L19DC
+IF MASTER
+.plot_code                           \ PLOT A's first two bytes
+    PHA
+    LDA #&19
+    JSR OSWRCH
+    PLA
+    JMP OSWRCH
+ENDIF
+ENDIF
 .L3127
     EQUB &00                                                                    \ 3127/3114 .
 .L3128
