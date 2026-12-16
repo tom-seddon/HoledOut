@@ -13,11 +13,15 @@ pushed unless Tom asks.
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
-**Next, for Tom to choose from** (nothing is under way):
+**Next, in order** (Tom, 2026-12-16; nothing is under way):
 
-1. One bank for speed only: "To weigh up later", with the ledger for what to put in it.
-2. The ball's flight faster: "The ball could fly faster still".
-3. What's left in the set-up and drawing: "For later". Noted, not to be done for now.
+1. **The ball's flight faster**, in a session and on a branch of its own: "The ball could fly faster still", below. Deal with
+   whatever comes up on the way; if something can't be got round, give up, leave the game as it is, note why, and go on
+   to the next.
+2. **The alternative one- and two-bank builds**: "To weigh up later: one bank for speed only", with the ledger for what to put in
+   them (`tools/ledger.mjs` measures it). To be discussed with Tom before building.
+
+What's left in the set-up and drawing ("For later") is noted, not to be done for now.
 
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
 sectors in an earlier section are often overtaken by a later one: the latest are in "The two-bank build" ("Room now", and the
@@ -497,7 +501,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
 For choosing what an alternative one-bank build would have. Times are seconds a view from the tee, the mean of 21 (7 holes each of Cone,
 Eagle and Owlet, the hole's load left out; a redraw after a shot is the same work), on a B with two banks: all on 1.90,
 one bank now 4.68. "Alone" is what it saves with every other one off, "left out" what leaving out just that one would cost.
-Measured by pointing the bank's JMPs back at the old code. Bytes are the code's, in the bank unless it says main, then tables and
+Measured by pointing the bank's JMPs back at the old code (`tools/ledger.mjs`). Bytes are the code's, in the bank unless it says main, then tables and
 workspace made at the start.
 
 | | code | tables, workspace | alone | left out |
