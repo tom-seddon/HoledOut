@@ -52,7 +52,7 @@ LOAD_ZP = &A0                       \ 8 bytes
 \ packed (tools/mkcode.py) and loads at BANK_LOAD, where the picture goes, the colours black, and unpacks straight into the
 \ bank, so it could be any size up to the whole bank, if it packs into the picture's 12,160 bytes.
 \ With a second bank, that has the course's 18 holes, 3 pages each, from &8000, so the disc isn't needed in a round (2-bank).
-\ With one, each hole comes off the disc, as on a B (1-bank-perf). The files are the same for both: the main code tells by
+\ With one, each hole comes off the disc, as on a B (1-bank). The files are the same for both: the main code tells by
 \ its two banks, course_bank and code_bank, being the same one.
 BANK_LOAD = &3000
 BANK_PAGES = 35

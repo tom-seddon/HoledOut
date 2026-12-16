@@ -16,7 +16,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   course menu (improved game); `render.6502` is the renderer, included in the main code for C.CD and the original
   builds, and for the improved C.CB assembled for a sideways RAM bank (the file C.SW2, which the front end puts there) with
   `bank2.6502`'s fill, multiply and tables, `edge2.6502`'s edges, `point2.6502`'s points, `tree2.6502`'s trees and
-  `misc2.6502`'s odds and ends (the 2s are from when one bank had a renderer of its own); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
+  `misc2.6502`'s odds and ends; `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
   `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
@@ -45,7 +45,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `make disc`: `build/disc/holedout.ssd`, the improved game with all six courses, `DISC_TRACKS` (default 40) tracks.
   C.CD, C.CB and C.SW2 are packed on it (`tools/mkcode.py`); FFEE (`unpack_file`, `load_bank`) unpacks them for
   the front end.
-- C.CB is one build for any machine with sideways RAM. With one bank (**1-bank-perf**) the bank has the renderer and each hole
+- C.CB is one build for any machine with sideways RAM. With one bank (**1-bank**) the bank has the renderer and each hole
   comes off the disc; with two (**2-bank**) the second has the course. `MAX_BANKS=1` (any target): use one bank even where there
   are more (a Master).
 - `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes

@@ -24,8 +24,8 @@ used the same way: the game reads it at **&4100-&43FF**, whatever machine and ho
   and page (`L2F09`, C.CB &2EE8: &80 to start with, 3 more each hole at `L1189`; &B6 is past hole 18) to &4100.
 - **The improved game** (`ORIGINAL = 0`, `src/layout.6502`): each course is `COURSE_SPLIT` files `H.CONE1`...,
   each its holes' same bytes as one ZX02 stream followed by the code that unpacks it (`src/course.6502`, built by
-  `tools/mkcourses.py`). `COURSE_HOLE` copies one hole to &4100 (C.CD), `COURSE_BANK` copies all of a file's holes
-  into a sideways RAM bank (C.CB), from which `L2F0B` copies a hole to &4100 as the original Master's did.
+  `tools/mkcourses.py`). `COURSE_HOLE` copies one hole to &4100 (C.CD, and C.CB with one bank of
+  sideways RAM); with two, C.CB has `COURSE_BANK` copy all of a file's holes into the second, from which `L2F0B` copies a hole to &4100 as the original Master's did.
 
 ## A hole
 
