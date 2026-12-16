@@ -3369,6 +3369,12 @@ ENDIF
     INX                              \ 21FE/21DF E8
     DEY                              \ 21FF/21E0 88
     BNE L21F3                        \ 2200/21E1 D0 F1
+IF ORIGINAL = 0 AND MASTER = 1
+    JSR square_root                  \ C = 0: done
+    BCS root_old
+    RTS
+.root_old
+ENDIF
     LDX #&18                         \ 2202/21E3 A2 18
 .L2204
     TXA                              \ 2204/21E5 8A
@@ -3399,6 +3405,79 @@ ENDIF
     DEX                              \ 222D/220E CA
     BNE L2204                        \ 222E/220F D0 D4
     RTS                              \ 2230/2211 60
+IF ORIGINAL = 0 AND MASTER = 1
+\ (C.CB) &88-&8B, the square root of &84-&87 rounded down, two of its bits and one of the root's at a time; the original's 24
+\ rounds of x = (N / x + x) / 2 from 1 end there too, unless N is a square less 1, when they take turns with one more. Those
+\ (and N from &40000000, and 0) are left to it: C = 1.
+root_n = &50                         \ N, shifted into
+root_rem = &54                       \ what's left of it, 3 bytes
+root_2 = &57                         \ the root so far, times 2
+root_t = &59
+.square_root
+    LDX #&03
+.root_copy
+    LDA &84,X
+    STA root_n,X
+    LDA #&00
+    STA root_rem,X                   \ (and root_2)
+    DEX
+    BPL root_copy
+    STA root_2 + 1
+    LDA &87
+    CMP #&40
+    BCS root_done
+    LDX #16
+.root_bit
+    LDY #&02
+.root_shift
+    ASL root_n
+    ROL root_n + 1
+    ROL root_n + 2
+    ROL root_n + 3
+    ROL root_rem
+    ROL root_rem + 1
+    ROL root_rem + 2
+    DEY
+    BNE root_shift
+    ASL root_2
+    ROL root_2 + 1                   \ C = 0
+    LDA root_rem                     \ is 4 * root + 1 in it?
+    SBC root_2
+    TAY
+    LDA root_rem + 1
+    SBC root_2 + 1
+    STA root_t
+    LDA root_rem + 2
+    SBC #&00
+    BCC root_next
+    STA root_rem + 2
+    STY root_rem
+    LDA root_t
+    STA root_rem + 1
+    INC root_2
+    INC root_2
+.root_next
+    DEX
+    BNE root_bit
+    LDA root_rem
+    CMP root_2
+    BNE root_whole
+    LDA root_rem + 1
+    CMP root_2 + 1
+    BEQ root_done                    \ N = (root + 1) squared - 1: C = 1
+.root_whole
+    STX &8A
+    STX &8B
+    LDA root_2 + 1
+    LSR A
+    STA &89
+    LDA root_2
+    ROR A
+    STA &88
+    CLC
+.root_done
+    RTS
+ENDIF
 .L2231
     JSR L218B                        \ 2231/2212 20 8B 21
     LDX #&03                         \ 2234/2215 A2 03

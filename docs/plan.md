@@ -441,6 +441,9 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   0.36 -> 0.17 s. DRIVER, which has the old drawing, is the same file for the 32K B and full, so C.CB's start-up patches it.
 - `misc2.6502` (two banks only): the view's background unrolled (0.086 -> 0.035 s a view), the trees sorted by a radix sort of 4 bits at a
   time (0.04-0.12 -> 0.02 s; `tools/sort_check.mjs`), and the panel's CLGs done here (0.09 -> 0.02 s).
+- The distance's square root (`square_root`; with sideways RAM, one bank or two): a bit at a time, 4,300 cycles, where the
+  original's 24 rounds of division took 65,000 (40,000 with the faster divide), twice a view. A square less 1, where the
+  original's rounds never settle, is left to them.
 - The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
   (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt
