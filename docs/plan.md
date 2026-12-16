@@ -15,7 +15,7 @@ pushed unless Tom asks.
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. **`make load_times` mended**, on a branch of its own, and the loads timed on the builds there are.
+1. **`make load_times` mended**: done on `load-times`, for Tom to agree the merge. "Loading, timed again", below.
 2. **1-bank-perf**, on a branch of its own ("To weigh up later: one bank for speed only", below), with a disc for Tom to play, on a real
    Master too. Not to be merged until he has.
 3. Then, knowing where everything lies: what 2-bank-perf adds, and perhaps **the rest of the ball's blinking** (the top of a full drive:
@@ -29,8 +29,7 @@ What's left in the set-up and drawing ("For later") is noted, not to be done for
 sectors in an earlier section are often overtaken by a later one: the latest are in "The two-bank build" ("Room now", and the
 last full check's means) and the ledger. `bsw`, in the older ones, is now `swr1`.
 
-**Open ends:** `make load_times` is broken for the improved game (it never sees hole 1's first triangle), so the loading times
-in `docs/analysis.md` are the loader work's. jsbeeb 3.4.0 is out and 3.2.0 is pinned: changing it means recording everything
+**Open ends:** jsbeeb 3.4.0 is out and 3.2.0 is pinned: changing it means recording everything
 in `recordings/` again.
 
 ## The goal
@@ -569,6 +568,20 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   right. Means after a shot, at 80 / 60 / 40 ms: b 15.85 / 14.10 / 12.33 s, swr1 13.17 / 11.41 / 9.64, swr2 11.38 / 9.61 / 7.83, master
   11.38 / 9.61 / 7.84; from the tee as before.
 - Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so **C.CD has none free now**; C.CB's main code 115.
+
+### Loading, timed again (2026-12-16, branch `load-times`)
+
+`make load_times` had two faults, both the tool's: hole 1's load had begun before it looked for it, as the improved menu goes straight
+on; and its idling loop, at &0100, overwrote `plot_wrch`. Seconds, in jsbeeb, the holes (1-3) each after 5 s with the drive stopped:
+
+| | boot to first question | last answer to hole 1's first triangle | a hole's load | load to first triangle |
+|---|---|---|---|---|
+| original, B | 5.68 | 33.09 | 4.13-4.31 | 8.57-8.79 |
+| original, Master | 32.86 | 3.25 | 0.01 | 2.82-3.15 |
+| 32K B | 4.06 | 2.80 | 2.35-2.40 | 4.01-4.33 |
+| 1-bank (`swr1`) | 4.66 | 3.39 | 0.01 | 1.22-1.48 |
+| 2-bank (`swr2`) | 5.25 | 2.43 | 0.01 | 0.36-0.38 |
+| 2-bank (`master`) | 5.63 | 2.29 | 0.01 | 0.36-0.38 |
 
 ### To weigh up later: one bank for speed only (Tom, 2026-12-15)
 
