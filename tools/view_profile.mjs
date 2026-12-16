@@ -11,7 +11,8 @@ const [disc, symPath, machine = "b"] = process.argv.slice(2);
 const L = symbols(symPath);
 const raw = readFileSync(symPath, "utf8");
 const labels = [...raw.matchAll(/"([A-Za-z_][A-Za-z0-9_]*)": \{"value": (\d+)/g)].map((m) => [m[1], +m[2]])
-    .filter(([n, v]) => v >= 0x400 && (v < 0x8000 || v >= 0xa000 && v < 0xc000) && !/^[A-Z_0-9]+$/.test(n) || /^[LM][0-9A-F]{4}$/.test(n)).sort((a, b) => a[1] - b[1]);
+    .filter(([n, v]) => v >= 0x400 && (v < 0x8000 || v >= 0xa000 && v < 0xc000) && !/^[A-Z_0-9]+$/.test(n) || /^[LM][0-9A-F]{4}$/.test(n) || /^RUN_/.test(n)).sort((a, b) => a[1] - b[1]);
+const runs = Math.min(0xa000, ...labels.filter(([n]) => /^RUN_/.test(n)).map(([, v]) => v)); // the code bank_init makes, below the bank's own (two banks)
 const nameOf = (pc) => { let lo = 0, hi = labels.length - 1, r = "?"; while (lo <= hi) { const m = (lo + hi) >> 1; if (labels[m][1] <= pc) { r = labels[m][0]; lo = m + 1; } else hi = m - 1; } return r; };
 const s = await openMachine(machine, { disc });
 await s.autoboot();
@@ -22,7 +23,7 @@ for (const k of ["R", "1", "C", "Y"]) await typeKeys(s, k);
 for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
 await s.runUntilAddress(L.poll, 120);
 let phase = "load", marks = {}, done = false;
-const P = startProfile(s, { own: [0xa000, 0xc000] });
+const P = startProfile(s, { own: [runs, 0xc000] });
 const per = { load: new Map(), setup: new Map(), draw: new Map() };
 let last = new Map();
 const cut = (to) => { const now = P.snapshot(); for (const [k, v] of now) { const d = v - (last.get(k) || 0); if (d) per[phase].set(k, (per[phase].get(k) || 0) + d); } last = now; marks[phase] = s.elapsedCycles; phase = to; };
