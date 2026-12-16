@@ -1,0 +1,141 @@
+Loading OS from roms/os.rom
+Loading ROM from BASIC.ROM
+Loading ROM from b/DFS-1.2.rom
+build/rounds/orig/stroke-b hole 1 view 0: 28.33s
+build/rounds/orig/stroke-b hole 1 view 1: 37.14s
+build/rounds/orig/stroke-b hole 1 view 2: 33.65s
+build/rounds/orig/stroke-b hole 1 view 3: 18.97s
+build/rounds/orig/stroke-b hole 1 player 0 shot 4: aim 0 power 22, to 36
+build/rounds/orig/stroke-b hole 1 view 4: 17.27s green
+build/rounds/orig/stroke-b hole 1 player 0 shot 5: aim 0 power 18, holed
+build/rounds/orig/stroke-b hole 1 scores: 6.89s
+build/rounds/orig/stroke-b hole 2 view 0: 32.55s
+build/rounds/orig/stroke-b hole 2 view 1: 35.54s
+build/rounds/orig/stroke-b hole 2 view 2: 39.84s
+build/rounds/orig/stroke-b hole 2 view 3: 18.87s
+build/rounds/orig/stroke-b hole 2 player 0 shot 4: aim 0 power 28, holed
+build/rounds/orig/stroke-b hole 2 scores: 13.58s
+build/rounds/orig/stroke-b hole 3 view 0: 24.86s
+build/rounds/orig/stroke-b hole 3 view 1: 32.75s
+build/rounds/orig/stroke-b hole 3 view 2: 18.57s
+build/rounds/orig/stroke-b hole 3 view 3: 36.24s
+build/rounds/orig/stroke-b hole 3 player 0 shot 4: aim 0 power 46, to 47
+build/rounds/orig/stroke-b hole 3 view 4: 24.06s green
+build/rounds/orig/stroke-b hole 3 player 0 shot 5: aim 0 power 22, holed
+build/rounds/orig/stroke-b hole 3 scores: 7.09s
+build/rounds/orig/stroke-b hole 4 view 0: 28.45s
+build/rounds/orig/stroke-b hole 4 view 1: 20.97s
+build/rounds/orig/stroke-b hole 4 view 2: 20.27s
+build/rounds/orig/stroke-b hole 4 view 3: 34.34s
+build/rounds/orig/stroke-b hole 4 player 0 shot 4: aim 0 power 62, to 1374
+build/rounds/orig/stroke-b hole 4 view 4: 37.74s
+build/rounds/orig/stroke-b hole 4 player 0 shot 5: aim 0 power 38, to 20
+build/rounds/orig/stroke-b hole 4 view 5: 21.07s green
+build/rounds/orig/stroke-b hole 4 player 0 shot 6: aim 0 power 10, holed
+build/rounds/orig/stroke-b hole 4 scores: 6.69s
+build/rounds/orig/stroke-b hole 5 view 0: 26.46s
+build/rounds/orig/stroke-b hole 5 view 1: 17.87s
+build/rounds/orig/stroke-b hole 5 view 2: 17.17s
+build/rounds/orig/stroke-b hole 5 view 3: 18.87s
+build/rounds/orig/stroke-b hole 5 player 0 shot 4: aim 0 power 44, to 3606
+build/rounds/orig/stroke-b hole 5 view 4: 29.25s
+build/rounds/orig/stroke-b hole 5 player 0 shot 5: aim -8 power 62, to 612
+build/rounds/orig/stroke-b hole 5 view 5: 36.94s
+build/rounds/orig/stroke-b hole 5 player 0 shot 6: aim 0 power 26, holed
+build/rounds/orig/stroke-b hole 5 scores: 12.38s
+build/rounds/orig/stroke-b hole 6 view 0: 29.55s
+build/rounds/orig/stroke-b hole 6 view 1: 38.74s
+build/rounds/orig/stroke-b hole 6 view 2: 25.36s green
+build/rounds/orig/stroke-b hole 6 player 0 shot 3: aim 0 power 26, to 65
+build/rounds/orig/stroke-b hole 6 view 3: 13.88s green
+build/rounds/orig/stroke-b hole 6 player 0 shot 4: aim 0 power 23, to 43
+build/rounds/orig/stroke-b hole 6 view 4: 14.28s green
+build/rounds/orig/stroke-b hole 6 player 0 shot 5: aim 0 power 26, holed
+build/rounds/orig/stroke-b hole 6 scores: 6.99s
+build/rounds/orig/stroke-b hole 7 view 0: 29.05s
+build/rounds/orig/stroke-b hole 7 view 1: 18.87s
+build/rounds/orig/stroke-b hole 7 view 2: 18.47s
+build/rounds/orig/stroke-b hole 7 view 3: 36.04s
+build/rounds/orig/stroke-b hole 7 player 0 shot 4: aim 0 power 54, to 40
+build/rounds/orig/stroke-b hole 7 view 4: 27.06s green
+build/rounds/orig/stroke-b hole 7 player 0 shot 5: aim 0 power 22, holed
+build/rounds/orig/stroke-b hole 7 scores: 7.09s
+build/rounds/orig/stroke-b hole 8 view 0: 24.66s
+build/rounds/orig/stroke-b hole 8 view 1: 34.25s
+build/rounds/orig/stroke-b hole 8 view 2: 33.75s
+build/rounds/orig/stroke-b hole 8 view 3: 35.64s
+build/rounds/orig/stroke-b hole 8 player 0 shot 4: aim 0 power 36, holed
+build/rounds/orig/stroke-b hole 8 scores: 15.67s
+build/rounds/orig/stroke-b hole 9 view 0: 28.75s
+build/rounds/orig/stroke-b hole 9 view 1: 32.75s
+build/rounds/orig/stroke-b hole 9 view 2: 34.25s
+build/rounds/orig/stroke-b hole 9 view 3: 34.74s
+build/rounds/orig/stroke-b hole 9 player 0 shot 4: aim 0 power 38, holed
+build/rounds/orig/stroke-b hole 9 scores: 15.38s
+build/rounds/orig/stroke-b hole 10 view 0: 29.65s
+build/rounds/orig/stroke-b hole 10 view 1: 38.34s
+build/rounds/orig/stroke-b hole 10 view 2: 34.05s
+build/rounds/orig/stroke-b hole 10 view 3: 35.54s
+build/rounds/orig/stroke-b hole 10 player 0 shot 4: aim 0 power 34, holed
+build/rounds/orig/stroke-b hole 10 scores: 15.08s
+build/rounds/orig/stroke-b hole 11 view 0: 28.35s
+build/rounds/orig/stroke-b hole 11 view 1: 22.16s
+build/rounds/orig/stroke-b hole 11 view 2: 34.05s
+build/rounds/orig/stroke-b hole 11 view 3: 37.34s
+build/rounds/orig/stroke-b hole 11 player 0 shot 4: aim 0 power 32, to 40
+build/rounds/orig/stroke-b hole 11 view 4: 18.57s green
+build/rounds/orig/stroke-b hole 11 player 0 shot 5: aim 0 power 14, holed
+build/rounds/orig/stroke-b hole 11 scores: 7.09s
+build/rounds/orig/stroke-b hole 12 view 0: 31.75s
+build/rounds/orig/stroke-b hole 12 view 1: 21.27s
+build/rounds/orig/stroke-b hole 12 view 2: 20.37s
+build/rounds/orig/stroke-b hole 12 view 3: 35.84s
+build/rounds/orig/stroke-b hole 12 player 0 shot 4: aim 0 power 44, holed
+build/rounds/orig/stroke-b hole 12 scores: 16.37s
+build/rounds/orig/stroke-b hole 13 view 0: 27.85s
+build/rounds/orig/stroke-b hole 13 view 1: 35.64s
+build/rounds/orig/stroke-b hole 13 view 2: 33.95s
+build/rounds/orig/stroke-b hole 13 view 3: 33.55s
+build/rounds/orig/stroke-b hole 13 player 0 shot 4: aim 0 power 30, holed
+build/rounds/orig/stroke-b hole 13 scores: 13.58s
+build/rounds/orig/stroke-b hole 14 view 0: 24.96s
+build/rounds/orig/stroke-b hole 14 view 1: 33.65s
+build/rounds/orig/stroke-b hole 14 view 2: 33.85s
+build/rounds/orig/stroke-b hole 14 view 3: 32.75s
+build/rounds/orig/stroke-b hole 14 player 0 shot 4: aim 0 power 32, holed
+build/rounds/orig/stroke-b hole 14 scores: 13.48s
+build/rounds/orig/stroke-b hole 15 view 0: 32.15s
+build/rounds/orig/stroke-b hole 15 view 1: 38.94s
+build/rounds/orig/stroke-b hole 15 view 2: 39.54s
+build/rounds/orig/stroke-b hole 15 view 3: 33.85s
+build/rounds/orig/stroke-b hole 15 player 0 shot 4: aim 0 power 42, holed
+build/rounds/orig/stroke-b hole 15 scores: 17.17s
+build/rounds/orig/stroke-b hole 16 view 0: 32.65s
+build/rounds/orig/stroke-b hole 16 view 1: 41.43s
+build/rounds/orig/stroke-b hole 16 view 2: 40.34s
+build/rounds/orig/stroke-b hole 16 view 3: 36.64s
+build/rounds/orig/stroke-b hole 16 player 0 shot 4: aim 0 power 52, to 113
+build/rounds/orig/stroke-b hole 16 view 4: 20.67s green
+build/rounds/orig/stroke-b hole 16 player 0 shot 5: aim 0 power 26, holed
+build/rounds/orig/stroke-b hole 16 scores: 7.69s
+build/rounds/orig/stroke-b hole 17 view 0: 30.35s
+build/rounds/orig/stroke-b hole 17 view 1: 18.07s
+build/rounds/orig/stroke-b hole 17 view 2: 17.67s
+build/rounds/orig/stroke-b hole 17 view 3: 22.16s
+build/rounds/orig/stroke-b hole 17 player 0 shot 4: aim 36 power 62, to 5186
+build/rounds/orig/stroke-b hole 17 view 4: 38.84s
+build/rounds/orig/stroke-b hole 17 player 0 shot 5: aim 0 power 62, to 1037
+build/rounds/orig/stroke-b hole 17 view 5: 40.54s
+build/rounds/orig/stroke-b hole 17 player 0 shot 6: aim 0 power 30, to 46
+build/rounds/orig/stroke-b hole 17 view 6: 22.26s green
+build/rounds/orig/stroke-b hole 17 player 0 shot 7: aim 0 power 18, holed
+build/rounds/orig/stroke-b hole 17 scores: 6.99s
+build/rounds/orig/stroke-b hole 18 view 0: 33.25s
+build/rounds/orig/stroke-b hole 18 view 1: 17.07s
+build/rounds/orig/stroke-b hole 18 view 2: 28.15s green
+build/rounds/orig/stroke-b hole 18 player 0 shot 3: aim 0 power 37, to 41
+build/rounds/orig/stroke-b hole 18 view 3: 14.38s green
+build/rounds/orig/stroke-b hole 18 player 0 shot 4: aim 0 power 22, holed
+build/rounds/orig/stroke-b hole 18 scores: 6.99s
+build/rounds/orig/stroke-b round over after hole 18
+build/rounds/orig/stroke-b again: hole 1 view 0: 28.29s

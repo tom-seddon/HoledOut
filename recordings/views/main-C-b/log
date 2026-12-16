@@ -1,0 +1,93 @@
+Loading OS from roms/os.rom
+Loading ROM from BASIC.ROM
+Loading ROM from b/DFS-1.2.rom
+build/views/orig/main-C-b hole 1 shot 0: 28.25s
+build/views/orig/main-C-b hole 1 shot 1: 37.14s
+build/views/orig/main-C-b hole 1 shot 2: 33.65s
+build/views/orig/main-C-b hole 1 shot 3: 18.97s
+build/views/orig/main-C-b hole 1 shot 4: 32.75s
+build/views/orig/main-C-b hole 2 shot 0: 29.05s
+build/views/orig/main-C-b hole 2 shot 1: 35.54s
+build/views/orig/main-C-b hole 2 shot 2: 39.84s
+build/views/orig/main-C-b hole 2 shot 3: 18.87s
+build/views/orig/main-C-b hole 2 shot 4: 15.77s green
+build/views/orig/main-C-b hole 3 shot 0: 21.96s
+build/views/orig/main-C-b hole 3 shot 1: 32.75s
+build/views/orig/main-C-b hole 3 shot 2: 18.57s
+build/views/orig/main-C-b hole 3 shot 3: 36.24s
+build/views/orig/main-C-b hole 3 shot 4: 35.24s
+build/views/orig/main-C-b hole 4 shot 0: 25.45s
+build/views/orig/main-C-b hole 4 shot 1: 20.97s
+build/views/orig/main-C-b hole 4 shot 2: 20.27s
+build/views/orig/main-C-b hole 4 shot 3: 34.34s
+build/views/orig/main-C-b hole 4 shot 4: 14.78s
+build/views/orig/main-C-b hole 5 shot 0: 23.65s
+build/views/orig/main-C-b hole 5 shot 1: 17.87s
+build/views/orig/main-C-b hole 5 shot 2: 17.17s
+build/views/orig/main-C-b hole 5 shot 3: 18.87s
+build/views/orig/main-C-b hole 5 shot 4: 29.25s
+build/views/orig/main-C-b hole 6 shot 0: 26.25s
+build/views/orig/main-C-b hole 6 shot 1: 38.74s
+build/views/orig/main-C-b hole 6 shot 2: 25.36s green
+build/views/orig/main-C-b hole 6 shot 3: 26.96s
+build/views/orig/main-C-b hole 6 shot 4: 18.67s green
+build/views/orig/main-C-b hole 7 shot 0: 25.85s
+build/views/orig/main-C-b hole 7 shot 1: 18.87s
+build/views/orig/main-C-b hole 7 shot 2: 18.47s
+build/views/orig/main-C-b hole 7 shot 3: 36.04s
+build/views/orig/main-C-b hole 7 shot 4: 31.15s
+build/views/orig/main-C-b hole 8 shot 0: 21.96s
+build/views/orig/main-C-b hole 8 shot 1: 34.25s
+build/views/orig/main-C-b hole 8 shot 2: 33.75s
+build/views/orig/main-C-b hole 8 shot 3: 35.64s
+build/views/orig/main-C-b hole 8 shot 4: 29.85s
+build/views/orig/main-C-b hole 9 shot 0: 25.55s
+build/views/orig/main-C-b hole 9 shot 1: 32.75s
+build/views/orig/main-C-b hole 9 shot 2: 34.25s
+build/views/orig/main-C-b hole 9 shot 3: 34.74s
+build/views/orig/main-C-b hole 9 shot 4: 23.36s green
+build/views/orig/main-C-b hole 10 shot 0: 26.35s
+build/views/orig/main-C-b hole 10 shot 1: 38.34s
+build/views/orig/main-C-b hole 10 shot 2: 34.05s
+build/views/orig/main-C-b hole 10 shot 3: 35.54s
+build/views/orig/main-C-b hole 10 shot 4: 28.15s
+build/views/orig/main-C-b hole 11 shot 0: 25.15s
+build/views/orig/main-C-b hole 11 shot 1: 22.16s
+build/views/orig/main-C-b hole 11 shot 2: 34.05s
+build/views/orig/main-C-b hole 11 shot 3: 37.34s
+build/views/orig/main-C-b hole 11 shot 4: 30.65s
+build/views/orig/main-C-b hole 12 shot 0: 28.45s
+build/views/orig/main-C-b hole 12 shot 1: 21.27s
+build/views/orig/main-C-b hole 12 shot 2: 20.37s
+build/views/orig/main-C-b hole 12 shot 3: 35.84s
+build/views/orig/main-C-b hole 12 shot 4: 15.67s
+build/views/orig/main-C-b hole 13 shot 0: 24.85s
+build/views/orig/main-C-b hole 13 shot 1: 35.64s
+build/views/orig/main-C-b hole 13 shot 2: 33.95s
+build/views/orig/main-C-b hole 13 shot 3: 33.55s
+build/views/orig/main-C-b hole 13 shot 4: 29.25s
+build/views/orig/main-C-b hole 14 shot 0: 22.06s
+build/views/orig/main-C-b hole 14 shot 1: 33.65s
+build/views/orig/main-C-b hole 14 shot 2: 33.85s
+build/views/orig/main-C-b hole 14 shot 3: 32.75s
+build/views/orig/main-C-b hole 14 shot 4: 24.36s
+build/views/orig/main-C-b hole 15 shot 0: 28.85s
+build/views/orig/main-C-b hole 15 shot 1: 38.94s
+build/views/orig/main-C-b hole 15 shot 2: 39.54s
+build/views/orig/main-C-b hole 15 shot 3: 33.85s
+build/views/orig/main-C-b hole 15 shot 4: 34.74s
+build/views/orig/main-C-b hole 16 shot 0: 29.25s
+build/views/orig/main-C-b hole 16 shot 1: 41.43s
+build/views/orig/main-C-b hole 16 shot 2: 40.34s
+build/views/orig/main-C-b hole 16 shot 3: 36.64s
+build/views/orig/main-C-b hole 16 shot 4: 28.65s
+build/views/orig/main-C-b hole 17 shot 0: 27.15s
+build/views/orig/main-C-b hole 17 shot 1: 18.07s
+build/views/orig/main-C-b hole 17 shot 2: 17.67s
+build/views/orig/main-C-b hole 17 shot 3: 22.16s
+build/views/orig/main-C-b hole 17 shot 4: 36.94s
+build/views/orig/main-C-b hole 18 shot 0: 29.65s
+build/views/orig/main-C-b hole 18 shot 1: 17.07s
+build/views/orig/main-C-b hole 18 shot 2: 28.15s green
+build/views/orig/main-C-b hole 18 shot 3: 24.16s
+build/views/orig/main-C-b hole 18 shot 4: 17.57s green

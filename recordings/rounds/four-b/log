@@ -1,0 +1,621 @@
+Loading OS from roms/os.rom
+Loading ROM from BASIC.ROM
+Loading ROM from b/DFS-1.2.rom
+build/rounds/orig/four-b hole 1 view 0: 27.41s
+build/rounds/orig/four-b hole 1 view 1: 40.54s
+build/rounds/orig/four-b hole 1 view 2: 40.54s
+build/rounds/orig/four-b hole 1 view 3: 20.27s
+build/rounds/orig/four-b hole 1 view 4: 17.07s
+build/rounds/orig/four-b hole 1 view 5: 19.07s
+build/rounds/orig/four-b hole 1 player 2 shot 4: aim -4 power 36, to 4684
+build/rounds/orig/four-b hole 1 view 6: 33.75s
+build/rounds/orig/four-b hole 1 view 7: 20.27s
+build/rounds/orig/four-b hole 1 view 8: 17.07s
+build/rounds/orig/four-b hole 1 view 9: 19.07s
+build/rounds/orig/four-b hole 1 player 3 shot 4: aim -4 power 36, to 4684
+build/rounds/orig/four-b hole 1 view 10: 33.25s
+build/rounds/orig/four-b hole 1 player 2 shot 5: aim -12 power 62 club +1, to 4517
+build/rounds/orig/four-b hole 1 view 11: 30.65s
+build/rounds/orig/four-b hole 1 player 3 shot 5: aim 6 power 4, to 4667
+build/rounds/orig/four-b hole 1 view 12: 25.96s
+build/rounds/orig/four-b hole 1 player 3 shot 6: aim 12 power 40 club +2, to 4496
+build/rounds/orig/four-b hole 1 view 13: 30.25s
+build/rounds/orig/four-b hole 1 player 2 shot 6: aim -4 power 62, to 601
+build/rounds/orig/four-b hole 1 view 14: 40.34s
+build/rounds/orig/four-b hole 1 player 3 shot 7: aim -4 power 62, to 585
+build/rounds/orig/four-b hole 1 view 15: 37.94s
+build/rounds/orig/four-b hole 1 view 16: 36.24s
+build/rounds/orig/four-b hole 1 view 17: 33.35s
+build/rounds/orig/four-b hole 1 player 2 shot 7: aim -4 power 22, to 40
+build/rounds/orig/four-b hole 1 view 18: 25.86s
+build/rounds/orig/four-b hole 1 player 3 shot 8: aim -4 power 22, to 64
+build/rounds/orig/four-b hole 1 view 19: 15.97s green
+build/rounds/orig/four-b hole 1 player 3 shot 9: aim 0 power 26, to 0
+build/rounds/orig/four-b hole 1 view 20: 14.38s green
+build/rounds/orig/four-b hole 1 player 0 shot 3: aim 0 power 22, to 0
+build/rounds/orig/four-b hole 1 view 21: 13.78s green
+build/rounds/orig/four-b hole 1 player 1 shot 3: aim 0 power 22, to 0
+build/rounds/orig/four-b hole 1 view 22: 13.48s green
+build/rounds/orig/four-b hole 1 player 2 shot 8: aim 0 power 18, holed
+build/rounds/orig/four-b hole 1 scores: 8.69s
+build/rounds/orig/four-b hole 2 view 0: 23.96s
+build/rounds/orig/four-b hole 2 view 1: 32.55s
+build/rounds/orig/four-b hole 2 view 2: 32.55s
+build/rounds/orig/four-b hole 2 view 3: 30.15s
+build/rounds/orig/four-b hole 2 view 4: 30.25s
+build/rounds/orig/four-b hole 2 view 5: 34.25s
+build/rounds/orig/four-b hole 2 view 6: 24.46s
+build/rounds/orig/four-b hole 2 player 2 shot 4: aim -8 power 62 club -2, to 745
+build/rounds/orig/four-b hole 2 view 7: 32.75s
+build/rounds/orig/four-b hole 2 player 2 shot 5: aim -4 power 44 club -2, to 17
+build/rounds/orig/four-b hole 2 view 8: 29.15s
+build/rounds/orig/four-b hole 2 view 9: 34.25s
+build/rounds/orig/four-b hole 2 view 10: 22.66s
+build/rounds/orig/four-b hole 2 player 3 shot 4: aim -8 power 62 club -2, to 761
+build/rounds/orig/four-b hole 2 view 11: 32.85s
+build/rounds/orig/four-b hole 2 player 3 shot 5: aim 0 power 44 club -2, to 158
+build/rounds/orig/four-b hole 2 view 12: 28.55s
+build/rounds/orig/four-b hole 2 view 13: 34.54s
+build/rounds/orig/four-b hole 2 view 14: 34.54s
+build/rounds/orig/four-b hole 2 player 0 shot 4: aim 0 power 34, to 31
+build/rounds/orig/four-b hole 2 view 15: 27.06s
+build/rounds/orig/four-b hole 2 view 16: 34.54s
+build/rounds/orig/four-b hole 2 view 17: 24.86s
+build/rounds/orig/four-b hole 2 player 1 shot 4: aim 0 power 62 club -2, to 1489
+build/rounds/orig/four-b hole 2 view 18: 32.35s
+build/rounds/orig/four-b hole 2 player 1 shot 5: aim 0 power 38, to 0
+build/rounds/orig/four-b hole 2 view 19: 21.86s green
+build/rounds/orig/four-b hole 2 player 3 shot 6: aim 0 power 38, to 25
+build/rounds/orig/four-b hole 2 view 20: 13.98s green
+build/rounds/orig/four-b hole 2 player 0 shot 5: aim 0 power 10, to 0
+build/rounds/orig/four-b hole 2 view 21: 13.18s green
+build/rounds/orig/four-b hole 2 player 3 shot 7: aim 0 power 18, to 0
+build/rounds/orig/four-b hole 2 view 22: 13.38s green
+build/rounds/orig/four-b hole 2 player 2 shot 6: aim 0 power 14, holed
+build/rounds/orig/four-b hole 2 scores: 8.09s
+build/rounds/orig/four-b hole 3 view 0: 32.65s
+build/rounds/orig/four-b hole 3 view 1: 22.36s
+build/rounds/orig/four-b hole 3 view 2: 21.07s
+build/rounds/orig/four-b hole 3 view 3: 38.34s
+build/rounds/orig/four-b hole 3 view 4: 22.36s
+build/rounds/orig/four-b hole 3 view 5: 21.07s
+build/rounds/orig/four-b hole 3 view 6: 38.34s
+build/rounds/orig/four-b hole 3 view 7: 21.47s
+build/rounds/orig/four-b hole 3 view 8: 18.57s
+build/rounds/orig/four-b hole 3 view 9: 20.07s
+build/rounds/orig/four-b hole 3 player 2 shot 4: aim -4 power 50, to 3602
+build/rounds/orig/four-b hole 3 view 10: 37.54s
+build/rounds/orig/four-b hole 3 view 11: 21.47s
+build/rounds/orig/four-b hole 3 view 12: 18.57s
+build/rounds/orig/four-b hole 3 view 13: 20.07s
+build/rounds/orig/four-b hole 3 player 3 shot 4: aim -4 power 50, to 3602
+build/rounds/orig/four-b hole 3 view 14: 32.55s
+build/rounds/orig/four-b hole 3 player 0 shot 4: aim -8 power 58, to 293
+build/rounds/orig/four-b hole 3 view 15: 37.74s
+build/rounds/orig/four-b hole 3 player 1 shot 4: aim -12 power 62 club +2, to 3272
+build/rounds/orig/four-b hole 3 view 16: 28.85s
+build/rounds/orig/four-b hole 3 player 2 shot 5: aim -20 power 62 club +2, to 3192
+build/rounds/orig/four-b hole 3 view 17: 29.35s
+build/rounds/orig/four-b hole 3 player 3 shot 5: aim -20 power 62 club +2, to 3192
+build/rounds/orig/four-b hole 3 view 18: 29.75s
+build/rounds/orig/four-b hole 3 player 1 shot 5: aim 0 power 58, to 126
+build/rounds/orig/four-b hole 3 view 19: 35.54s
+build/rounds/orig/four-b hole 3 player 2 shot 6: aim 0 power 58, to 714
+build/rounds/orig/four-b hole 3 view 20: 35.74s
+build/rounds/orig/four-b hole 3 player 3 shot 6: aim 0 power 58, to 714
+build/rounds/orig/four-b hole 3 view 21: 34.25s
+build/rounds/orig/four-b hole 3 player 2 shot 7: aim 2 power 30, to 67
+build/rounds/orig/four-b hole 3 view 22: 29.45s
+build/rounds/orig/four-b hole 3 player 3 shot 7: aim 2 power 30, to 67
+build/rounds/orig/four-b hole 3 view 23: 19.87s green
+build/rounds/orig/four-b hole 3 player 0 shot 5: aim 0 power 47, to 0
+build/rounds/orig/four-b hole 3 view 24: 16.77s green
+build/rounds/orig/four-b hole 3 player 1 shot 6: aim 0 power 42, to 0
+build/rounds/orig/four-b hole 3 view 25: 15.38s green
+build/rounds/orig/four-b hole 3 player 2 shot 8: aim 0 power 30, to 0
+build/rounds/orig/four-b hole 3 view 26: 14.88s green
+build/rounds/orig/four-b hole 3 player 3 shot 8: aim 0 power 30, holed
+build/rounds/orig/four-b hole 3 scores: 8.79s
+build/rounds/orig/four-b hole 4 view 0: 33.35s
+build/rounds/orig/four-b hole 4 view 1: 21.17s
+build/rounds/orig/four-b hole 4 view 2: 41.93s
+build/rounds/orig/four-b hole 4 view 3: 21.17s
+build/rounds/orig/four-b hole 4 view 4: 41.83s
+build/rounds/orig/four-b hole 4 view 5: 21.17s
+build/rounds/orig/four-b hole 4 view 6: 39.04s
+build/rounds/orig/four-b hole 4 view 7: 21.17s
+build/rounds/orig/four-b hole 4 view 8: 37.04s
+build/rounds/orig/four-b hole 4 view 9: 36.14s
+build/rounds/orig/four-b hole 4 view 10: 34.94s
+build/rounds/orig/four-b hole 4 view 11: 35.54s
+build/rounds/orig/four-b hole 4 view 12: 33.35s
+build/rounds/orig/four-b hole 4 player 0 shot 4: aim 0 power 42, to 34
+build/rounds/orig/four-b hole 4 view 13: 31.45s
+build/rounds/orig/four-b hole 4 player 1 shot 4: aim 0 power 62 club -2, to 557
+build/rounds/orig/four-b hole 4 view 14: 36.34s
+build/rounds/orig/four-b hole 4 player 2 shot 4: aim -8 power 62 club -2, to 305
+build/rounds/orig/four-b hole 4 view 15: 36.74s
+build/rounds/orig/four-b hole 4 player 3 shot 4: aim -8 power 62 club -2, to 495
+build/rounds/orig/four-b hole 4 view 16: 34.25s
+build/rounds/orig/four-b hole 4 player 1 shot 5: aim 2 power 28, to 37
+build/rounds/orig/four-b hole 4 view 17: 28.45s
+build/rounds/orig/four-b hole 4 player 3 shot 5: aim -4 power 20, to 0
+build/rounds/orig/four-b hole 4 view 18: 19.47s green
+build/rounds/orig/four-b hole 4 player 2 shot 5: aim 0 power 47, to 0
+build/rounds/orig/four-b hole 4 view 19: 18.07s green
+build/rounds/orig/four-b hole 4 player 1 shot 6: aim 0 power 26, to 0
+build/rounds/orig/four-b hole 4 view 20: 13.68s green
+build/rounds/orig/four-b hole 4 player 0 shot 5: aim 0 power 18, holed
+build/rounds/orig/four-b hole 4 scores: 8.19s
+build/rounds/orig/four-b hole 5 view 0: 29.35s
+build/rounds/orig/four-b hole 5 view 1: 38.44s
+build/rounds/orig/four-b hole 5 view 2: 38.54s
+build/rounds/orig/four-b hole 5 view 3: 38.44s
+build/rounds/orig/four-b hole 5 view 4: 33.85s
+build/rounds/orig/four-b hole 5 view 5: 17.47s
+build/rounds/orig/four-b hole 5 view 6: 20.77s
+build/rounds/orig/four-b hole 5 player 2 shot 4: aim -4 power 28, to 17
+build/rounds/orig/four-b hole 5 view 7: 26.96s
+build/rounds/orig/four-b hole 5 view 8: 17.47s
+build/rounds/orig/four-b hole 5 view 9: 20.77s
+build/rounds/orig/four-b hole 5 player 1 shot 4: aim -4 power 28, to 17
+build/rounds/orig/four-b hole 5 view 10: 18.37s green
+build/rounds/orig/four-b hole 5 player 0 shot 2: aim 0 power 33, to 58
+build/rounds/orig/four-b hole 5 view 11: 13.48s green
+build/rounds/orig/four-b hole 5 player 3 shot 2: aim 0 power 33, to 58
+build/rounds/orig/four-b hole 5 view 12: 13.48s green
+build/rounds/orig/four-b hole 5 player 0 shot 3: aim 0 power 38, to 29
+build/rounds/orig/four-b hole 5 view 13: 12.48s green
+build/rounds/orig/four-b hole 5 player 3 shot 3: aim 0 power 38, to 0
+build/rounds/orig/four-b hole 5 view 14: 14.88s green
+build/rounds/orig/four-b hole 5 player 0 shot 4: aim 0 power 22, to 0
+build/rounds/orig/four-b hole 5 view 15: 13.58s green
+build/rounds/orig/four-b hole 5 player 2 shot 5: aim 0 power 18, to 0
+build/rounds/orig/four-b hole 5 view 16: 13.38s green
+build/rounds/orig/four-b hole 5 player 1 shot 5: aim 0 power 10, holed
+build/rounds/orig/four-b hole 5 scores: 7.59s
+build/rounds/orig/four-b hole 6 view 0: 31.65s
+build/rounds/orig/four-b hole 6 view 1: 36.94s
+build/rounds/orig/four-b hole 6 view 2: 36.84s
+build/rounds/orig/four-b hole 6 view 3: 36.94s
+build/rounds/orig/four-b hole 6 view 4: 38.34s
+build/rounds/orig/four-b hole 6 view 5: 30.95s
+build/rounds/orig/four-b hole 6 view 6: 35.64s
+build/rounds/orig/four-b hole 6 view 7: 31.35s
+build/rounds/orig/four-b hole 6 player 0 shot 4: aim -24 power 62 club -2, to 3337
+build/rounds/orig/four-b hole 6 view 8: 43.03s
+build/rounds/orig/four-b hole 6 view 9: 31.75s
+build/rounds/orig/four-b hole 6 view 10: 29.85s
+build/rounds/orig/four-b hole 6 view 11: 31.95s
+build/rounds/orig/four-b hole 6 view 12: 31.95s
+build/rounds/orig/four-b hole 6 player 3 shot 4: aim 12 power 62 club -2, to 3876
+build/rounds/orig/four-b hole 6 view 13: 41.73s
+build/rounds/orig/four-b hole 6 player 2 shot 4: aim 8 power 62 club -2, to 3848
+build/rounds/orig/four-b hole 6 view 14: 41.43s
+build/rounds/orig/four-b hole 6 view 15: 36.14s
+build/rounds/orig/four-b hole 6 player 1 shot 4: aim -12 power 62 club -1, to 2898
+build/rounds/orig/four-b hole 6 view 16: 37.34s
+build/rounds/orig/four-b hole 6 player 3 shot 5: aim -4 power 58, to 192
+build/rounds/orig/four-b hole 6 view 17: 42.93s
+build/rounds/orig/four-b hole 6 player 2 shot 5: aim -4 power 58, to 207
+build/rounds/orig/four-b hole 6 view 18: 39.44s
+build/rounds/orig/four-b hole 6 player 0 shot 5: aim 24 power 62 club -2, to 2210
+build/rounds/orig/four-b hole 6 view 19: 39.04s
+build/rounds/orig/four-b hole 6 player 1 shot 5: aim 0 power 52, to 0
+build/rounds/orig/four-b hole 6 view 20: 41.83s
+build/rounds/orig/four-b hole 6 player 0 shot 6: aim -12 power 62 club -2, to 1055
+build/rounds/orig/four-b hole 6 view 21: 36.24s
+build/rounds/orig/four-b hole 6 player 0 shot 7: aim 0 power 58 club -2, to 14
+build/rounds/orig/four-b hole 6 view 22: 23.16s green
+build/rounds/orig/four-b hole 6 player 2 shot 6: aim 0 power 30, to 0
+build/rounds/orig/four-b hole 6 view 23: 15.18s green
+build/rounds/orig/four-b hole 6 player 3 shot 6: aim 0 power 26, to 0
+build/rounds/orig/four-b hole 6 view 24: 15.48s green
+build/rounds/orig/four-b hole 6 player 0 shot 8: aim 0 power 14, holed
+build/rounds/orig/four-b hole 6 scores: 8.09s
+build/rounds/orig/four-b hole 7 view 0: 31.75s
+build/rounds/orig/four-b hole 7 view 1: 38.94s
+build/rounds/orig/four-b hole 7 view 2: 38.54s
+build/rounds/orig/four-b hole 7 view 3: 38.44s
+build/rounds/orig/four-b hole 7 view 4: 36.74s
+build/rounds/orig/four-b hole 7 view 5: 39.24s
+build/rounds/orig/four-b hole 7 view 6: 39.54s
+build/rounds/orig/four-b hole 7 view 7: 26.46s
+build/rounds/orig/four-b hole 7 view 8: 26.46s
+build/rounds/orig/four-b hole 7 view 9: 25.86s
+build/rounds/orig/four-b hole 7 view 10: 26.36s
+build/rounds/orig/four-b hole 7 player 2 shot 4: aim -8 power 62 club -2, to 2305
+build/rounds/orig/four-b hole 7 view 11: 36.34s
+build/rounds/orig/four-b hole 7 player 1 shot 4: aim -8 power 62 club -2, to 2103
+build/rounds/orig/four-b hole 7 view 12: 34.84s
+build/rounds/orig/four-b hole 7 player 2 shot 5: aim -4 power 44, to 85
+build/rounds/orig/four-b hole 7 view 13: 33.45s
+build/rounds/orig/four-b hole 7 player 1 shot 5: aim -4 power 42, to 89
+build/rounds/orig/four-b hole 7 view 14: 22.36s green
+build/rounds/orig/four-b hole 7 player 0 shot 3: aim 0 power 31, to 45
+build/rounds/orig/four-b hole 7 view 15: 13.38s green
+build/rounds/orig/four-b hole 7 player 3 shot 3: aim 0 power 31, to 45
+build/rounds/orig/four-b hole 7 view 16: 13.28s green
+build/rounds/orig/four-b hole 7 player 1 shot 6: aim 0 power 22, to 0
+build/rounds/orig/four-b hole 7 view 17: 14.38s green
+build/rounds/orig/four-b hole 7 player 2 shot 6: aim 0 power 18, to 21
+build/rounds/orig/four-b hole 7 view 18: 11.98s green
+build/rounds/orig/four-b hole 7 player 0 shot 4: aim 0 power 22, to 0
+build/rounds/orig/four-b hole 7 view 19: 13.98s green
+build/rounds/orig/four-b hole 7 player 3 shot 4: aim 0 power 22, to 0
+build/rounds/orig/four-b hole 7 view 20: 13.78s green
+build/rounds/orig/four-b hole 7 player 2 shot 7: aim 0 power 14, holed
+build/rounds/orig/four-b hole 7 scores: 8.19s
+build/rounds/orig/four-b hole 8 view 0: 26.46s
+build/rounds/orig/four-b hole 8 view 1: 34.25s
+build/rounds/orig/four-b hole 8 view 2: 34.15s
+build/rounds/orig/four-b hole 8 view 3: 33.45s
+build/rounds/orig/four-b hole 8 view 4: 33.65s
+build/rounds/orig/four-b hole 8 view 5: 25.16s
+build/rounds/orig/four-b hole 8 view 6: 24.26s
+build/rounds/orig/four-b hole 8 player 2 shot 4: aim 4 power 58 club -2, to 0
+build/rounds/orig/four-b hole 8 view 7: 35.64s
+build/rounds/orig/four-b hole 8 view 8: 25.16s
+build/rounds/orig/four-b hole 8 view 9: 24.16s
+build/rounds/orig/four-b hole 8 player 3 shot 4: aim 4 power 62 club -2, to 60
+build/rounds/orig/four-b hole 8 view 10: 33.15s
+build/rounds/orig/four-b hole 8 view 11: 18.37s
+build/rounds/orig/four-b hole 8 view 12: 19.77s
+build/rounds/orig/four-b hole 8 player 0 shot 4: aim 0 power 28, to 0
+build/rounds/orig/four-b hole 8 view 13: 29.55s
+build/rounds/orig/four-b hole 8 view 14: 18.37s
+build/rounds/orig/four-b hole 8 view 15: 19.87s
+build/rounds/orig/four-b hole 8 player 1 shot 4: aim 0 power 28, to 0
+build/rounds/orig/four-b hole 8 view 16: 19.87s green
+build/rounds/orig/four-b hole 8 player 3 shot 5: aim 0 power 26, holed
+build/rounds/orig/four-b hole 8 scores: 8.69s
+build/rounds/orig/four-b hole 9 view 0: 29.25s
+build/rounds/orig/four-b hole 9 view 1: 22.16s
+build/rounds/orig/four-b hole 9 view 2: 40.54s
+build/rounds/orig/four-b hole 9 view 3: 22.16s
+build/rounds/orig/four-b hole 9 view 4: 40.44s
+build/rounds/orig/four-b hole 9 view 5: 41.93s
+build/rounds/orig/four-b hole 9 view 6: 40.04s
+build/rounds/orig/four-b hole 9 view 7: 31.65s
+build/rounds/orig/four-b hole 9 view 8: 31.35s
+build/rounds/orig/four-b hole 9 view 9: 24.96s
+build/rounds/orig/four-b hole 9 view 10: 25.06s
+build/rounds/orig/four-b hole 9 player 0 shot 4: aim -8 power 62 club -1, to 2402
+build/rounds/orig/four-b hole 9 view 11: 29.65s
+build/rounds/orig/four-b hole 9 player 1 shot 4: aim -12 power 62, to 3293
+build/rounds/orig/four-b hole 9 view 12: 23.86s
+build/rounds/orig/four-b hole 9 player 1 shot 5: aim -20 power 62 club +2, to 2799
+build/rounds/orig/four-b hole 9 view 13: 30.85s
+build/rounds/orig/four-b hole 9 player 1 shot 6: aim -4 power 52, to 66
+build/rounds/orig/four-b hole 9 view 14: 33.35s
+build/rounds/orig/four-b hole 9 player 0 shot 5: aim -8 power 62 club -2, to 959
+build/rounds/orig/four-b hole 9 view 15: 34.74s
+build/rounds/orig/four-b hole 9 view 16: 34.94s
+build/rounds/orig/four-b hole 9 view 17: 35.84s
+build/rounds/orig/four-b hole 9 player 2 shot 4: aim 6 power 56, to 758
+build/rounds/orig/four-b hole 9 view 18: 29.25s
+build/rounds/orig/four-b hole 9 player 3 shot 4: aim 0 power 62 club -1, to 45
+build/rounds/orig/four-b hole 9 view 19: 26.96s
+build/rounds/orig/four-b hole 9 player 0 shot 6: aim 0 power 62 club -1, to 94
+build/rounds/orig/four-b hole 9 view 20: 28.75s
+build/rounds/orig/four-b hole 9 player 2 shot 5: aim 0 power 28, to 0
+build/rounds/orig/four-b hole 9 view 21: 19.87s green
+build/rounds/orig/four-b hole 9 player 0 shot 7: aim 0 power 30, to 0
+build/rounds/orig/four-b hole 9 view 22: 15.08s green
+build/rounds/orig/four-b hole 9 player 1 shot 7: aim 0 power 38, to 0
+build/rounds/orig/four-b hole 9 view 23: 13.98s green
+build/rounds/orig/four-b hole 9 player 3 shot 5: aim 0 power 14, holed
+build/rounds/orig/four-b hole 9 scores: 8.49s
+build/rounds/orig/four-b hole 10 view 0: 29.25s
+build/rounds/orig/four-b hole 10 view 1: 37.24s
+build/rounds/orig/four-b hole 10 view 2: 37.24s
+build/rounds/orig/four-b hole 10 view 3: 34.44s
+build/rounds/orig/four-b hole 10 view 4: 34.44s
+build/rounds/orig/four-b hole 10 view 5: 27.26s
+build/rounds/orig/four-b hole 10 view 6: 25.36s
+build/rounds/orig/four-b hole 10 view 7: 27.26s
+build/rounds/orig/four-b hole 10 view 8: 27.26s
+build/rounds/orig/four-b hole 10 player 3 shot 4: aim -24 power 40 club -2, to 3277
+build/rounds/orig/four-b hole 10 view 9: 36.64s
+build/rounds/orig/four-b hole 10 player 2 shot 4: aim -24 power 40 club -2, to 3204
+build/rounds/orig/four-b hole 10 view 10: 35.24s
+build/rounds/orig/four-b hole 10 view 11: 37.04s
+build/rounds/orig/four-b hole 10 view 12: 34.74s
+build/rounds/orig/four-b hole 10 player 3 shot 5: aim -8 power 62 club -2, to 1830
+build/rounds/orig/four-b hole 10 view 13: 34.74s
+build/rounds/orig/four-b hole 10 player 2 shot 5: aim -8 power 62 club -2, to 1758
+build/rounds/orig/four-b hole 10 view 14: 34.54s
+build/rounds/orig/four-b hole 10 view 15: 33.55s
+build/rounds/orig/four-b hole 10 view 16: 24.76s
+build/rounds/orig/four-b hole 10 player 1 shot 4: aim -12 power 62 club -2, to 771
+build/rounds/orig/four-b hole 10 view 17: 34.15s
+build/rounds/orig/four-b hole 10 player 3 shot 6: aim 0 power 42, to 134
+build/rounds/orig/four-b hole 10 view 18: 30.15s
+build/rounds/orig/four-b hole 10 player 2 shot 6: aim -4 power 38, to 392
+build/rounds/orig/four-b hole 10 view 19: 28.55s
+build/rounds/orig/four-b hole 10 player 0 shot 4: aim 0 power 32, to 48
+build/rounds/orig/four-b hole 10 view 20: 29.85s
+build/rounds/orig/four-b hole 10 player 1 shot 5: aim 0 power 28, to 0
+build/rounds/orig/four-b hole 10 view 21: 20.27s green
+build/rounds/orig/four-b hole 10 player 2 shot 7: aim 0 power 49, to 59
+build/rounds/orig/four-b hole 10 view 22: 15.28s green
+build/rounds/orig/four-b hole 10 player 3 shot 7: aim 0 power 34, to 0
+build/rounds/orig/four-b hole 10 view 23: 14.78s green
+build/rounds/orig/four-b hole 10 player 2 shot 8: aim 0 power 26, to 0
+build/rounds/orig/four-b hole 10 view 24: 13.68s green
+build/rounds/orig/four-b hole 10 player 0 shot 5: aim 0 power 22, holed
+build/rounds/orig/four-b hole 10 scores: 8.69s
+build/rounds/orig/four-b hole 11 view 0: 27.16s
+build/rounds/orig/four-b hole 11 view 1: 36.84s
+build/rounds/orig/four-b hole 11 view 2: 36.74s
+build/rounds/orig/four-b hole 11 view 3: 38.44s
+build/rounds/orig/four-b hole 11 view 4: 38.74s
+build/rounds/orig/four-b hole 11 view 5: 33.15s
+build/rounds/orig/four-b hole 11 view 6: 22.76s
+build/rounds/orig/four-b hole 11 player 2 shot 4: aim 24 power 40 club -2, to 530
+build/rounds/orig/four-b hole 11 view 7: 34.25s
+build/rounds/orig/four-b hole 11 view 8: 33.15s
+build/rounds/orig/four-b hole 11 view 9: 24.76s
+build/rounds/orig/four-b hole 11 player 3 shot 4: aim -8 power 62 club -2, to 563
+build/rounds/orig/four-b hole 11 view 10: 32.65s
+build/rounds/orig/four-b hole 11 player 3 shot 5: aim -4 power 20, to 46
+build/rounds/orig/four-b hole 11 view 11: 25.86s
+build/rounds/orig/four-b hole 11 player 2 shot 5: aim 0 power 28, to 127
+build/rounds/orig/four-b hole 11 view 12: 18.17s green
+build/rounds/orig/four-b hole 11 player 0 shot 2: aim 0 power 41, to 62
+build/rounds/orig/four-b hole 11 view 13: 15.58s green
+build/rounds/orig/four-b hole 11 player 1 shot 2: aim 0 power 41, to 62
+build/rounds/orig/four-b hole 11 view 14: 15.38s green
+build/rounds/orig/four-b hole 11 player 2 shot 6: aim 0 power 58, to 27
+build/rounds/orig/four-b hole 11 view 15: 14.28s green
+build/rounds/orig/four-b hole 11 player 0 shot 3: aim 0 power 26, to 0
+build/rounds/orig/four-b hole 11 view 16: 14.98s green
+build/rounds/orig/four-b hole 11 player 1 shot 3: aim 0 power 26, to 0
+build/rounds/orig/four-b hole 11 view 17: 15.18s green
+build/rounds/orig/four-b hole 11 player 3 shot 6: aim 0 power 14, to 0
+build/rounds/orig/four-b hole 11 view 18: 15.18s green
+build/rounds/orig/four-b hole 11 player 2 shot 7: aim 0 power 18, holed
+build/rounds/orig/four-b hole 11 scores: 8.29s
+build/rounds/orig/four-b hole 12 view 0: 31.45s
+build/rounds/orig/four-b hole 12 view 1: 37.64s
+build/rounds/orig/four-b hole 12 view 2: 37.64s
+build/rounds/orig/four-b hole 12 view 3: 38.14s
+build/rounds/orig/four-b hole 12 view 4: 35.44s
+build/rounds/orig/four-b hole 12 view 5: 37.44s
+build/rounds/orig/four-b hole 12 view 6: 25.16s
+build/rounds/orig/four-b hole 12 view 7: 25.26s
+build/rounds/orig/four-b hole 12 player 1 shot 4: aim -36 power 62 club -1, to 3881
+build/rounds/orig/four-b hole 12 view 8: 30.35s
+build/rounds/orig/four-b hole 12 view 9: 26.86s
+build/rounds/orig/four-b hole 12 view 10: 26.86s
+build/rounds/orig/four-b hole 12 view 11: 26.36s
+build/rounds/orig/four-b hole 12 view 12: 26.26s
+build/rounds/orig/four-b hole 12 player 2 shot 4: aim 24 power 62 club -2, to 2948
+build/rounds/orig/four-b hole 12 view 13: 37.64s
+build/rounds/orig/four-b hole 12 player 3 shot 4: aim 24 power 62 club -2, to 2948
+build/rounds/orig/four-b hole 12 view 14: 36.94s
+build/rounds/orig/four-b hole 12 player 1 shot 5: aim 0 power 60, to 0
+build/rounds/orig/four-b hole 12 view 15: 38.84s
+build/rounds/orig/four-b hole 12 player 2 shot 5: aim -24 power 62 club -2, to 1628
+build/rounds/orig/four-b hole 12 view 16: 35.34s
+build/rounds/orig/four-b hole 12 player 3 shot 5: aim -24 power 62 club -2, to 1792
+build/rounds/orig/four-b hole 12 view 17: 35.04s
+build/rounds/orig/four-b hole 12 player 3 shot 6: aim -8 power 62 club -2, to 401
+build/rounds/orig/four-b hole 12 view 18: 35.14s
+build/rounds/orig/four-b hole 12 player 2 shot 6: aim -4 power 36, to 139
+build/rounds/orig/four-b hole 12 view 19: 30.95s
+build/rounds/orig/four-b hole 12 view 20: 33.05s
+build/rounds/orig/four-b hole 12 player 0 shot 4: aim 0 power 32, to 70
+build/rounds/orig/four-b hole 12 view 21: 28.75s
+build/rounds/orig/four-b hole 12 player 3 shot 7: aim -4 power 22, to 26
+build/rounds/orig/four-b hole 12 view 22: 16.77s green
+build/rounds/orig/four-b hole 12 player 2 shot 7: aim 0 power 34, to 0
+build/rounds/orig/four-b hole 12 view 23: 15.48s green
+build/rounds/orig/four-b hole 12 player 0 shot 5: aim 0 power 30, to 0
+build/rounds/orig/four-b hole 12 view 24: 13.48s green
+build/rounds/orig/four-b hole 12 player 3 shot 8: aim 0 power 10, holed
+build/rounds/orig/four-b hole 12 scores: 8.19s
+build/rounds/orig/four-b hole 13 view 0: 28.45s
+build/rounds/orig/four-b hole 13 view 1: 37.24s
+build/rounds/orig/four-b hole 13 view 2: 37.24s
+build/rounds/orig/four-b hole 13 view 3: 32.45s
+build/rounds/orig/four-b hole 13 view 4: 34.74s
+build/rounds/orig/four-b hole 13 view 5: 27.66s
+build/rounds/orig/four-b hole 13 view 6: 26.86s
+build/rounds/orig/four-b hole 13 view 7: 26.96s
+build/rounds/orig/four-b hole 13 view 8: 27.76s
+build/rounds/orig/four-b hole 13 player 3 shot 4: aim 8 power 62 club -2, to 4310
+build/rounds/orig/four-b hole 13 view 9: 39.64s
+build/rounds/orig/four-b hole 13 player 2 shot 4: aim 8 power 62 club -2, to 650
+build/rounds/orig/four-b hole 13 view 10: 42.23s
+build/rounds/orig/four-b hole 13 view 11: 37.44s
+build/rounds/orig/four-b hole 13 view 12: 36.94s
+build/rounds/orig/four-b hole 13 player 3 shot 5: aim 6 power 60, to 550
+build/rounds/orig/four-b hole 13 view 13: 37.94s
+build/rounds/orig/four-b hole 13 view 14: 34.44s
+build/rounds/orig/four-b hole 13 view 15: 35.54s
+build/rounds/orig/four-b hole 13 player 0 shot 4: aim 0 power 30, to 0
+build/rounds/orig/four-b hole 13 view 16: 31.65s
+build/rounds/orig/four-b hole 13 player 1 shot 4: aim 0 power 30, to 0
+build/rounds/orig/four-b hole 13 view 17: 31.25s
+build/rounds/orig/four-b hole 13 player 2 shot 5: aim -12 power 44 club -2, to 33
+build/rounds/orig/four-b hole 13 view 18: 32.05s
+build/rounds/orig/four-b hole 13 player 3 shot 6: aim -8 power 40 club -1, to 0
+build/rounds/orig/four-b hole 13 view 19: 19.77s green
+build/rounds/orig/four-b hole 13 player 2 shot 6: aim 0 power 18, holed
+build/rounds/orig/four-b hole 13 scores: 8.39s
+build/rounds/orig/four-b hole 14 view 0: 26.26s
+build/rounds/orig/four-b hole 14 view 1: 17.77s
+build/rounds/orig/four-b hole 14 view 2: 33.75s
+build/rounds/orig/four-b hole 14 view 3: 17.77s
+build/rounds/orig/four-b hole 14 view 4: 33.75s
+build/rounds/orig/four-b hole 14 view 5: 17.77s
+build/rounds/orig/four-b hole 14 view 6: 33.75s
+build/rounds/orig/four-b hole 14 view 7: 17.77s
+build/rounds/orig/four-b hole 14 view 8: 33.85s
+build/rounds/orig/four-b hole 14 view 9: 23.26s
+build/rounds/orig/four-b hole 14 view 10: 23.26s
+build/rounds/orig/four-b hole 14 player 2 shot 4: aim 4 power 58 club -2, to 24
+build/rounds/orig/four-b hole 14 view 11: 33.55s
+build/rounds/orig/four-b hole 14 player 3 shot 4: aim -4 power 62 club -1, to 98
+build/rounds/orig/four-b hole 14 view 12: 27.46s
+build/rounds/orig/four-b hole 14 view 13: 18.87s
+build/rounds/orig/four-b hole 14 player 0 shot 4: aim 0 power 24, to 19
+build/rounds/orig/four-b hole 14 view 14: 26.86s
+build/rounds/orig/four-b hole 14 view 15: 23.16s
+build/rounds/orig/four-b hole 14 player 1 shot 4: aim 0 power 44 club -2, to 16
+build/rounds/orig/four-b hole 14 view 16: 20.27s green
+build/rounds/orig/four-b hole 14 player 3 shot 5: aim 0 power 22, to 25
+build/rounds/orig/four-b hole 14 view 17: 12.68s green
+build/rounds/orig/four-b hole 14 player 3 shot 6: aim 0 power 18, to 0
+build/rounds/orig/four-b hole 14 view 18: 13.98s green
+build/rounds/orig/four-b hole 14 player 2 shot 5: aim 0 power 10, to 0
+build/rounds/orig/four-b hole 14 view 19: 13.68s green
+build/rounds/orig/four-b hole 14 player 0 shot 5: aim 0 power 10, to 0
+build/rounds/orig/four-b hole 14 view 20: 13.58s green
+build/rounds/orig/four-b hole 14 player 1 shot 5: aim 0 power 10, holed
+build/rounds/orig/four-b hole 14 scores: 7.99s
+build/rounds/orig/four-b hole 15 view 0: 31.25s
+build/rounds/orig/four-b hole 15 view 1: 35.34s
+build/rounds/orig/four-b hole 15 view 2: 39.34s
+build/rounds/orig/four-b hole 15 view 3: 35.34s
+build/rounds/orig/four-b hole 15 view 4: 38.44s
+build/rounds/orig/four-b hole 15 view 5: 28.35s
+build/rounds/orig/four-b hole 15 view 6: 26.46s
+build/rounds/orig/four-b hole 15 view 7: 26.36s
+build/rounds/orig/four-b hole 15 player 3 shot 4: aim 36 power 62 club -2, to 3396
+build/rounds/orig/four-b hole 15 view 8: 39.14s
+build/rounds/orig/four-b hole 15 view 9: 28.85s
+build/rounds/orig/four-b hole 15 view 10: 32.45s
+build/rounds/orig/four-b hole 15 view 11: 28.25s
+build/rounds/orig/four-b hole 15 player 1 shot 4: aim 24 power 62 club -2, to 2970
+build/rounds/orig/four-b hole 15 view 12: 39.84s
+build/rounds/orig/four-b hole 15 view 13: 29.15s
+build/rounds/orig/four-b hole 15 player 0 shot 4: aim -20 power 62 club +3, to 3780
+build/rounds/orig/four-b hole 15 view 14: 34.25s
+build/rounds/orig/four-b hole 15 view 15: 15.38s
+build/rounds/orig/four-b hole 15 player 2 shot 4: aim -4 power 60, to 1073
+build/rounds/orig/four-b hole 15 view 16: 38.74s
+build/rounds/orig/four-b hole 15 player 0 shot 5: aim 0 power 60, to 0
+build/rounds/orig/four-b hole 15 view 17: 39.14s
+build/rounds/orig/four-b hole 15 player 3 shot 5: aim -4 power 62 club -2, to 2019
+build/rounds/orig/four-b hole 15 view 18: 35.24s
+build/rounds/orig/four-b hole 15 player 1 shot 5: aim 0 power 54, to 283
+build/rounds/orig/four-b hole 15 view 19: 33.95s
+build/rounds/orig/four-b hole 15 player 3 shot 6: aim -36 power 62 club -2, to 911
+build/rounds/orig/four-b hole 15 view 20: 38.84s
+build/rounds/orig/four-b hole 15 player 2 shot 5: aim 0 power 34, to 0
+build/rounds/orig/four-b hole 15 view 21: 33.75s
+build/rounds/orig/four-b hole 15 player 3 shot 7: aim -4 power 28, to 22
+build/rounds/orig/four-b hole 15 view 22: 18.27s green
+build/rounds/orig/four-b hole 15 player 1 shot 6: aim 0 power 37, to 47
+build/rounds/orig/four-b hole 15 view 23: 14.48s green
+build/rounds/orig/four-b hole 15 player 1 shot 7: aim 0 power 26, to 0
+build/rounds/orig/four-b hole 15 view 24: 14.18s green
+build/rounds/orig/four-b hole 15 player 3 shot 8: aim 0 power 14, holed
+build/rounds/orig/four-b hole 15 scores: 8.09s
+build/rounds/orig/four-b hole 16 view 0: 31.85s
+build/rounds/orig/four-b hole 16 view 1: 18.57s
+build/rounds/orig/four-b hole 16 view 2: 20.67s
+build/rounds/orig/four-b hole 16 view 3: 40.44s
+build/rounds/orig/four-b hole 16 view 4: 18.57s
+build/rounds/orig/four-b hole 16 view 5: 20.67s
+build/rounds/orig/four-b hole 16 view 6: 40.34s
+build/rounds/orig/four-b hole 16 view 7: 18.57s
+build/rounds/orig/four-b hole 16 view 8: 38.24s
+build/rounds/orig/four-b hole 16 view 9: 18.57s
+build/rounds/orig/four-b hole 16 view 10: 34.74s
+build/rounds/orig/four-b hole 16 player 0 shot 4: aim 0 power 58, to 0
+build/rounds/orig/four-b hole 16 view 11: 41.33s
+build/rounds/orig/four-b hole 16 player 1 shot 4: aim 0 power 58, to 0
+build/rounds/orig/four-b hole 16 view 12: 41.13s
+build/rounds/orig/four-b hole 16 view 13: 26.16s
+build/rounds/orig/four-b hole 16 view 14: 25.06s
+build/rounds/orig/four-b hole 16 player 3 shot 4: aim 12 power 58 club -2, to 563
+build/rounds/orig/four-b hole 16 view 15: 38.74s
+build/rounds/orig/four-b hole 16 player 2 shot 4: aim 12 power 62 club -2, to 2089
+build/rounds/orig/four-b hole 16 view 16: 35.54s
+build/rounds/orig/four-b hole 16 player 2 shot 5: aim -4 power 52, to 126
+build/rounds/orig/four-b hole 16 view 17: 31.25s
+build/rounds/orig/four-b hole 16 player 3 shot 5: aim 0 power 62 club -2, to 223
+build/rounds/orig/four-b hole 16 view 18: 24.36s green
+build/rounds/orig/four-b hole 16 player 3 shot 6: aim 0 power 42, to 0
+build/rounds/orig/four-b hole 16 view 19: 15.87s green
+build/rounds/orig/four-b hole 16 player 2 shot 6: aim 0 power 26, holed
+build/rounds/orig/four-b hole 16 scores: 9.48s
+build/rounds/orig/four-b hole 17 view 0: 30.35s
+build/rounds/orig/four-b hole 17 view 1: 37.04s
+build/rounds/orig/four-b hole 17 view 2: 36.94s
+build/rounds/orig/four-b hole 17 view 3: 37.04s
+build/rounds/orig/four-b hole 17 view 4: 41.63s
+build/rounds/orig/four-b hole 17 view 5: 32.95s
+build/rounds/orig/four-b hole 17 view 6: 41.03s
+build/rounds/orig/four-b hole 17 view 7: 33.75s
+build/rounds/orig/four-b hole 17 player 0 shot 4: aim 2 power 62, to 1053
+build/rounds/orig/four-b hole 17 view 8: 44.13s
+build/rounds/orig/four-b hole 17 view 9: 31.95s
+build/rounds/orig/four-b hole 17 view 10: 30.85s
+build/rounds/orig/four-b hole 17 view 11: 31.55s
+build/rounds/orig/four-b hole 17 view 12: 33.35s
+build/rounds/orig/four-b hole 17 player 3 shot 4: aim 36 power 62 club +3, to 4424
+build/rounds/orig/four-b hole 17 view 13: 39.14s
+build/rounds/orig/four-b hole 17 player 2 shot 4: aim -24 power 62 club -2, to 3575
+build/rounds/orig/four-b hole 17 view 14: 41.53s
+build/rounds/orig/four-b hole 17 player 3 shot 5: aim -36 power 62 club -2, to 3325
+build/rounds/orig/four-b hole 17 view 15: 41.13s
+build/rounds/orig/four-b hole 17 player 2 shot 5: aim -4 power 58, to 449
+build/rounds/orig/four-b hole 17 view 16: 42.03s
+build/rounds/orig/four-b hole 17 player 3 shot 6: aim 20 power 62 club -2, to 2170
+build/rounds/orig/four-b hole 17 view 17: 40.04s
+build/rounds/orig/four-b hole 17 view 18: 36.94s
+build/rounds/orig/four-b hole 17 player 3 shot 7: aim -12 power 62 club -2, to 808
+build/rounds/orig/four-b hole 17 view 19: 37.64s
+build/rounds/orig/four-b hole 17 player 1 shot 4: aim 0 power 34, to 0
+build/rounds/orig/four-b hole 17 view 20: 33.95s
+build/rounds/orig/four-b hole 17 player 0 shot 5: aim 0 power 34, to 20
+build/rounds/orig/four-b hole 17 view 21: 30.35s
+build/rounds/orig/four-b hole 17 player 3 shot 8: aim -4 power 26, to 64
+build/rounds/orig/four-b hole 17 view 22: 28.65s
+build/rounds/orig/four-b hole 17 player 2 shot 6: aim 0 power 44 club -1, to 58
+build/rounds/orig/four-b hole 17 view 23: 15.48s green
+build/rounds/orig/four-b hole 17 player 3 shot 9: aim 0 power 22, to 0
+build/rounds/orig/four-b hole 17 view 24: 13.88s green
+build/rounds/orig/four-b hole 17 player 2 shot 7: aim 0 power 38, to 0
+build/rounds/orig/four-b hole 17 view 25: 14.68s green
+build/rounds/orig/four-b hole 17 player 0 shot 6: aim 0 power 14, holed
+build/rounds/orig/four-b hole 17 scores: 8.09s
+build/rounds/orig/four-b hole 18 view 0: 30.05s
+build/rounds/orig/four-b hole 18 view 1: 23.06s
+build/rounds/orig/four-b hole 18 view 2: 19.57s
+build/rounds/orig/four-b hole 18 view 3: 21.37s
+build/rounds/orig/four-b hole 18 player 0 shot 4: aim 0 power 60, to 2103
+build/rounds/orig/four-b hole 18 view 4: 41.03s
+build/rounds/orig/four-b hole 18 view 5: 23.06s
+build/rounds/orig/four-b hole 18 view 6: 19.57s
+build/rounds/orig/four-b hole 18 view 7: 21.37s
+build/rounds/orig/four-b hole 18 player 1 shot 4: aim 0 power 60, to 2103
+build/rounds/orig/four-b hole 18 view 8: 40.93s
+build/rounds/orig/four-b hole 18 view 9: 20.37s
+build/rounds/orig/four-b hole 18 view 10: 19.57s
+build/rounds/orig/four-b hole 18 view 11: 39.04s
+build/rounds/orig/four-b hole 18 view 12: 20.37s
+build/rounds/orig/four-b hole 18 view 13: 19.57s
+build/rounds/orig/four-b hole 18 view 14: 36.84s
+build/rounds/orig/four-b hole 18 player 2 shot 4: aim -12 power 62 club -2, to 816
+build/rounds/orig/four-b hole 18 view 15: 36.54s
+build/rounds/orig/four-b hole 18 player 3 shot 4: aim 0 power 62 club +1, to 853
+build/rounds/orig/four-b hole 18 view 16: 30.95s
+build/rounds/orig/four-b hole 18 player 0 shot 5: aim 0 power 46, to 0
+build/rounds/orig/four-b hole 18 view 17: 35.64s
+build/rounds/orig/four-b hole 18 player 1 shot 5: aim 0 power 46, to 0
+build/rounds/orig/four-b hole 18 view 18: 35.94s
+build/rounds/orig/four-b hole 18 player 3 shot 5: aim 2 power 30, to 50
+build/rounds/orig/four-b hole 18 view 19: 30.55s
+build/rounds/orig/four-b hole 18 player 2 shot 5: aim -4 power 26, to 28
+build/rounds/orig/four-b hole 18 view 20: 18.27s green
+build/rounds/orig/four-b hole 18 player 3 shot 6: aim 0 power 26, to 0
+build/rounds/orig/four-b hole 18 view 21: 14.28s green
+build/rounds/orig/four-b hole 18 player 2 shot 6: aim 0 power 14, holed
+build/rounds/orig/four-b hole 18 scores: 8.19s
+build/rounds/orig/four-b round over after hole 18
+build/rounds/orig/four-b again: hole 1 view 0: 27.44s

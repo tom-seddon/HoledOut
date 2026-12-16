@@ -1,0 +1,350 @@
+Loading OS from roms/os.rom
+Loading ROM from BASIC.ROM
+Loading ROM from b/DFS-1.2.rom
+build/rounds/orig/match-b hole 1 view 0: 27.08s
+build/rounds/orig/match-b hole 1 view 1: 40.54s
+build/rounds/orig/match-b hole 1 view 2: 39.94s
+build/rounds/orig/match-b hole 1 view 3: 34.94s
+build/rounds/orig/match-b hole 1 view 4: 35.54s
+build/rounds/orig/match-b hole 1 view 5: 28.25s
+build/rounds/orig/match-b hole 1 player 1 shot 4: aim 0 power 62 club +1, to 1249
+build/rounds/orig/match-b hole 1 view 6: 35.74s
+build/rounds/orig/match-b hole 1 view 7: 23.36s
+build/rounds/orig/match-b hole 1 player 0 shot 4: aim 2 power 34, to 1232
+build/rounds/orig/match-b hole 1 view 8: 33.35s
+build/rounds/orig/match-b hole 1 player 1 shot 5: aim 8 power 62 club -2, to 466
+build/rounds/orig/match-b hole 1 view 9: 35.54s
+build/rounds/orig/match-b hole 1 player 0 shot 5: aim 0 power 36, to 0
+build/rounds/orig/match-b hole 1 view 10: 35.44s
+build/rounds/orig/match-b hole 1 player 1 shot 6: aim 2 power 26, to 45
+build/rounds/orig/match-b hole 1 view 11: 17.47s green
+build/rounds/orig/match-b hole 1 player 1 shot 7: aim 0 power 18, holed
+build/rounds/orig/match-b hole 1 scores: 7.29s
+build/rounds/orig/match-b hole 2 view 0: 29.85s
+build/rounds/orig/match-b hole 2 view 1: 19.97s
+build/rounds/orig/match-b hole 2 view 2: 18.87s
+build/rounds/orig/match-b hole 2 view 3: 18.57s
+build/rounds/orig/match-b hole 2 player 0 shot 4: aim 0 power 46, to 4324
+build/rounds/orig/match-b hole 2 view 4: 37.44s
+build/rounds/orig/match-b hole 2 view 5: 19.27s
+build/rounds/orig/match-b hole 2 view 6: 18.87s
+build/rounds/orig/match-b hole 2 view 7: 18.57s
+build/rounds/orig/match-b hole 2 player 1 shot 4: aim -4 power 44, to 4218
+build/rounds/orig/match-b hole 2 view 8: 35.44s
+build/rounds/orig/match-b hole 2 player 0 shot 5: aim -24 power 62, to 863
+build/rounds/orig/match-b hole 2 view 9: 41.23s
+build/rounds/orig/match-b hole 2 player 1 shot 5: aim -24 power 62, to 682
+build/rounds/orig/match-b hole 2 view 10: 38.14s
+build/rounds/orig/match-b hole 2 player 0 shot 6: aim 0 power 30, to 0
+build/rounds/orig/match-b hole 2 view 11: 28.25s
+build/rounds/orig/match-b hole 2 player 1 shot 6: aim 6 power 30, to 31
+build/rounds/orig/match-b hole 2 view 12: 17.77s green
+build/rounds/orig/match-b hole 2 player 1 shot 7: aim 0 power 14, holed
+build/rounds/orig/match-b hole 2 scores: 7.19s
+build/rounds/orig/match-b hole 3 view 0: 24.46s
+build/rounds/orig/match-b hole 3 view 1: 31.65s
+build/rounds/orig/match-b hole 3 view 2: 34.15s
+build/rounds/orig/match-b hole 3 view 3: 27.06s
+build/rounds/orig/match-b hole 3 view 4: 25.16s
+build/rounds/orig/match-b hole 3 player 1 shot 4: aim 24 power 62 club -2, to 1247
+build/rounds/orig/match-b hole 3 view 5: 31.75s
+build/rounds/orig/match-b hole 3 player 1 shot 5: aim 0 power 62 club -2, to 490
+build/rounds/orig/match-b hole 3 view 6: 34.54s
+build/rounds/orig/match-b hole 3 view 7: 34.34s
+build/rounds/orig/match-b hole 3 view 8: 33.95s
+build/rounds/orig/match-b hole 3 player 0 shot 4: aim 0 power 32, to 79
+build/rounds/orig/match-b hole 3 view 9: 30.15s
+build/rounds/orig/match-b hole 3 player 1 shot 6: aim -4 power 58 club -1, to 99
+build/rounds/orig/match-b hole 3 view 10: 17.07s green
+build/rounds/orig/match-b hole 3 player 1 shot 7: aim 0 power 42, to 0
+build/rounds/orig/match-b hole 3 view 11: 15.97s green
+build/rounds/orig/match-b hole 3 player 0 shot 5: aim 0 power 18, to 44
+build/rounds/orig/match-b hole 3 view 12: 12.18s green
+build/rounds/orig/match-b hole 3 player 0 shot 6: aim 0 power 26, holed
+build/rounds/orig/match-b hole 3 scores: 7.59s
+build/rounds/orig/match-b hole 4 view 0: 29.15s
+build/rounds/orig/match-b hole 4 view 1: 40.63s
+build/rounds/orig/match-b hole 4 view 2: 42.73s
+build/rounds/orig/match-b hole 4 view 3: 37.94s
+build/rounds/orig/match-b hole 4 view 4: 38.74s
+build/rounds/orig/match-b hole 4 view 5: 32.95s
+build/rounds/orig/match-b hole 4 view 6: 35.54s
+build/rounds/orig/match-b hole 4 player 0 shot 4: aim 0 power 36, to 0
+build/rounds/orig/match-b hole 4 view 7: 38.64s
+build/rounds/orig/match-b hole 4 player 1 shot 4: aim 36 power 62 club -2, to 558
+build/rounds/orig/match-b hole 4 view 8: 33.55s
+build/rounds/orig/match-b hole 4 player 1 shot 5: aim 6 power 26, to 18
+build/rounds/orig/match-b hole 4 view 9: 18.87s green
+build/rounds/orig/match-b hole 4 player 1 shot 6: aim 0 power 10, holed
+build/rounds/orig/match-b hole 4 scores: 6.79s
+build/rounds/orig/match-b hole 5 view 0: 26.36s
+build/rounds/orig/match-b hole 5 view 1: 17.77s
+build/rounds/orig/match-b hole 5 view 2: 17.17s
+build/rounds/orig/match-b hole 5 view 3: 34.54s
+build/rounds/orig/match-b hole 5 view 4: 17.77s
+build/rounds/orig/match-b hole 5 view 5: 17.17s
+build/rounds/orig/match-b hole 5 view 6: 35.14s
+build/rounds/orig/match-b hole 5 player 0 shot 4: aim -4 power 30, to 189
+build/rounds/orig/match-b hole 5 view 7: 19.57s green
+build/rounds/orig/match-b hole 5 player 0 shot 5: aim 0 power 30, to 47
+build/rounds/orig/match-b hole 5 view 8: 13.38s green
+build/rounds/orig/match-b hole 5 player 1 shot 4: aim 0 power 26, to 0
+build/rounds/orig/match-b hole 5 view 9: 14.18s green
+build/rounds/orig/match-b hole 5 player 0 shot 6: aim 0 power 26, holed
+build/rounds/orig/match-b hole 5 scores: 7.49s
+build/rounds/orig/match-b hole 6 view 0: 31.35s
+build/rounds/orig/match-b hole 6 view 1: 17.37s
+build/rounds/orig/match-b hole 6 view 2: 40.24s
+build/rounds/orig/match-b hole 6 view 3: 17.37s
+build/rounds/orig/match-b hole 6 view 4: 36.04s
+build/rounds/orig/match-b hole 6 view 5: 32.35s
+build/rounds/orig/match-b hole 6 player 1 shot 4: aim 0 power 62 club -2, to 1403
+build/rounds/orig/match-b hole 6 view 6: 39.44s
+build/rounds/orig/match-b hole 6 view 7: 35.14s
+build/rounds/orig/match-b hole 6 player 1 shot 5: aim 0 power 38, to 16
+build/rounds/orig/match-b hole 6 view 8: 31.35s
+build/rounds/orig/match-b hole 6 player 0 shot 4: aim 4 power 62 club -1, to 13
+build/rounds/orig/match-b hole 6 view 9: 18.17s green
+build/rounds/orig/match-b hole 6 player 1 shot 6: aim 0 power 10, to 0
+build/rounds/orig/match-b hole 6 view 10: 13.58s green
+build/rounds/orig/match-b hole 6 player 0 shot 5: aim 0 power 10, holed
+build/rounds/orig/match-b hole 6 scores: 6.79s
+build/rounds/orig/match-b hole 7 view 0: 29.35s
+build/rounds/orig/match-b hole 7 view 1: 37.84s
+build/rounds/orig/match-b hole 7 view 2: 36.64s
+build/rounds/orig/match-b hole 7 view 3: 30.55s
+build/rounds/orig/match-b hole 7 view 4: 26.26s
+build/rounds/orig/match-b hole 7 view 5: 24.36s
+build/rounds/orig/match-b hole 7 player 0 shot 4: aim 20 power 62 club -2, to 1583
+build/rounds/orig/match-b hole 7 view 6: 35.04s
+build/rounds/orig/match-b hole 7 view 7: 34.84s
+build/rounds/orig/match-b hole 7 player 0 shot 5: aim -4 power 62 club -2, to 469
+build/rounds/orig/match-b hole 7 view 8: 36.44s
+build/rounds/orig/match-b hole 7 player 1 shot 4: aim 0 power 30, to 0
+build/rounds/orig/match-b hole 7 view 9: 29.35s
+build/rounds/orig/match-b hole 7 player 0 shot 6: aim -4 power 22, to 45
+build/rounds/orig/match-b hole 7 view 10: 15.38s green
+build/rounds/orig/match-b hole 7 player 0 shot 7: aim 0 power 18, holed
+build/rounds/orig/match-b hole 7 scores: 7.39s
+build/rounds/orig/match-b hole 8 view 0: 31.35s
+build/rounds/orig/match-b hole 8 view 1: 18.27s
+build/rounds/orig/match-b hole 8 view 2: 20.27s
+build/rounds/orig/match-b hole 8 view 3: 19.47s
+build/rounds/orig/match-b hole 8 player 0 shot 4: aim -24 power 62, to 3928
+build/rounds/orig/match-b hole 8 view 4: 38.94s
+build/rounds/orig/match-b hole 8 view 5: 18.27s
+build/rounds/orig/match-b hole 8 view 6: 40.63s
+build/rounds/orig/match-b hole 8 player 0 shot 5: aim 2 power 62, to 122
+build/rounds/orig/match-b hole 8 view 7: 39.44s
+build/rounds/orig/match-b hole 8 view 8: 28.06s
+build/rounds/orig/match-b hole 8 player 1 shot 4: aim 0 power 62 club -2, to 2260
+build/rounds/orig/match-b hole 8 view 9: 35.84s
+build/rounds/orig/match-b hole 8 player 1 shot 5: aim 8 power 62 club -2, to 1128
+build/rounds/orig/match-b hole 8 view 10: 34.84s
+build/rounds/orig/match-b hole 8 player 1 shot 6: aim -20 power 62 club -1, to 155
+build/rounds/orig/match-b hole 8 view 11: 20.27s green
+build/rounds/orig/match-b hole 8 player 1 shot 7: aim 0 power 26, to 0
+build/rounds/orig/match-b hole 8 view 12: 15.48s green
+build/rounds/orig/match-b hole 8 player 0 shot 6: aim 0 power 50, to 27
+build/rounds/orig/match-b hole 8 view 13: 13.58s green
+build/rounds/orig/match-b hole 8 player 0 shot 7: aim 0 power 14, holed
+build/rounds/orig/match-b hole 8 scores: 6.99s
+build/rounds/orig/match-b hole 9 view 0: 31.45s
+build/rounds/orig/match-b hole 9 view 1: 39.74s
+build/rounds/orig/match-b hole 9 view 2: 34.15s
+build/rounds/orig/match-b hole 9 view 3: 36.94s
+build/rounds/orig/match-b hole 9 view 4: 26.16s
+build/rounds/orig/match-b hole 9 view 5: 24.86s
+build/rounds/orig/match-b hole 9 player 0 shot 4: aim -24 power 44 club -2, to 708
+build/rounds/orig/match-b hole 9 view 6: 32.05s
+build/rounds/orig/match-b hole 9 player 0 shot 5: aim 2 power 28, to 92
+build/rounds/orig/match-b hole 9 view 7: 16.97s green
+build/rounds/orig/match-b hole 9 player 1 shot 3: aim 0 power 41, to 67
+build/rounds/orig/match-b hole 9 view 8: 14.38s green
+build/rounds/orig/match-b hole 9 player 0 shot 6: aim 0 power 21, to 25
+build/rounds/orig/match-b hole 9 view 9: 12.28s green
+build/rounds/orig/match-b hole 9 player 1 shot 4: aim 0 power 26, to 0
+build/rounds/orig/match-b hole 9 view 10: 14.48s green
+build/rounds/orig/match-b hole 9 player 0 shot 7: aim 0 power 18, holed
+build/rounds/orig/match-b hole 9 scores: 7.19s
+build/rounds/orig/match-b hole 10 view 0: 24.36s
+build/rounds/orig/match-b hole 10 view 1: 31.65s
+build/rounds/orig/match-b hole 10 view 2: 35.14s
+build/rounds/orig/match-b hole 10 view 3: 30.55s
+build/rounds/orig/match-b hole 10 view 4: 23.26s
+build/rounds/orig/match-b hole 10 player 1 shot 4: aim 8 power 62 club -2, to 446
+build/rounds/orig/match-b hole 10 view 5: 33.95s
+build/rounds/orig/match-b hole 10 view 6: 33.85s
+build/rounds/orig/match-b hole 10 view 7: 26.66s
+build/rounds/orig/match-b hole 10 player 0 shot 4: aim 0 power 42, to 53
+build/rounds/orig/match-b hole 10 view 8: 29.35s
+build/rounds/orig/match-b hole 10 player 1 shot 5: aim -4 power 20, to 0
+build/rounds/orig/match-b hole 10 view 9: 18.47s green
+build/rounds/orig/match-b hole 10 player 0 shot 5: aim 0 power 30, holed
+build/rounds/orig/match-b hole 10 scores: 7.49s
+build/rounds/orig/match-b hole 11 view 0: 31.95s
+build/rounds/orig/match-b hole 11 view 1: 44.03s
+build/rounds/orig/match-b hole 11 view 2: 37.34s
+build/rounds/orig/match-b hole 11 view 3: 36.94s
+build/rounds/orig/match-b hole 11 view 4: 33.65s
+build/rounds/orig/match-b hole 11 player 0 shot 4: aim 0 power 38, to 0
+build/rounds/orig/match-b hole 11 view 5: 31.85s
+build/rounds/orig/match-b hole 11 view 6: 37.04s
+build/rounds/orig/match-b hole 11 view 7: 27.46s
+build/rounds/orig/match-b hole 11 player 1 shot 4: aim 24 power 62 club -2, to 1376
+build/rounds/orig/match-b hole 11 view 8: 33.85s
+build/rounds/orig/match-b hole 11 player 1 shot 5: aim 4 power 62 club -2, to 672
+build/rounds/orig/match-b hole 11 view 9: 34.15s
+build/rounds/orig/match-b hole 11 player 1 shot 6: aim 12 power 62 club -1, to 116
+build/rounds/orig/match-b hole 11 view 10: 15.48s green
+build/rounds/orig/match-b hole 11 player 1 shot 7: aim 0 power 23, to 50
+build/rounds/orig/match-b hole 11 view 11: 11.98s green
+build/rounds/orig/match-b hole 11 player 1 shot 8: aim 0 power 26, holed
+build/rounds/orig/match-b hole 11 scores: 7.69s
+build/rounds/orig/match-b hole 12 view 0: 29.75s
+build/rounds/orig/match-b hole 12 view 1: 21.07s
+build/rounds/orig/match-b hole 12 view 2: 36.94s
+build/rounds/orig/match-b hole 12 view 3: 18.57s
+build/rounds/orig/match-b hole 12 view 4: 20.27s
+build/rounds/orig/match-b hole 12 view 5: 36.94s
+build/rounds/orig/match-b hole 12 player 1 shot 4: aim -12 power 62, to 5441
+build/rounds/orig/match-b hole 12 view 6: 28.25s
+build/rounds/orig/match-b hole 12 player 1 shot 5: aim -12 power 62, to 5440
+build/rounds/orig/match-b hole 12 view 7: 28.25s
+build/rounds/orig/match-b hole 12 player 1 shot 6: aim -12 power 62, to 5439
+build/rounds/orig/match-b hole 12 view 8: 28.25s
+build/rounds/orig/match-b hole 12 player 1 shot 7: aim -12 power 62, to 5438
+build/rounds/orig/match-b hole 12 view 9: 28.25s
+build/rounds/orig/match-b hole 12 player 1 shot 8: aim -12 power 62, to 5437
+build/rounds/orig/match-b hole 12 view 10: 28.25s
+build/rounds/orig/match-b hole 12 player 1 shot 9: aim -12 power 62, to 5436
+build/rounds/orig/match-b hole 12 view 11: 28.25s
+build/rounds/orig/match-b hole 12 player 1 shot 10: aim -12 power 62 club -2, to 3942
+build/rounds/orig/match-b hole 12 view 12: 41.83s
+build/rounds/orig/match-b hole 12 view 13: 39.14s
+build/rounds/orig/match-b hole 12 player 1 shot 11: aim 0 power 52, to 1162
+build/rounds/orig/match-b hole 12 view 14: 38.24s
+build/rounds/orig/match-b hole 12 player 0 shot 4: aim -4 power 50, to 188
+build/rounds/orig/match-b hole 12 view 15: 38.34s
+build/rounds/orig/match-b hole 12 player 1 shot 12: aim -8 power 58 club -2, to 93
+build/rounds/orig/match-b hole 12 view 16: 23.46s green
+build/rounds/orig/match-b hole 12 player 0 shot 5: aim 0 power 46, to 23
+build/rounds/orig/match-b hole 12 view 17: 13.18s green
+build/rounds/orig/match-b hole 12 player 1 shot 13: aim 0 power 26, to 0
+build/rounds/orig/match-b hole 12 view 18: 18.87s green
+build/rounds/orig/match-b hole 12 player 0 shot 6: aim 0 power 10, holed
+build/rounds/orig/match-b hole 12 scores: 7.09s
+build/rounds/orig/match-b hole 13 view 0: 31.65s
+build/rounds/orig/match-b hole 13 view 1: 18.67s
+build/rounds/orig/match-b hole 13 view 2: 38.84s
+build/rounds/orig/match-b hole 13 view 3: 35.24s
+build/rounds/orig/match-b hole 13 view 4: 32.15s
+build/rounds/orig/match-b hole 13 view 5: 21.86s
+build/rounds/orig/match-b hole 13 view 6: 21.86s
+build/rounds/orig/match-b hole 13 player 1 shot 4: aim -12 power 62 club -2, to 288
+build/rounds/orig/match-b hole 13 view 7: 38.24s
+build/rounds/orig/match-b hole 13 player 0 shot 4: aim 0 power 28, to 0
+build/rounds/orig/match-b hole 13 view 8: 19.27s green
+build/rounds/orig/match-b hole 13 player 1 shot 5: aim 0 power 37, to 32
+build/rounds/orig/match-b hole 13 view 9: 13.78s green
+build/rounds/orig/match-b hole 13 player 1 shot 6: aim 0 power 18, holed
+build/rounds/orig/match-b hole 13 scores: 7.29s
+build/rounds/orig/match-b hole 14 view 0: 30.55s
+build/rounds/orig/match-b hole 14 view 1: 19.37s
+build/rounds/orig/match-b hole 14 view 2: 19.97s
+build/rounds/orig/match-b hole 14 view 3: 18.27s
+build/rounds/orig/match-b hole 14 player 0 shot 4: aim -36 power 62, to 1852
+build/rounds/orig/match-b hole 14 view 4: 41.83s
+build/rounds/orig/match-b hole 14 view 5: 19.37s
+build/rounds/orig/match-b hole 14 view 6: 35.24s
+build/rounds/orig/match-b hole 14 view 7: 26.66s
+build/rounds/orig/match-b hole 14 player 1 shot 4: aim -8 power 62 club -2, to 1258
+build/rounds/orig/match-b hole 14 view 8: 33.95s
+build/rounds/orig/match-b hole 14 player 0 shot 5: aim 6 power 50, to 613
+build/rounds/orig/match-b hole 14 view 9: 33.15s
+build/rounds/orig/match-b hole 14 player 1 shot 5: aim 0 power 36, to 104
+build/rounds/orig/match-b hole 14 view 10: 28.35s
+build/rounds/orig/match-b hole 14 player 0 shot 6: aim 0 power 26, to 0
+build/rounds/orig/match-b hole 14 view 11: 18.77s green
+build/rounds/orig/match-b hole 14 player 1 shot 6: aim 0 power 30, to 52
+build/rounds/orig/match-b hole 14 view 12: 12.58s green
+build/rounds/orig/match-b hole 14 player 1 shot 7: aim 0 power 36, holed
+build/rounds/orig/match-b hole 14 scores: 7.69s
+build/rounds/orig/match-b hole 15 view 0: 28.15s
+build/rounds/orig/match-b hole 15 view 1: 19.07s
+build/rounds/orig/match-b hole 15 view 2: 20.87s
+build/rounds/orig/match-b hole 15 view 3: 20.07s
+build/rounds/orig/match-b hole 15 player 0 shot 4: aim 0 power 46, to 1901
+build/rounds/orig/match-b hole 15 view 4: 35.94s
+build/rounds/orig/match-b hole 15 view 5: 21.67s
+build/rounds/orig/match-b hole 15 view 6: 20.87s
+build/rounds/orig/match-b hole 15 view 7: 20.97s
+build/rounds/orig/match-b hole 15 player 1 shot 4: aim 6 power 50, to 1645
+build/rounds/orig/match-b hole 15 view 8: 34.15s
+build/rounds/orig/match-b hole 15 player 0 shot 5: aim -4 power 42, to 243
+build/rounds/orig/match-b hole 15 view 9: 31.35s
+build/rounds/orig/match-b hole 15 player 1 shot 5: aim 0 power 42, to 21
+build/rounds/orig/match-b hole 15 view 10: 19.37s green
+build/rounds/orig/match-b hole 15 player 0 shot 6: aim 0 power 33, to 27
+build/rounds/orig/match-b hole 15 view 11: 12.88s green
+build/rounds/orig/match-b hole 15 player 0 shot 7: aim 0 power 18, to 0
+build/rounds/orig/match-b hole 15 view 12: 12.88s green
+build/rounds/orig/match-b hole 15 player 1 shot 6: aim 0 power 10, holed
+build/rounds/orig/match-b hole 15 scores: 7.09s
+build/rounds/orig/match-b hole 16 view 0: 30.45s
+build/rounds/orig/match-b hole 16 view 1: 41.63s
+build/rounds/orig/match-b hole 16 view 2: 40.83s
+build/rounds/orig/match-b hole 16 view 3: 35.74s
+build/rounds/orig/match-b hole 16 view 4: 32.45s
+build/rounds/orig/match-b hole 16 view 5: 24.46s
+build/rounds/orig/match-b hole 16 player 1 shot 4: aim -4 power 62 club -1, to 182
+build/rounds/orig/match-b hole 16 view 6: 31.25s
+build/rounds/orig/match-b hole 16 view 7: 35.74s
+build/rounds/orig/match-b hole 16 player 0 shot 4: aim 0 power 32, to 40
+build/rounds/orig/match-b hole 16 view 8: 18.37s green
+build/rounds/orig/match-b hole 16 player 1 shot 5: aim 0 power 29, to 27
+build/rounds/orig/match-b hole 16 view 9: 12.48s green
+build/rounds/orig/match-b hole 16 player 0 shot 5: aim 0 power 18, to 0
+build/rounds/orig/match-b hole 16 view 10: 12.98s green
+build/rounds/orig/match-b hole 16 player 1 shot 6: aim 0 power 18, holed
+build/rounds/orig/match-b hole 16 scores: 7.09s
+build/rounds/orig/match-b hole 17 view 0: 26.46s
+build/rounds/orig/match-b hole 17 view 1: 34.15s
+build/rounds/orig/match-b hole 17 view 2: 30.45s
+build/rounds/orig/match-b hole 17 view 3: 21.07s
+build/rounds/orig/match-b hole 17 view 4: 21.67s
+build/rounds/orig/match-b hole 17 player 1 shot 4: aim -12 power 44 club -2, to 36
+build/rounds/orig/match-b hole 17 view 5: 29.45s
+build/rounds/orig/match-b hole 17 view 6: 17.57s
+build/rounds/orig/match-b hole 17 view 7: 22.16s
+build/rounds/orig/match-b hole 17 player 0 shot 4: aim 0 power 28, to 15
+build/rounds/orig/match-b hole 17 view 8: 17.07s green
+build/rounds/orig/match-b hole 17 player 1 shot 5: aim 0 power 22, to 0
+build/rounds/orig/match-b hole 17 view 9: 13.38s green
+build/rounds/orig/match-b hole 17 player 0 shot 5: aim 0 power 14, holed
+build/rounds/orig/match-b hole 17 scores: 7.09s
+build/rounds/orig/match-b hole 18 view 0: 31.95s
+build/rounds/orig/match-b hole 18 view 1: 19.37s
+build/rounds/orig/match-b hole 18 view 2: 19.27s
+build/rounds/orig/match-b hole 18 view 3: 18.67s
+build/rounds/orig/match-b hole 18 player 0 shot 4: aim -4 power 44, to 5170
+build/rounds/orig/match-b hole 18 view 4: 38.54s
+build/rounds/orig/match-b hole 18 view 5: 19.37s
+build/rounds/orig/match-b hole 18 view 6: 19.27s
+build/rounds/orig/match-b hole 18 view 7: 18.57s
+build/rounds/orig/match-b hole 18 player 1 shot 4: aim -20 power 62, to 4196
+build/rounds/orig/match-b hole 18 view 8: 40.63s
+build/rounds/orig/match-b hole 18 player 0 shot 5: aim -4 power 62, to 686
+build/rounds/orig/match-b hole 18 view 9: 43.13s
+build/rounds/orig/match-b hole 18 player 1 shot 5: aim 6 power 62, to 632
+build/rounds/orig/match-b hole 18 view 10: 38.24s
+build/rounds/orig/match-b hole 18 player 0 shot 6: aim -4 power 24, to 44
+build/rounds/orig/match-b hole 18 view 11: 29.85s
+build/rounds/orig/match-b hole 18 player 1 shot 6: aim 0 power 26, to 61
+build/rounds/orig/match-b hole 18 view 12: 16.87s green
+build/rounds/orig/match-b hole 18 player 1 shot 7: aim 0 power 26, to 0
+build/rounds/orig/match-b hole 18 view 13: 13.88s green
+build/rounds/orig/match-b hole 18 player 0 shot 7: aim 0 power 22, holed
+build/rounds/orig/match-b hole 18 scores: 7.59s
+build/rounds/orig/match-b round over after hole 18
+build/rounds/orig/match-b again: hole 1 view 0: 27.19s

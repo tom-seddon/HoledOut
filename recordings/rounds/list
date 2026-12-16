@@ -1,0 +1,3 @@
+stroke=main:C:S,1,RET,R,1
+match=main:P:M,RET,R,1,RET,L,4
+four=extra1:G:S,4,RET,R,1,RET,L,2,RET,R,3,RET,L,4

@@ -128,7 +128,7 @@ check: baron orig
 	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
 # the improved game, all six courses, on one disc (tools/mkdisc.sh, with submodules/beeb's ssd_create.py):
-# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 383 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
+# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 366 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
 DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
@@ -137,7 +137,8 @@ disc: asm orig
 
 # the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B (b), a
 # Model B with one and two banks of sideways RAM (swr1, swr2: C.CB) and a Master, improved game against the original discs (tools/view_check.sh);
-# VIEW_MODELS and VIEW_COURSES pick a subset, e.g. VIEW_MODELS=b VIEW_COURSES="main:C", and VIEW_SHOTS=0 just the tees
+# VIEW_MODELS and VIEW_COURSES pick a subset, e.g. VIEW_MODELS=b VIEW_COURSES="main:C", and VIEW_SHOTS=0 just the tees.
+# The original's are in recordings/views, made again only when the harness has changed (tools/recordings.sh)
 VIEW_SHOTS?=4
 VIEW_MODELS?=b swr1 swr2 master
 VIEW_COURSES?=main:C main:P extra1:G extra1:E extra2:D extra2:O
@@ -146,7 +147,7 @@ views: disc check node_modules/.package-lock.json
 	NODE=$(NODE) SHOTS=$(VIEW_SHOTS) tools/view_check.sh $(BUILD) "$(VIEW_MODELS)" "$(VIEW_COURSES)"
 
 # a quick check of a change: 12 holes' views from the tee and after two shots, 144 over VIEW_MODELS (tools/views_short.sh),
-# against the originals that make views has kept
+# against recordings/views
 .PHONY: views_short
 views_short: disc
 	NODE=$(NODE) tools/views_short.sh $(BUILD) "$(VIEW_MODELS)"
@@ -167,15 +168,15 @@ bank_check: disc node_modules/.package-lock.json
 # whole rounds, the improved game against the original discs (tools/round_check.sh, tools/round.mjs): each of ROUNDS
 # (NAME=DISCNAME:COURSE:FRONT, the front end's answers) on each of ROUND_MODELS, every view and each hole's scores
 # compared, and the improved game's next round started from its menu. The original's rounds choose shots by trial and
-# are kept until the harness changes; the improved game's replay them. One emulator per CPU at once, the longest
-# rounds first. ROUNDS_ALL: each kind of round on every course (make rounds ROUNDS='$(ROUNDS_ALL)'). ROUND_HOLES ends
+# are kept until the harness changes, those of recordings/rounds/list (the default) in recordings/rounds and any others in
+# $(BUILD)/rounds/orig; the improved game's replay them. One emulator per CPU at once, the longest rounds first. ROUNDS_ALL: each kind of round on every course (make rounds ROUNDS='$(ROUNDS_ALL)'). ROUND_HOLES ends
 # each round sooner, at that hole (kept apart, in build/rounds/holesN).
 ROUND_MODELS?=b swr1 swr2 master
 ROUND_HOLES?=18
 ROUND_stroke=S,1,RET,R,1
 ROUND_match=M,RET,R,1,RET,L,4
 ROUND_four=S,4,RET,R,1,RET,L,2,RET,R,3,RET,L,4
-ROUNDS?=stroke=main:C:$(ROUND_stroke) match=main:P:$(ROUND_match) four=extra1:G:$(ROUND_four)
+ROUNDS?=$(shell cat recordings/rounds/list)
 ROUND_COURSES=main:C main:P extra1:G extra1:E extra2:D extra2:O
 ROUNDS_ALL=$(foreach c,$(ROUND_COURSES),$(foreach k,stroke match four,$(k)$(lastword $(subst :, ,$(c)))=$(c):$(ROUND_$(k))))
 .PHONY:rounds

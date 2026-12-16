@@ -7,14 +7,16 @@
 # main:P:M,RET,R,1,RET,L,4); NAME names its output (RD/WHAT/NAME-MODEL, RD being BUILD/rounds for whole rounds and
 # BUILD/rounds/holesN for HOLES=N, so that shorter rounds keep their own originals and leave the whole ones be). The
 # improved game's round plays the original's shots (its shots.json, round.mjs's PLAN), so it runs once the original's
-# has finished. The original's rounds are kept: one is played again only if it didn't finish or round.mjs, beeb.mjs, the
-# jsbeeb version (package-lock.json) or the round's arguments have changed since (its stamp). Runs up to JOBS emulators
+# has finished. The original's rounds are kept, whole rounds in recordings/rounds/list there (recordings.sh) and any others in
+# RD/orig: one is played again only if it didn't finish or round.mjs, beeb.mjs, the jsbeeb version (package-lock.json)
+# or the round's arguments have changed since (its stamp). Runs up to JOBS emulators
 # at once (default: the number of CPUs; each takes a slot, a directory in RD/slots), the longest rounds started first
 # (originals to play before kept ones, then by players, RETURNs in FRONT) so that they get the fast cores; exits 1 on
 # any difference.
 # usage: round_check.sh BUILD "MODELS" "NAME=ROUND ..."
 set -e
 T=$(cd "$(dirname "$0")" && pwd)
+. "$T/recordings.sh"
 # a slot for one emulator: wait for one of JOBS to be free
 acquire() {
     while :; do
@@ -28,15 +30,16 @@ acquire() {
 }
 # where a BUILD's rounds of HOLES holes go
 rd() { if [ "${HOLES:-18}" = 18 ]; then echo "$1/rounds"; else echo "$1/rounds/holes$HOLES"; fi; }
-stamp() { { cat "$T/round.mjs" "$T/beeb.mjs" "$T/../package-lock.json"; echo "$* ${HOLES:-18}"; } | cksum; }
+# kept NAME DISCNAME LETTER FRONT ORIGMODEL: where that original's round is kept
+kept() { if is_recorded "$1=$2:$3:$4"; then echo "$REC/rounds/$1-$5"; else echo "$RD/orig/$1-$5"; fi; }
 if [ "$1" = --group ]; then # --group BUILD NAME DISCNAME LETTER FRONT ORIGMODEL "MODELS": the original, then the improved
     BUILD=$2; NAME=$3; DNAME=$4; LETTER=$5; FRONT=$6; OM=$7; RD=$(rd "$BUILD")
-    O=$RD/orig/$NAME-$OM
-    if [ -f "$O/stamp" ] && [ "$(cat "$O/stamp")" = "$(stamp "$DNAME" "$LETTER" "$FRONT" "$OM")" ]; then
+    O=$(kept "$NAME" "$DNAME" "$LETTER" "$FRONT" "$OM"); STAMP=$(round_stamp "$DNAME" "$LETTER" "$FRONT" "$OM")
+    if is_stamped "$O" "$STAMP"; then
         echo "$O: kept"
     else
         "$0" --one "$BUILD" orig "$NAME" "$DNAME" "$LETTER" "$FRONT" "$OM" || exit 1
-        stamp "$DNAME" "$LETTER" "$FRONT" "$OM" > "$O/stamp"
+        keep "$RD/orig/$NAME-$OM" "$O" "$STAMP"
     fi
     FAIL=0
     PIDS=
@@ -85,14 +88,14 @@ for R in $ROUNDS; do
     P=$(printf '%s' "$F" | tr ',' '\n' | grep -c '^RET$' || true)
     for OM in $(for M in $MODELS; do origof "$M"; done | sort -u); do
         NEW=$(for M in $MODELS; do if [ "$(origof "$M")" = "$OM" ]; then printf '%s ' "$M"; fi; done)
-        O=$RD/orig/$N-$OM
-        if [ -f "$O/stamp" ] && [ "$(cat "$O/stamp")" = "$(stamp "$D" "$L" "$F" "$OM")" ]; then K=0; else K=1; fi
+        if is_stamped "$(kept "$N" "$D" "$L" "$F" "$OM")" "$(round_stamp "$D" "$L" "$F" "$OM")"; then K=0; else K=1; fi
         printf '%s%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$K" "$P" "$BUILD" "$N" "$D" "$L" "$F" "$OM" "${NEW% }"
     done
 done | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | tr '\t\n' '\0\0' | xargs -0 -n 7 -P 1000 "$0" --group || FAIL=1
 SAME=0
 for M in $MODELS; do for R in $ROUNDS; do
-    N=${R%%=*}; O=$RD/orig/$N-$(origof "$M"); W=$RD/new/$N-$M
+    N=${R%%=*}; P=${R#*=}; D=${P%%:*}; P=${P#*:}; L=${P%%:*}; F=${P#*:}
+    O=$(kept "$N" "$D" "$L" "$F" "$(origof "$M")"); W=$RD/new/$N-$M
     for F in "$O"/*.bin "$W"/*.bin; do
         B=$(basename "$F")
         if [ ! -f "$O/$B" ] || [ ! -f "$W/$B" ]; then echo "$N-$M $B: only in one of the runs"; FAIL=1
