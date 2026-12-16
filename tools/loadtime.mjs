@@ -35,6 +35,7 @@ const retAddr = () => {
     const sp = c.s, r = s.readMemory(0x100 + ((sp + 1) & 0xff), 2);
     return ((r[0] | (r[1] << 8)) + 1) & 0xffff;
 };
+const DIGITS = { 1: [0, 3], 2: [1, 3], 3: [1, 1], 4: [2, 1], 5: [3, 1], 6: [4, 3] }; // column, row
 let gets = 0, fill = false, quiet = false;
 const rets = new Map(); // return address -> what returns there
 const log = (m) => { if (!quiet) console.log(`${t().padStart(8)}  ${m}`); };
@@ -78,7 +79,8 @@ if (menu) {
     // the menu waits in its key poll: L2F44 in the original, poll in the improved game's menu file
     await s.runUntilAddress(L.poll ?? L.L2F44, 60);
     log(`course menu: key ${menu}`);
-    await typeKeys(s, menu, 0); // no frames after: the improved menu goes straight on to L2F0B
+    // held until the load is reached, below, not typed: typing runs on past it, as the improved menu goes straight on
+    s.keyDownRaw(DIGITS[menu]);
     last = s.elapsedCycles;
 }
 // the load of hole 1: L2F0B with the hole number at hole 1 (C.CD: a letter, &41; C.CB: the hole's page in sideways
@@ -90,6 +92,7 @@ for (let tries = 0; ; tries++) {
     if (s.readMemory(L.L2F09, 1)[0] === hole1) break;
     await s.runFor(10);
 }
+if (menu) s.keyUpRaw(DIGITS[menu]);
 const base = s.snapshot(), back = retAddr();
 await until(() => fill, "hole 1's first triangle");
 log("hole 1: first filled triangle");
@@ -98,11 +101,12 @@ console.log(`\nboot to first question ${secs(first)} s; last answer to hole 1's 
 
 if (holes) {
     // From the state at hole 1's load: point the hole number at hole h, idle IDLE seconds (vsyncs, from a loop put at
-    // &0100, the bottom of the stack page, which play never reaches), then JMP L2F0B, which returns where the game called
-    // it from.
+    // IDLER, in the stack page between plot_wrch (the improved game's, to &019F) and the lowest the stack goes, &01C0),
+    // then JMP L2F0B, which returns where the game called it from.
     const [h0, h1 = h0] = holes.split("-").map(Number);
     quiet = true;
-    // &0100: LDX #n : loop: TXA : PHA : LDA #&13 : JSR OSBYTE : PLA : TAX : DEX : BNE loop : JMP L2F0B
+    const IDLER = 0x1a0;
+    // IDLER: LDX #n : loop: TXA : PHA : LDA #&13 : JSR OSBYTE : PLA : TAX : DEX : BNE loop : JMP L2F0B
     const n = Math.min(255, Math.round(IDLE * 50));
     const code = [0xa2, n, 0x8a, 0x48, 0xa9, 0x13, 0x20, 0xf4, 0xff, 0x68, 0xaa, 0xca, 0xd0, 0xf4,
         0x4c, L.L2F0B & 0xff, L.L2F0B >> 8];
@@ -113,8 +117,8 @@ if (holes) {
             s.writeMemory(L.L2F09, [0x80 + 3 * (h - 1)]);
             s.writeMemory(L.M2EEA, [h - 1]);
         } else s.writeMemory(L.L2F09, [0x40 + h]);
-        s.writeMemory(0x100, code);
-        c.pc = 0x100;
+        s.writeMemory(IDLER, code);
+        c.pc = IDLER;
         let entered = 0, returned = 0;
         fill = false;
         const stop = s.onExecute((pc) => {
