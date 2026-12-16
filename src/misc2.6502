@@ -1,4 +1,4 @@
-\ Three smaller things for two sideways RAM banks (INCLUDEd by bank2.6502): the view's background, the sort of the trees
+\ Three smaller things in the sideways RAM bank (INCLUDEd by bank2.6502): the view's background, the sort of the trees
 \ and the MOS's CLG.
 
 \ The background (L19B6, a row of 512 bytes of L1A5D and L1A5E by turns from (&70), called until it has done them all): the view's

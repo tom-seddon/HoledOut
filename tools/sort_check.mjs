@@ -2,7 +2,7 @@
 // them, many at equal distances. Exits 1 if any differs. usage: BUILD=swr2 (or swr1, master) DIR=build node tools/sort_check.mjs [SORTS]
 import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
 const N = +(process.argv[2] || 300), which = process.env.BUILD || "swr2", dir = process.env.DIR || "build";
-const L = symbols(`${dir}/asm/main/${which === "swr1" ? "master" : "swr2"}/symbols.json`), s = await openMachine(which, { disc: `${dir}/disc/holedout.ssd` }), c = cpu(s);
+const L = symbols(`${dir}/asm/main/master/symbols.json`), s = await openMachine(which, { disc: `${dir}/disc/holedout.ssd` }), c = cpu(s);
 await s.autoboot(); await s.runFrames(700);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);

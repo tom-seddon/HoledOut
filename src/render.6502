@@ -1,27 +1,11 @@
 \ The renderer: the game's VDUV handler (L1A9F), which takes the game's own PLOTs (&D0 on), the span tables' clear
 \ (L1A8F), the triangles' edges into the span tables (span_edge, L1C50) and the fill from them (L1B68). INCLUDEd by
 \ holedout.6502: into C.CD (MASTER = 0) and the original builds in its place, and with sideways RAM (C.CB, ORIGINAL = 0)
-\ into the section bank, the file C.SWR, which the start-up copies to the bank above the course (&B600), where the
-\ handler's name is bank_vduv and L1A9F (in the main code) pages the bank in and goes there.
+\ into the section bank, the file C.SW2, with bank2.6502's fill and the rest in place of this one's. There the handler's
+\ name is bank_vduv, and L1A9F, in the main code, goes to it.
 
-IF banks = 2
+IF ORIGINAL = 0 AND MASTER = 1
 INCLUDE "bank2.6502"
-ENDIF
-IF ORIGINAL = 0 AND MASTER = 1 AND banks = 1
-\ The fill's whole bytes (C.CB), at the start of the bank so as to start a page: column c (0-63) of the row at (&70)
-\ is LDY #c*8 : STA (&70),Y, or in the second half (&76) a page on, 4 bytes each. The fill enters at the first whole
-\ byte's column and puts an RTS in place of the LDY after the last, with A the row's whole byte.
-.fill_cols
-    ASSERT LO(fill_cols) = 0, "fill_cols must start a page"
-FOR c = 0..63
-    LDY #(c * 8) AND &FF
-IF c < 32
-    STA (&70),Y
-ELSE
-    STA (&76),Y
-ENDIF
-NEXT
-    RTS
 ENDIF
 .L1A8F
 IF ORIGINAL = 0
@@ -166,7 +150,7 @@ ENDIF
     BPL L1B53                        \ 1B60/1B41 10 F1
     PLA                              \ 1B62/1B43 68
     CMP #&F5                         \ 1B63/1B44 C9 F5
-IF banks = 2
+IF ORIGINAL = 0 AND MASTER = 1
     BNE fill_not
     JMP L1B68                        \ (bank2.6502)
 .fill_not
@@ -175,15 +159,7 @@ ELSE
     BEQ L1B68                        \ 1B65/1B46 F0 01
     RTS                              \ 1B67/1B48 60
 ENDIF
-IF banks = 1
-IF ORIGINAL = 0 AND MASTER = 1
-.L1B68
-    LDA view_hi
-    STA &71
-    LDA view_lo
-    STA &70
-    LDX view_row
-ELSE
+IF ORIGINAL = 1 OR MASTER = 0
 .L1B68
     LDA #&3A                         \ 1B68/1B49 A9 3A
     STA &71                          \ 1B6A/1B4B 85 71
@@ -192,21 +168,6 @@ ELSE
     STX &70                          \ 1B6E/1B4F 86 70
 .L1B70
     LDX #&20                         \ 1B70/1B51 A2 20
-ENDIF
-IF ORIGINAL = 0 AND MASTER = 1
-    \ The whole byte of the even rows' colour and the odd rows', for the row loop (L1C15 holds the even rows'
-    \ pixels, then the odd rows', each with only its own pixel's bits)
-    LDA fill_pixels
-    ORA fill_pixels+1
-    ORA fill_pixels+2
-    ORA fill_pixels+3
-    STA fill_ceven + 1
-    LDA fill_pixels+4
-    ORA fill_pixels+5
-    ORA fill_pixels+6
-    ORA fill_pixels+7
-    STA fill_codd + 1
-ENDIF
 IF ORIGINAL = 0
     \ Start in the character row holding the first row in use (span_dirty_min): skip whole ones before it. (&70
     \ AND 7 is the row's line in its character row: the view needn't start at a character row's top.)
@@ -234,217 +195,6 @@ IF ORIGINAL = 0
 .fill_none                           \ no span in this row (L1BDD out of a branch's reach)
     JMP L1BDD
 ENDIF
-IF ORIGINAL = 0 AND MASTER = 1
-\ With sideways RAM (C.CB), the row's span from &7A to &7C as C.CD fills it (see the fill below), but each byte found
-\ from the row's address (&70), or from a pointer a page on (&76) in the row's second half, with Y the byte's column
-\ times 8 there, and the whole bytes between the ends stored by fill_cols. With the outlines (L1C07 a NOP), the one
-\ at the start and the one after the end drawn here as L1C01 draws them, leaving &7A and (&72) as C.CD does; without,
-\ those are left as they were.
-.L1B72
-    STX &74
-    LDA &0E00,X
-    CMP #&FF
-    BEQ fill_none
-    STA &7A
-    LDY &0F00,X
-    BEQ fill_none
-    STY &7C
-    TXA
-    LSR A                            \ C: an odd row
-.fill_ceven
-    LDA #&00                         \ the even rows' whole byte (set at L1B70)
-    BCC fill_colour
-.fill_codd
-    LDA #&00                         \ the odd rows'
-.fill_colour
-    STA &7B
-    LDA &70                          \ (&76) a page on from the row's address
-    STA &76
-    LDX &71
-    INX
-    STX &77
-    BIT fill_outline
-    BPL fill_span
-    LDA &7A                          \ the start's outline, as L1C01 draws it (none at pixel 0)
-    BEQ fill_span
-    AND #&03
-    TAX
-    LDA &7A
-    AND #&FC
-    ASL A                            \ C: in the row's second half
-    TAY
-    BCS fill_ohi
-    LDA (&70),Y
-    AND L3FF4,X
-    ORA L4010,X
-    STA (&70),Y
-    BCC fill_ostart                  \ always
-.fill_ohi
-    LDA (&76),Y
-    AND L3FF4,X
-    ORA L4010,X
-    STA (&76),Y
-.fill_ostart
-    LDY &7C
-.fill_span                           \ Y = &7C
-    CPY #&FF
-    BNE fill_last
-    DEY                              \ pixel 255 is never filled
-.fill_last
-    STY &7D                          \ the last pixel filled
-    LDX &7A
-    INX                              \ the first (&7A isn't 255: the row would have no span)
-    CPX &7D
-    BEQ fill_go
-    BCC fill_go
-    JMP fill_done                    \ no pixel to fill
-.fill_one                            \ one byte: the first's mask and the last's
-    TXA
-    AND #&03
-    TAY
-    LDA fill_lmask,Y
-    STA &75
-    LDA &7D
-    AND #&03
-    TAY
-    LDA fill_rmask,Y
-    AND &75
-    STA &75
-    JMP fill_right
-.fill_go
-    TXA
-    EOR &7D
-    AND #&FC
-    BEQ fill_one                     \ the first and last pixels in one byte
-    TXA                              \ the first's byte: from the first pixel
-    AND #&03
-    TAY
-    LDA fill_lmask,Y
-    STA &75
-    TXA
-    AND #&FC
-    ASL A                            \ C: in the row's second half
-    TAY
-    BCS fill_lhi
-    LDA (&70),Y
-    EOR &7B
-    AND &75
-    EOR (&70),Y
-    STA (&70),Y
-    BCC fill_whole                   \ always
-.fill_lhi
-    LDA (&76),Y
-    EOR &7B
-    AND &75
-    EOR (&76),Y
-    STA (&76),Y
-.fill_whole                          \ the whole bytes, the first's column + 1 to the last's - 1
-    TXA
-    AND #&FC
-    CLC
-    ADC #&04                         \ the first whole byte's column times 4, its code's offset in fill_cols
-    STA fill_run + 1
-    LDA &7D
-    AND #&FC                         \ the last's column times 4
-    CMP fill_run + 1
-    BEQ fill_rmost                   \ none
-    TAX
-    LDA #&60                         \ RTS in place of the last's column's LDY
-    STA fill_cols,X
-    LDA &7B
-    JSR fill_run
-    LDA #&A0                         \ the LDY back
-    STA fill_cols,X
-.fill_rmost
-    LDA &7D                          \ the last's byte: to the last pixel
-    AND #&03
-    TAY
-    LDA fill_rmask,Y
-    STA &75
-.fill_right                          \ &75 the mask for the last pixel's byte
-    LDA &7D
-    AND #&FC
-    ASL A
-    TAY
-    BCS fill_rhi
-    LDA (&70),Y
-    EOR &7B
-    AND &75
-    EOR (&70),Y
-    STA (&70),Y
-    BCC fill_done                    \ always
-.fill_rhi
-    LDA (&76),Y
-    EOR &7B
-    AND &75
-    EOR (&76),Y
-    STA (&76),Y
-.fill_done
-    BIT fill_outline
-    BMI fill_end
-.L1BDD
-    INC &70
-    BNE L1BE3
-    INC &71
-.L1BE3
-    LDA &70
-    AND #&07
-    BNE L1BF8
-    CLC
-    LDA &70
-    ADC #&78
-    STA &70
-    LDA &71
-    ADC #&02
-    BMI L1C00
-    STA &71
-.L1BF8
-    LDX &74
-    CPX span_dirty_max               \ no row beyond it has a span
-    BCS L1C00
-    INX
-    BEQ L1C00
-    JMP L1B72
-.L1C00
-    RTS
-.fill_end                            \ the outline after the span, leaving &7A, (&72) and Y as C.CD does
-    LDX &7C
-    INX
-    BNE fill_end_x
-    DEX                              \ &7C is 255: &7A 255, and no outline
-.fill_end_x
-    STX &7A
-    TXA
-    AND #&FC
-    ASL A                            \ C: in the row's second half
-    TAY
-    LDA &71
-    ADC #&00
-    STA &73
-    TYA
-    CLC
-    ADC &70
-    STA &72
-    BCC fill_end_c
-    INC &73
-.fill_end_c
-    LDY #&00
-    LDA &7C
-    CMP #&FF
-    BEQ fill_end_done
-    TXA
-    AND #&03
-    TAX
-    LDA (&72),Y
-    AND L3FF4,X
-    ORA L4010,X
-    STA (&72),Y
-.fill_end_done
-    JMP L1BDD
-\ fill_cols from the column whose offset is here
-.fill_run
-    JMP fill_cols
-ELSE
 .L1B72
     STX &74                          \ 1B72/1B53 86 74
     LDA &0E00,X                      \ 1B74/1B55 BD 00 0E
@@ -644,9 +394,6 @@ ENDIF
     JMP L1B72                        \ 1BFD/1BDE 4C 72 1B
 .L1C00
     RTS                              \ 1C00/1BE1 60
-ENDIF
-ENDIF
-IF ORIGINAL = 1 OR MASTER = 0
 .L1C01
     LDA &7A                          \ 1C01/1BE2 A5 7A
     BEQ L1C14                        \ 1C03/1BE4 F0 0F
@@ -751,11 +498,7 @@ IF MASTER
     ORA &0301,Y
     ORA &0303,Y
     BEQ edge_in
-IF banks = 2
     JMP edge_clip                    \ (edge2.6502)
-ELSE
-    JMP edge_out
-ENDIF
 
 .edge_level                          \ a level edge: just the second point, unless they're the same one
     LDA &0300,X

@@ -1,7 +1,7 @@
 #!/bin/sh
 # The improved game's disc, all six courses on one: the front end (!BOOT), the original's spt, the built FFEE,
 # DRIVER, the menus (H.MENUB, H.MENUS), and the packed files, each with its .inf (PACKDIR: C.CD, for a 32K Model B, C.CB,
-# for sideways RAM, and its renderer for one bank of that, C.SWR, or two, C.SW2, tools/mkcode.py; the course
+# for sideways RAM, and its renderer, C.SW2, tools/mkcode.py; the course
 # files H.NAMEn, tools/mkcourses.py; and SCREEN, tools/mkscreen.py). TRACKS is 40 or 80.
 # usage: mkdisc.sh OUT.ssd TRACKS ORIGDIR BDIR MASTERDIR PACKDIR
 set -e

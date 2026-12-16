@@ -5609,11 +5609,9 @@ MENU_HOLE = &80 + 18 * HOLE_PAGES
     LDA L2F09
     CMP #MENU_HOLE
     BCS load_menu
-IF one_bank_perf
     LDA course_bank
     CMP code_bank
     BEQ load_hole                    \ the one bank has the renderer: the hole comes off the disc
-ENDIF
     LDA &F4                          \ copy the hole from the bank to &4100
     PHA
     LDA course_bank
@@ -5639,7 +5637,6 @@ ENDIF
     STA &F4
     STA &FE30
     RTS
-IF one_bank_perf
 .load_hole
     LDA M2EEA                        \ the file: the hole divided by the holes in a file
     LDX #'1'
@@ -5656,7 +5653,6 @@ IF one_bank_perf
     PLA                              \ and the hole in it
     JSR COURSE_HOLE
     JMP load_done
-ENDIF
 ELSE
 MENU_HOLE = &41 + 18
 .L2F09
@@ -6967,8 +6963,8 @@ IF MASTER = 0
     BPL startup_page3
 ENDIF
 IF MASTER
-    \ The renderer is in its bank already, which stays paged in from here: the front end loaded C.SWR there, or C.SW2 with
-    \ two banks, before the title picture (ffee.6502's load_bank).
+    \ The renderer is in its bank already, which stays paged in from here: the front end loaded C.SW2 there,
+    \ before the title picture (ffee.6502's load_bank).
     LDA &6F                          \ the sideways RAM banks the front end found (its &8F, copied by R%)
     LSR A
     LSR A
@@ -7188,46 +7184,24 @@ ENDIF
 .main_end
 ENDSECTION
 
-\ The renderer with sideways RAM (C.CB, ORIGINAL = 0): the file C.SWR, which the front end unpacks into the bank above
-\ the course's 18 holes of 3 pages (&8000-&B5FF), or C.SW2 for a bank of its own. The other builds write it empty, as a
-\ section can't be in an IF.
-SECTION bank, org = {BANK_CODE, BANK2_CODE}[banks - 1], guard = &C000, filename = {"C.SWR", "C.SW2"}[banks - 1]
+\ The renderer with sideways RAM (C.CB, ORIGINAL = 0): the file C.SW2, which the front end unpacks into the top of a
+\ bank. The other builds write it empty, as a section can't be in an IF.
+SECTION bank, org = BANK_CODE, guard = &C000, filename = "C.SW2"
 .bank_start
 IF ORIGINAL = 0 AND MASTER = 1
 INCLUDE "render.6502"
-ENDIF
-IF ORIGINAL = 0 AND MASTER = 1
     ASSERT P% <= BANK_JUMPS, "the bank's code reaches its JMPs"
     SKIPTO BANK_JUMPS
-IF banks = 2
     JMP wash                         \ (misc2.6502)
     JMP clg
     JMP tree                         \ (tree2.6502)
     JMP point                        \ (point2.6502)
-ELSE
-    JMP L19B6
-    JMP wrch_send
-    JMP tree_main
-    JMP point_main
-ENDIF
     JMP bank_vduv
     JMP L1A8F
-IF banks = 2
     JMP sort2                        \ (misc2.6502)
-ELSE
-    JMP sort_trees
-ENDIF
-IF banks = 2
     JMP div2                         \ (bank2.6502)
     JMP mul_tables                   \ (bank2.6502)
     JMP bank_init
-ELSE
-    JMP div_bank
-    JMP mul_main
-    RTS                              \ nothing to set up
-    NOP
-    NOP
-ENDIF
     ASSERT P% = BANK_VIEW, "the bank's JMPs and layout.6502's names for them differ"
     EQUB &3A,&02,&20                 \ as the original's fill starts with
     EQUB &60
@@ -7343,7 +7317,6 @@ ENDIF
     BNE file_name
     JSR L2C4C
 IF MASTER
-IF one_bank_perf
     LDA course_bank                  \ one bank, with the renderer in it: no course, L2F0B loads hole 1
     CMP code_bank
     BNE bank_load
@@ -7351,7 +7324,6 @@ IF one_bank_perf
     STA L2F09
     JMP L2F0B
 .bank_load
-ENDIF
     LDA menu_course                  \ the course into sideways RAM, unless it is there already
     CMP bank_course
     BEQ bank_done

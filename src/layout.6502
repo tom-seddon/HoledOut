@@ -47,40 +47,25 @@ COURSE_BANK = COURSE_CODE + 3
 \ these bytes at any time.
 LOAD_ZP = &A0                       \ 8 bytes
 
-\ With sideways RAM (C.CB), the bank holds the course's 18 holes, 3 pages each, from &8000, and above them the
-\ renderer (render.6502, the file C.SWR). The front end puts it there, before the title picture (ffee.6502's load_bank):
-\ it is packed (tools/mkcode.py) and loads at BANK_LOAD, where the picture goes, the colours black, and unpacks straight
-\ into the bank, so it could be any size up to the whole bank, if it packs into the picture's 12,160 bytes.
+\ With sideways RAM (C.CB), a bank has the renderer and the rest of the faster code (render.6502 and bank2.6502, the file
+\ C.SW2), with its tables below it. The front end puts it there, before the title picture (ffee.6502's load_bank): it is
+\ packed (tools/mkcode.py) and loads at BANK_LOAD, where the picture goes, the colours black, and unpacks straight into the
+\ bank, so it could be any size up to the whole bank, if it packs into the picture's 12,160 bytes.
+\ With a second bank, that has the course's 18 holes, 3 pages each, from &8000, so the disc isn't needed in a round (2-bank).
+\ With one, each hole comes off the disc, as on a B (1-bank-perf). The files are the same for both: the main code tells by
+\ its two banks, course_bank and code_bank, being the same one.
 BANK_LOAD = &3000
-BANK_CODE = &8000 + 18 * HOLE_SIZE
-\ With two banks the course has one to itself, and the other has another file, C.SW2 (the same source with BANKS = 2, and
-\ bank2.6502), which puts its tables below itself. The main code, C.CB, is the same for both: the front end loads the
-\ file for the banks there are.
-IF DEFINED(BANKS)
-banks = BANKS
-ELSE
-banks = 1
-ENDIF
-\ 1-bank-perf (-D ONE_BANK_PERF=1; 0, 1-bank, by default): with one bank, that bank has C.SW2 too, so the drawing is as fast
-\ as with two, and the course isn't resident: each hole comes off the disc, as on a B. The main code tells by its two
-\ banks being the same one. With two banks nothing is different.
-IF DEFINED(ONE_BANK_PERF)
-one_bank_perf = ONE_BANK_PERF
-ELSE
-one_bank_perf = 0
-ENDIF
-\ -D MAX_BANKS=1: use one bank even where there are two (a Master, say), to try the one-bank builds there.
+BANK_PAGES = 35
+BANK_CODE = &C000 - BANK_PAGES * 256
+ASSERT LO(BANK_CODE) = 0, "load_bank unpacks to a page"
+\ -D MAX_BANKS=1: use one bank even where there are two (a Master, say), to try the one-bank game there.
 IF DEFINED(MAX_BANKS)
 max_banks = MAX_BANKS
 ELSE
 max_banks = 2
 ENDIF
-BANK2_PAGES = 35
-BANK2_CODE = &C000 - BANK2_PAGES * 256
-ASSERT LO(BANK_CODE) = 0 AND LO(BANK2_CODE) = 0, "load_bank unpacks to a page"
 
-\ What the main code uses in the bank, at its top so as to be in the same place whichever bank file is there: the
-\ routines' JMPs, then the variables the main code sets for the fill. &BFFF is left alone (the front end's probe).
+\ What the main code uses in the bank, at its top, whatever the code below it does: the routines' JMPs, then the variables the main code sets for the fill. &BFFF is left alone (the front end's probe).
 BANK_JUMPS = &BFD4
 BANK_WASH = BANK_JUMPS              \ L19B6: the view's background
 BANK_CLG = BANK_JUMPS + 3           \ a VDU 16 that wrch_cb has been given

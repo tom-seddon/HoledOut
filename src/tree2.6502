@@ -1,4 +1,4 @@
-\ A tree, for two sideways RAM banks (INCLUDEd by bank2.6502): L1DBE's loop, X the tree, Y = 7 down to 1 for the layers, or 0
+\ A tree, in the sideways RAM bank (INCLUDEd by bank2.6502): L1DBE's loop, X the tree, Y = 7 down to 1 for the layers, or 0
 \ if the game's code did the last of them; then the trunk. A layer is an outlined triangle from (x, y + H / 16) to (x - w, y - H / 8) and (x + w, y - H / 8), y then
 \ H / 8 lower and w H / 16 more for the next (y L31E7/L3247, x L32A7/L3307, H / 8 &0410, H / 16 &0418 and &1D, w &1B). With it
 \ all on the tables and not flat, each row of the span tables would come out as: min, the left edge's first pixel of the

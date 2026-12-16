@@ -2,7 +2,7 @@
 # The views (tools/views.mjs) of every hole of every course, from the tee and after each of SHOTS shots (default 0),
 # on each of MODELS, beeb.mjs's machines (default: b, a 32K Model B; swr1 and swr2, one with one or two banks of sideways
 # RAM; and master): the improved game (build/disc/holedout.ssd, all six courses; symbols from build/asm/main, C.CD's on
-# b, C.CB's on the others, from asm/main/swr2 where there are two banks) against the original discs (orig/hfe, symbols from the byte-identical build/check/NAME; swr1
+# b, C.CB's, asm/main/master, on the others) against the original discs (orig/hfe, symbols from the byte-identical build/check/NAME; swr1
 # and swr2 are compared with the original on a Model B), byte for byte.
 # The original's views are recordings/views (recordings.sh), made again only if missing or made by another harness; with more
 # than RECORDED_SHOTS shots, they are kept in BUILD/views/shotsN. Runs JOBS emulators at once (default: the number of CPUs).
@@ -31,7 +31,7 @@ if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one cour
         if [ "$SHOTS" -lt $RECORDED_SHOTS ]; then SHOTS=$RECORDED_SHOTS; fi # a recording always has them all
     else
         DISC=$BUILD/disc/holedout.ssd
-        case $MODEL in b) D=b;; swr1) D=master;; *) D=swr2;; esac # the machine's build: C.CD, or C.CB with one bank or two
+        case $MODEL in b) D=b;; *) D=master;; esac # the machine's build: C.CD or C.CB
         SYM=$BUILD/asm/main/$D/symbols.json
         # the course's key in the game's menu
         case $LETTER in C) KEY=1;; P) KEY=2;; G) KEY=3;; E) KEY=4;; D) KEY=5;; O) KEY=6;; esac

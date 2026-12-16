@@ -7,7 +7,7 @@ const [which, machine] = process.argv.slice(2);
 if (!["orig", "new"].includes(which) || !MACHINES[machine]) throw new Error("usage: pace.mjs orig|new b|swr1|swr2|master");
 const improved = which === "new", master = machine === "master";
 // the original runs C.CD on any B; the improved game C.CB wherever there is sideways RAM
-const build = improved ? ({ b: "b", swr1: "master" })[machine] ?? "swr2" : master ? "master" : "b";
+const build = (improved ? machine !== "b" : master) ? "master" : "b";
 const dir = process.env.DIR || "build"; // where the improved build is
 const L = symbols(`${improved ? dir : "build"}/${improved ? "asm" : "check"}/main/${build}/symbols.json`);
 const s = await openMachine(machine, improved ? { disc: `${dir}/disc/holedout.ssd` } : {});
