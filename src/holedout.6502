@@ -17,6 +17,8 @@ span_dirty_min = &9D
 span_dirty_max = &9E
 \ The course menu's (ORIGINAL = 0): the course under the key poll, then the page the next course file goes to.
 menu_course = &9F
+\ The ball's new place on the screen while a step of its flight works out the shadow's (ORIGINAL = 0), 4 bytes.
+flight_ball = &AB
 
 INCLUDE "os.6502"
 
@@ -3937,6 +3939,7 @@ ENDIF
     LDA &17                          \ 24E6/24C7 A5 17
     ADC &19                          \ 24E8/24C9 65 19
     STA &47                          \ 24EA/24CB 85 47
+IF ORIGINAL
     JSR L23E6                        \ 24EC/24CD 20 E6 23
     JSR L2C51                        \ 24EF/24D0 20 51 2C
     JSR L27F4                        \ 24F2/24D3 20 F4 27
@@ -3959,6 +3962,36 @@ ENDIF
     STA &040E,X                      \ 2516/24F7 9D 0E 04
     DEX                              \ 2519/24FA CA
     BPL L250F                        \ 251A/24FB 10 F3
+ELSE
+\ Both places are worked out before the vsync, the ball's kept in flight_ball, so that rubbing out and drawing come together:
+\ with the shadow's worked out between them, as it was, the beam passed a high ball while it was rubbed out.
+    JSR L23E6                        \ the ball's place on the screen
+    LDX #&01
+.flight_keep
+    LDA &40,X
+    STA flight_ball,X
+    LDA &43,X
+    STA flight_ball + 2,X
+    DEX
+    BPL flight_keep
+    JSR L261F                        \ the shadow's: the same on the ground
+    JSR L23E6
+    JSR L2C51
+    JSR L27F4                        \ rub out the ball, then the shadow
+    JSR L2845
+    LDX #&01
+.flight_place
+    LDA flight_ball,X
+    STA &0408,X
+    LDA flight_ball + 2,X
+    STA &040A,X
+    LDA &40,X
+    STA &040C,X
+    LDA &43,X
+    STA &040E,X
+    DEX
+    BPL flight_place
+ENDIF
     JSR L27F9                        \ 251C/24FD 20 F9 27
     JSR L280E                        \ 251F/2500 20 0E 28
     JSR L27E8                        \ 2522/2503 20 E8 27
@@ -4591,7 +4624,9 @@ ENDIF
     DEX                              \ 2964/2945 CA
     BNE L2948                        \ 2965/2946 D0 E1
     JMP L29CA                        \ 2967/2948 4C CA 29
+IF ORIGINAL                          \ (code nothing reaches: LDA #1 : STA &0398 : RTS)
     EQUB &A9,&01,&8D,&98,&03,&60                                                \ 296A/294B .....`
+ENDIF
 .L2970
     STA &70                          \ 2970/2951 85 70
     DEY                              \ 2972/2953 88
