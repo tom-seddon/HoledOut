@@ -1,5 +1,8 @@
 # Holed Out: initial analysis (2026-12-13)
 
+About the original game, but for "Loading", whose improved times are the loader work's (2026-12-14), from before the code was
+packed and the front end loaded the sideways RAM bank's file. Where the improved game stands is in `docs/plan.md`.
+
 ## Discs
 
 - `orig/hfe/*.hfe`: HxC v3, FM, 40 track single sided. All sectors decode cleanly, no protection beyond junk catalogue

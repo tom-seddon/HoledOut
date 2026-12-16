@@ -25,9 +25,10 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `tools/`: Python and Node tools (see the top of each file). `mksrc.py` and `mkmerged.py` generated the first
   source (in BeebASM syntax, since converted); edit `src/` by hand from now on rather than regenerating it.
 - `docs/`: notes.
+- `recordings/`: the original game's views and rounds as the checks recorded them, committed: see "Recordings" below.
 - `submodules/`: `baron` (Rich Talbot-Watkins's assembler, pinned at a release), `zx02` (Tom's fork) and `beeb`
   (Tom's BBC tools, for `ssd_create.py`). `git submodule update --init --recursive` (Baron has one of its own).
-- `build/`: everything generated, and nothing else goes anywhere else. `build/work/` is a scratch area for one-off
+- `build/`: everything generated but `recordings/`, and nothing generated goes anywhere else. `build/work/` is a scratch area for one-off
   scripts and output; anything worth keeping moves into `tools/`.
 
 ## Build
@@ -59,11 +60,11 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `make views`: the improved game against the original discs, byte for byte: every hole of all six courses on
   each of `tools/beeb.mjs`'s `MACHINES` (`b`: a Model B, 32K, no sideways RAM, so C.CD; `swr1` and `swr2`: the same with
   one and two banks of sideways RAM, compared with the original on a B; and `master`), the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
-  both (`tools/views.mjs`), with mean drawing times. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
-  adds the span tables' check. It runs one emulator per CPU, so the more cores the better: about 9 minutes
-  on 16 cores, an hour on 4.
+  both (`tools/views.mjs`), with mean drawing times: 2,160 views. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
+  adds the span tables' check. It runs one emulator per CPU, so the more cores the better:
+  about 4 minutes on 16 cores, if the recordings are up to date (below).
 - `make views_short`: 12 holes of those, two shots each, on each machine (144 views, about half a minute on 16 cores): the
-  quick check of a change (`tools/views_short.sh`). It needs the originals' views that `make views` keeps.
+  quick check of a change (`tools/views_short.sh`). It won't run if the recordings are out of date.
 - `make triangle_check`: `TRIANGLES` (default 2000) random triangles, on and off the screen, by the original's renderer
   and the improved one, the span tables and the screen the same after each. Run it after changing `src/render.6502`.
 - `make bank_check`: the sideways RAM banks the front end chooses (`FNsw`) on nine machines, among them a B with no ROM
@@ -73,18 +74,39 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `tools/round.mjs`): each of `ROUNDS` (default: one player on Cone Links, match play on Pine Isles, four players on
   Glen Aigre) on each of `ROUND_MODELS` (as for `make views`) played to the 18th hole's scores (`ROUND_HOLES` ends
   them sooner), every view and the scores compared, and the next round's first view, the same course chosen again from
-  the menu that follows. The original's rounds choose shots by trial and are kept in `build/rounds/orig` until
-  `round.mjs`, `beeb.mjs` or jsbeeb change; the improved game's replay the original's shots. Shorter rounds
-  (`ROUND_HOLES=N`) go in `build/rounds/holesN`, so they don't replace the whole rounds' originals.
+  the menu that follows. The original's rounds choose shots by trial and are kept in
+  `recordings/`; the improved game's replay the original's shots. 3,040 screens, about 10 minutes on 16 cores. Shorter
+  rounds (`ROUND_HOLES=N`) and any not in `recordings/rounds/list` keep their originals in `build/rounds`.
   `ROUNDS='$(ROUNDS_ALL)'` has all three kinds on every course. Times are in `docs/plan.md`.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
+- `make load_times` (`tools/loadtime.mjs`) is broken for the improved game (2026-12-16): it never sees hole 1's first
+  triangle.
 - `tools/view_profile.mjs`: the improved game's hole 1 profiled by routine, for the load, the set-up and the drawing,
   on a 32K B or with sideways RAM. `tools/routine_check.mjs`: a maths routine against the original's on random inputs.
   `tools/point_check.mjs`: a point to the screen (L2007) against the original's, on random views and points.
   `tools/tree_check.mjs`: random trees against the original's. `tools/sort_check.mjs`: their sort, on random trees.
-  `tools/pace.mjs`: the pace of the club menu, the aim and the ball's flight, which must not follow the drawing's speed.
+  `tools/pace.mjs`: the pace of the club menu, the aim and the ball's flight, which must not follow the drawing's speed
+  (`node tools/pace.mjs new swr2`; `orig b` to compare). Run it after making anything faster: no other check sees the pace.
+  `tools/screen_png.mjs`: a saved screen (`*.bin`) as a picture, and where another differs from it.
 - `make draw_stats`: counts for the same drawing (triangles, rows, pixels, OSWRCH calls).
 - `make clean`.
+
+## Recordings
+
+`recordings/` holds the original game's side of `make views` and `make rounds` (`tools/recordings.sh` says what is in it),
+so a new clone or worktree can run the full check at once, in about 15 minutes on 16 cores. Recording it all again takes
+some 100 minutes more.
+
+- **Changing `tools/beeb.mjs`, `views.mjs`, `round.mjs` or `package-lock.json` (so jsbeeb), even a comment, puts them out of
+  date**, and the next `make views` and `make rounds` record them again. So don't touch those files in passing: put a
+  new tool's helpers in the tool.
+- After such a change, once it has settled, run both with no subset chosen and commit what changed in `recordings/` with
+  it. Usually that's only the `stamp` files. If a screen (`*.bin`) or `shots.json` changed, the harness now plays or sees
+  the original differently: find out why before committing. Don't commit recordings while the harness is in flux.
+- They are the original game's, so a change to the improved game never changes them. Never edit them, or a stamp, to
+  make a check pass.
+- They have no screenshots; `tools/screen_png.mjs` makes one from a screen. When a view differs:
+  `node tools/screen_png.mjs build/views/new/main-C-swr2/01-0.bin build/work/diff.png recordings/views/main-C-b/01-0.bin`
 
 ## Baron
 
@@ -131,7 +153,8 @@ What the skills look up, for this project:
 
 ## Tom's preferences (from earlier sessions)
 
-- Everything generated goes under `build/`; nothing generated anywhere else (scratch in `build/work/`).
+- Everything generated goes under `build/`; nothing generated anywhere else (scratch in `build/work/`). `recordings/` is
+  the one exception (Tom, 2026-12-16).
 - Tools the build needs come as submodules built by `make` (Baron, zx02), not as binaries to install.
 - Use the latest versions of tools when adding or refreshing them (jsbeeb, Baron), pinned exactly.
 - `orig/` is committed: these images have long been freely redistributed; deal with any complaint if one comes.

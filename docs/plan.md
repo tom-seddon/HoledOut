@@ -9,7 +9,7 @@ course's sideways RAM bank) and `two-bank` (the two-bank build, `C.SW2`, with ev
 pushed unless Tom asks.
 
 **The full check** last passed at 3971b47, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
-15 minutes on 16 cores with the originals kept. To run it, with the tree committed, from the repository's root, in the background:
+15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
@@ -18,6 +18,14 @@ pushed unless Tom asks.
 1. One bank for speed only: "To weigh up later", with the ledger for what to put in it.
 2. The ball's flight faster: "The ball could fly faster still".
 3. What's left in the set-up and drawing: "For later". Noted, not to be done for now.
+
+**Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
+sectors in an earlier section are often overtaken by a later one: the latest are in "The two-bank build" ("Room now", and the
+last full check's means) and the ledger. `bsw`, in the older ones, is now `swr1`.
+
+**Open ends:** `make load_times` is broken for the improved game (it never sees hole 1's first triangle), so the loading times
+in `docs/analysis.md` are the loader work's. jsbeeb 3.4.0 is out and 3.2.0 is pinned: changing it means recording everything
+in `recordings/` again.
 
 ## The goal
 
@@ -54,9 +62,8 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   shots whatever the drawing costs; each hole starts from a fixed random seed (&68-&6B, which the BASIC front end
   sets from TIME, so it differs between discs: before that, greens' slopes differed). A view is done when the game
   first polls the club menu, or on a green the aim loop; the times are from the hole's load or the shot's last key,
-  so after a shot they include the flight. The original's views are kept in `build/views/orig`. One emulator per CPU:
-  about 9 minutes on 16 cores, about an hour on 4, and more emulators than CPUs
-  bring it to a standstill.
+  so after a shot they include the flight. The original's views are kept (in `recordings/views` now). One emulator per CPU:
+  more emulators than CPUs bring it to a standstill.
 - `L1990`'s side lines end just below the screen: B 25.65 s -> 23.30 s a hole, Master unchanged (its MOS clips).
 - The span tables keep a dirty range (`span_dirty_min`/`_max`, &9D/&9E): the clear clears only the rows written
   since the last one (and max rows 0 and 1, which `L1C20` can write at a stale row), each edge widens the range, the
@@ -124,7 +131,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 - Room after this: C.CD 75 bytes free below &4100, C.CB 48. The loading code is in the game (below &4100), not the
   stack page; the loading borrows zero page &A0-&A7 (the NMI workspace) and the menu &9F.
 
-## Next on `loader`
+## More on `loader`, and the fixes after it (merged into `main`)
 
 - Checked: quitting a round (CTRL+Q at the scores, `L11E8`) brings the menu back, and another course then loads
   and plays, on a B and a Master. Starting a new round from `M1165` also works, with another course or the same one
@@ -154,7 +161,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 - `make rounds` times on 16 cores (jsbeeb runs ~10x real time on one): 100 min in all. The original's
   rounds, which choose shots by trial: one player 12 min, match play 42, four players 87 (before trials stopped at
   `L1198`, rather than at the next view, and before the improved game replayed the original's shots: 24, 117 and 218).
-  The improved game's, replaying: 3, 7 and 13 min (before: 18, 84 and 162). The original's are kept until the harness
+  The improved game's, replaying: 3, 7 and 13 min (before: 18, 84 and 162). The original's are kept (in `recordings/rounds` now) until the harness
   changes, so a run for a change to the game takes ~13 min (and the whole check, views and all, 16-25). Every course (`ROUNDS='$(ROUNDS_ALL)'`, 18 rounds on each
   machine): about 35 core-hours the first time, so ~2.5-3 h on 16; ~7 core-hours, ~30-40 min, after that.
   Untried yet.
@@ -231,8 +238,8 @@ for tables, are fine as long as the plain B still plays as well as it does now.
 
 Tom's list, in order: 1. the panel's text straight to the screen; 2. the triangles' PLOTs straight to the renderer;
 3. a faster edge setup; 4. the fill's single pixels at the ends of spans; 5. the divide skipping leading zero bits, if
-room is left. Every view stays byte for byte the original's. The blank view after a hole loads on a 32K B (below,
-"Open") is left as it is: the speed-ups shorten it. Hole 1's tee view on a 32K B, from the course key: 12.17 s before.
+room is left. Every view stays byte for byte the original's. The blank view after a hole loads on a 32K B (above,
+"Left as it is") stays: the speed-ups shorten it. Hole 1's tee view on a 32K B, from the course key: 12.17 s before.
 
 - Harness: a faster menu reaches the hole's load (`L2F0B`) while `type()` is still typing the course key, so
   `views.mjs` stops the typing there and empties the keyboard, and `round.mjs` sets up its hole hook before choosing
@@ -336,10 +343,10 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
 
 ## Done on `two-bank` (merged into `main`): a build for two sideways RAM banks, as planned (Tom, 2026-12-15)
 
-Not started. 32K of sideways RAM (two banks) is common on a B, and a Master 128 always has it (banks 4-7; the original
+This is the plan, marked with what was done; "The two-bank build", below, is what was built. 32K of sideways RAM (two banks) is common on a B, and a Master 128 always has it (banks 4-7; the original
 C.CB used 4 and 5). The second bank is for more speed. The three builds: the 32K B (C.CD), one bank (C.CB, 16K) and two
-banks (32K). There's no Master version as such (Tom): the Master runs the two-bank build. Names suggested for the
-checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
+banks (32K). There's no Master version as such (Tom): the Master runs the two-bank build. The checks call
+them `b`, `swr1` and `swr2`, with `master` the two-bank build on a Master.
 
 - **What a second bank is for.** Only one bank is paged in at &8000-&BFFF at a time, so code in one can't read tables
   in the other without paging. But the course's bank is used in three places only (checked in the source): `L2F0B`
@@ -350,7 +357,7 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
 - Done on `two-bank`: the bank is two variables now, `course_bank` (for those two) and `code_bank` (the renderer's, for
   `L1A9F`'s stub and the start-up), in C.CB itself: with one bank both are the same number, so the same C.CB runs on
   either, with the renderer still at &B600 of its bank. With two, &8000-&B5FF of the code's bank is free.
-- **What could go there, to measure first** (`tools/view_profile.mjs`, hole 1 from the tee on bsw: set-up 1.58 s,
+- **What could go there, as first thought of** (since done, all but the reciprocal table, in some form) (`tools/view_profile.mjs`, hole 1 from the tee on bsw: set-up 1.58 s,
   drawing 5.67 s, of which 0.27 s is the club menu's wait):
   - a table multiply (quarter squares: ~1 KB for 8 x 8 bits). The multiply (`mul_shift`, `mul_bit`, `mul_byte`,
     `mul_next`) is ~0.24 s of the set-up and ~0.06 of the drawing;
@@ -361,10 +368,10 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
     ~0.8 s of the drawing. The MOS's graphics cursor must end up as it would have;
   - the projection (`L23E6`) and whatever else the profile shows.
   `tools/routine_check.mjs` compares a maths routine with the original's on random inputs.
-- **The disc.** 17 sectors are free (C.SWR takes 9). A third copy of the main code (C.CB is 48) or a whole bank's file
+- **The disc** (as it was: C.CD and C.CB are packed now, and 32 sectors free). 17 sectors are free (C.SWR takes 9). A third copy of the main code (C.CB is 48) or a whole bank's file
   (64) won't fit in 40 tracks. One way: C.CB's main code shared by both, calling the bank's routines through addresses
   the start-up sets, and a small file for the second bank, its tables worked out at start-up. Packing C.CD and C.CB
-  (see "Next on `loader`") would give more room. But Tom: an 80 track disc (`DISC_TRACKS=80`) would be OK, to be
+  (see "More on `loader`") would give more room. But Tom: an 80 track disc (`DISC_TRACKS=80`) would be OK, to be
   decided later, so the disc's room needn't shape the design.
 - **The front end** (done on `two-bank`): `FNsw` (`boot.6502`) finds up to two banks, from 15 down, and passes both in
   &8F (&6F by the time C.CB starts): the first, for the code, in the low four bits, the second, for the course, in the
@@ -374,9 +381,8 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
 - **Testing** (done, on `two-bank`): the checks' machines are `tools/beeb.mjs`'s `MACHINES`, opened by name
   (`openMachine`): `b`, `swr1` (bank 7 only), `swr2` (banks 6 and 1: not next to each other, so nothing can depend on
   that) and `master`. `swr1` replaces `bsw`, which had all of jsbeeb's eight banks; results before this name `bsw`.
-  `make views`, `make views_short` and `make rounds` run all four: 2160, 144 and 3040 screens. **Changing `beeb.mjs`, `views.mjs`, `round.mjs` or
-  jsbeeb makes the originals' kept views and rounds be played again**, ~2 hours on 16 cores. `views_short` doesn't
-  check that the originals match the harness: run `make views` after such a change.
+  `make views`, `make views_short` and `make rounds` run all four: 2160, 144 and 3040 screens. Changing `beeb.mjs`, `views.mjs`,
+  `round.mjs` or jsbeeb puts the recordings out of date: `CLAUDE.md`, "Recordings".
 
 ## Done on `two-bank` (merged into `main`): speed-ups every build or both sideways RAM builds can have
 
@@ -398,12 +404,12 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
 ### The two-bank build (`C.SW2`)
 
 - The aim (Tom, 2026-12-15): each version should justify the RAM it needs by being noticeably faster than the one below.
-  One bank is taken as about as fast as it can be, with its 48 bytes left, and its speed is fine; the work now is on
-  two banks, whose lead over one (4.45 s from the tee against 5.19) is too small.
+  One bank is taken as about as fast as it can be, with its 48 bytes left (38 now), and its speed is fine; the work was on
+  two banks, whose lead over one was too small: 4.45 s from the tee against 5.19. It is 1.98 against 4.80 now.
 - C.CB is one file for one bank and two (`make asm` compares them): what it uses in the bank is at fixed places at the
   bank's top (`layout.6502`: `BANK_VDUV` and the other JMPs, then the fill's variables), and the front end loads
   `C.SWR` (`BANK_CODE`, 10 pages above the course) or, when the course's bank and the code's differ, `C.SW2`
-  (`BANK2_CODE`, 13 pages); the start-up calls `BANK_INIT`. `C.SW2` is the same source with `-D BANKS=2`, in `build/asm/main/swr2`:
+  (`BANK2_CODE`, 35 pages now); the start-up calls `BANK_INIT`. `C.SW2` is the same source with `-D BANKS=2`, in `build/asm/main/swr2`:
   `render.6502` with `bank2.6502` for its fill, and tables at &8000 up that `bank_init` works out.
 - The fill (`bank2.6502`): tables by pixel for a span's masks, columns and offsets, and by row for its address; the whole
   bytes by a run of stores entered so as to end at the last (nothing patched), one copy of the row code for even
@@ -446,19 +452,19 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   original's 24 rounds of division took 65,000 (40,000 with the faster divide), twice a view. A square less 1, where the
   original's rounds never settle, is left to them.
 - The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
-  (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
+  (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free then. The front end's R% has FFEE's
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- Why two banks gain little over one (hole 1, set-up and drawing, to the club menu: 5.71 -> 4.93 s in the profile): only
+- Why two banks gained little over one at first, before the edges, points, trees and the rest (hole 1, set-up and drawing, to the club menu: 5.71 -> 4.93 s in the profile): only
   the fill (1.46 -> 0.87) and the multiply (0.60 -> 0.42) differ. The rest, 3.65 s, is the same code in both: edges 1.11;
   text and the panel, with the MOS's part 0.64; the divide 0.44; sending points and shapes 0.34; the perspective's other
   sums, the trees' lists and odds and ends 0.27; `club_pace`'s wait after the view is done 0.25; interrupts 0.15-0.18; the
   tree sort 0.10; the span tables' clear 0.09; the background 0.08; `L2D8E` (the panel's bottom row) 0.08; `L1A9F`'s own
   work 0.07. And the points and edges were sped up for one bank too. After a shot, much of the time is the ball's
-  flight, paced on purpose. (`view_profile.mjs` names the fill's runs at &AA00-&B2FF `course_names`: they have no label.)
-- Room: about 1K of the bank: 798 bytes before its JMPs in `C.SW2`'s 35 pages (`BANK2_PAGES`), and 192 below its generated code.
+  flight, paced on purpose.
+- **Room now** (2026-12-16): C.CD 2 bytes, DRIVER 1, one bank's `C.SWR` 38. Two banks: about 1K of the bank: 798 bytes before its JMPs in `C.SW2`'s 35 pages (`BANK2_PAGES`), and 192 below its generated code.
   C.CB's main code has 117 bytes, the disc 32 sectors (364 of 396 used).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SWR and C.SW2 are packed (2,558 -> 1,651 and 3,326 -> 1,963 bytes), load at &3000, where the picture
@@ -474,7 +480,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   `make shift_test`, `brk_check`, `bank_check`, `triangle_check` and the point, tree and sort checks right. Means, tee / after a
   shot: b 9.18 / 15.85 s, swr1 4.80 / 13.17, swr2 1.98 / 11.38, master 1.99 / 11.38.
 - What each is worth, in bytes and time: the ledger below.
-- Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and
+- Checked when the two-bank build first ran: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and
   with the pace, `make shift_test` and `make brk_check` right. All 2,160 views are the same
   as the originals' (`make views`' set, on the build of a0d54d5). The whole rounds too: 3,040 screens
   the same (`make rounds`' set, the same build; 10 min with the originals kept).
@@ -533,11 +539,7 @@ Candidates, with the most each could save (nothing built):
   aren't used in the views, so there's nothing to save there.
 - Not drawing, but a wait: `club_pace` also runs after the club menu's first drawing, 0.28 s from the finished view to the first
   poll of the keys. Skipping that first one would let a player start sooner.
-- Room for any of it: see "Room" above; the general multiply and divide could go for 391 bytes more.
-
-`tools/view_profile.mjs` misleads here: the runs of code `bank_init` makes are below &A000 now (&9600-&9CFF), and it counts them
-as "MOS from" the bank's label that called them (`L1B53`, `L1B68`, `tree_...`). The times above have that put right; its `own`
-range and label filter want to start at &9600 for two banks before it's used again.
+- Room for any of it: see "Room now" above; the general multiply and divide could go for 391 bytes more.
 
 After a shot the longest wait is now the ball's flight, not the drawing: "The ball could fly faster still", above.
 
@@ -566,7 +568,7 @@ still use its RAM for something the player notices.
   somewhere for the holes before the one wanted, as the stream copies from them: the screen, the display off, as now; and
   the unpacking code has to stay in memory.
 - Since then the bank has filled: about 1K free, so a packed course would now push out most of the speed-ups (the ledger).
-- Decide once the two-bank speed-ups are done, when their sizes and gains are known. Until then, carry on as planned.
+- The two-bank speed-ups are done, and their sizes and gains known (the ledger), so this is ready for Tom to decide.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
@@ -674,8 +676,8 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   bigger code or tables (unrolled fills, multiply or reciprocal tables for the edge setup) can go in a bank, with the
   plain 32K B keeping the present code.
 - Checking: `make views` covers start-up, every tee, and four shots a hole (the view where the ball lands, greens,
-  the sprite flipping each shot, holing out and moving to the next hole). Not covered: match play, two or more
-  players, and a whole round to its end. The beeb-port-kit's Stryker's Run approach
+  the sprite flipping each shot, holing out and moving to the next hole); `make rounds`, since, match play, four players
+  and whole rounds to their ends. The beeb-port-kit's Stryker's Run approach
   (`PORTING.md` §2.1c): keep the original renderer under a flag as the oracle; seed the random numbers (done in
   `views.mjs`: the game's seed is &68-&6B) so two builds play the same game; compare by game-loop pass, not frame
   (done: keys go in at the game's key polls). Measure
@@ -700,9 +702,7 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
 - The repository has a remote, `origin` (public on GitHub). Nothing is pushed unless Tom asks.
 - Everything runs on the machine the repository is on, with nothing but the above: no target, script or tool may depend
   on another machine.
-- `make views` and `make rounds` run one emulator per CPU and are the long jobs: the full `make views` takes about 9
-  minutes on 16 cores and about an hour on 4. Run them in the background with a log in `build/work/`, and check the
-  log for the summary at the end.
-- A new clone has no `build/views/orig` or `build/rounds/orig` (the original game's views and rounds), so the first full
-  check makes them, ~2 hours on 16 cores. They can be copied from another clone: their stamps depend on the harness
-  and the emulator, not on where they are.
+- `make views` and `make rounds` run one emulator per CPU and are the long jobs: about 4 and 10 minutes on 16 cores. Run
+  them in the background with a log in `build/work/`, and check the log for the summary at the end.
+- The original game's side of them is in the repository (`recordings/`), so a new clone or worktree needs no long first
+  run. A worktree does need its own submodules and `npm ci`: it shares neither.
