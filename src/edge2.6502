@@ -1,4 +1,4 @@
-\ The edges that leave the tables, for two sideways RAM banks (INCLUDEd by bank2.6502; span_edge comes here with X and Y the
+\ The edges that leave the tables, in the sideways RAM bank (INCLUDEd by bank2.6502; span_edge comes here with X and Y the
 \ ends' offsets from &0300, unless both are on the tables: edge_in). render.6502's edge_out does the same job by stepping
 \ from pixel to pixel, as the original did, and is kept for an edge of 256 rows or more.
 \

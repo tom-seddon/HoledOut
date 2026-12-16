@@ -226,25 +226,22 @@ ASSERT P% = &0A4E
 .unpack_file
     JSR load_packed
     JMP zx_unpack
-\ The renderer into sideways RAM: &8F is the bank for it, and the course's in the high four bits. They are the same if
-\ there is only one bank, for C.SWR; else C.SW2. The bank that was paged in (BASIC) is put back.
+\ The renderer, C.SW2, into sideways RAM: &8F is the bank for it, and the course's in the high four bits, the same one if
+\ there is only one bank. The bank that was paged in (BASIC) is put back.
 .load_bank
 {
-    LDA &8F
-    LSR A
-    LSR A
-    LSR A
-    LSR A
-    EOR &8F
+IF max_banks = 1
+    LDA &8F                          \ the first bank for both
     AND #&0F
-    BEQ one
-    LDA #'2'
-    STA name + 4
-    LDA #HI(BANK2_CODE)
-    BNE load                         \ always
-.one
+    STA &8F
+    ASL A
+    ASL A
+    ASL A
+    ASL A
+    ORA &8F
+    STA &8F
+ENDIF
     LDA #HI(BANK_CODE)
-.load
     LDX #LO(name)
     LDY #HI(name)
     JSR load_packed
@@ -260,7 +257,7 @@ ASSERT P% = &0A4E
     STA &FE30
     RTS
 .name
-    EQUS "C.SWR", 13
+    EQUS "C.SW2", 13
 }
 \ load_packed: the file named at XY loaded, zxsrc and zxdst set to unpack it to page A
 .load_packed

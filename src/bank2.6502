@@ -1,6 +1,6 @@
-\ The second sideways RAM bank's own code (BANKS = 2, the file C.SW2): the fill and the multiply, with tables that
-\ bank_init works out once at &8000 up, where a machine with one bank has the course. INCLUDEd by render.6502 in place of
-\ its fill, at the bank file's start (BANK2_CODE), which fill_even_right must be at (see RUN_EVEN).
+\ The sideways RAM bank's own code (the file C.SW2): the fill and the multiply, with tables that bank_init works out once at
+\ &8000 up. INCLUDEd by render.6502 in place of its fill, at the bank file's start (BANK_CODE), which fill_even_right must be
+\ at (see RUN_EVEN).
 
 \ By pixel x, a span's first: a row's min (&0E00) if outlined, else its min + 1
 T_LM = &8000                        \ the byte's pixels from x on (0 as 1: pixel 0 is never drawn)
@@ -21,13 +21,13 @@ T_DIFH = &9000
 \ The fill's whole bytes, n of them after the first (&70): LDY #8 * n : STA (&70),Y down to n = 1, 4 bytes each, so
 \ from offset 256 - 4 * n, then off the end of the page into the last byte's code. From n = 32 the pointer is &72,
 \ a page on. Each run's end is in the next's page, whose first 8 bytes aren't used.
-RUN_WIDE = BANK2_CODE - &700        \ RTS at its end
-RUN_TREE_EVEN = BANK2_CODE - &600   \ JMP to tree_even_right (tree2.6502)
-RUN_TREE_ODD = BANK2_CODE - &500    \ JMP to tree_odd_right
-RUN_OUT_EVEN = BANK2_CODE - &400    \ JMP to out_even_right
-RUN_OUT_ODD = BANK2_CODE - &300     \ JMP to out_odd_right
-RUN_ODD = BANK2_CODE - &200         \ JMP to fill_odd_right
-RUN_EVEN = BANK2_CODE - &100        \ fill_even_right follows it
+RUN_WIDE = BANK_CODE - &700        \ RTS at its end
+RUN_TREE_EVEN = BANK_CODE - &600   \ JMP to tree_even_right (tree2.6502)
+RUN_TREE_ODD = BANK_CODE - &500    \ JMP to tree_odd_right
+RUN_OUT_EVEN = BANK_CODE - &400    \ JMP to out_even_right
+RUN_OUT_ODD = BANK_CODE - &300     \ JMP to out_odd_right
+RUN_ODD = BANK_CODE - &200         \ JMP to fill_odd_right
+RUN_EVEN = BANK_CODE - &100        \ fill_even_right follows it
 
 fill_p = &70                        \ the row's first byte
 fill_p2 = &72                       \ a page on
@@ -145,7 +145,7 @@ MACRO FILL_RIGHT c                   \ X = the row's max
     LDX fill_row
 ENDMACRO
 
-    ASSERT P% = BANK2_CODE, "fill_even_right must follow RUN_EVEN"
+    ASSERT P% = BANK_CODE, "fill_even_right must follow RUN_EVEN"
 .fill_even_right
     FILL_RIGHT fill_even
 .fill_even_next

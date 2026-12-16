@@ -9,7 +9,7 @@ T=$(cd "$(dirname "$0")" && pwd)
 . "$T/recordings.sh"
 if [ "$1" = --one ]; then # --one BUILD MODEL:DISCNAME:LETTER:KEY:FIRST:LAST
     BUILD=$2; IFS=:; set -- $3; unset IFS
-    case $1 in b) D=b;; swr1) D=master;; *) D=swr2;; esac # the machine's build
+    case $1 in b) D=b;; *) D=master;; esac # the machine's build
     SYM=$BUILD/asm/main/$D/symbols.json
     O=$BUILD/views/short/$2-$3-$1-$5
     SHOTS=2 ${NODE:-node} "$T/views.mjs" "$BUILD/disc/holedout.ssd" "$SYM" "$1" "$4" "$O" "$5" "$6" > "$O.log" 2>&1 ||

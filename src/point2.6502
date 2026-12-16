@@ -1,4 +1,4 @@
-\ A point to the screen (L2007), for two sideways RAM banks (INCLUDEd by bank2.6502): &40-&41 x, &43-&44 z and &46-&48 the
+\ A point to the screen (L2007), in the sideways RAM bank (INCLUDEd by bank2.6502): &40-&41 x, &43-&44 z and &46-&48 the
 \ height to &40-&41 and &43-&44 on the screen. L2007 does it with six multiplies of 24 bits by 24 and two divides of 32 by 32,
 \ copying their numbers in and out:
 \     across = S * x / 256 + C * z / 256, depth = S * z / 256 - C * x / 256 + V

@@ -14,10 +14,9 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `src/`: Baron source, the master copy of the game's code. `holedout.6502` is C.CD (Model B) and DRIVER with
   `MASTER=0`, C.CB (Master; in the improved game, any machine with sideways RAM) with `MASTER=1`, and each build's
   course menu (improved game); `render.6502` is the renderer, included in the main code for C.CD and the original
-  builds, and for the improved C.CB assembled into the spare end of the course's sideways RAM bank with its faster
-  maths and sort (the file C.SWR, which the front end puts there; with two banks, C.SW2, which has `bank2.6502`'s fill,
-  multiply and tables, `edge2.6502`'s edges, `point2.6502`'s points,
-  `tree2.6502`'s trees and `misc2.6502`'s odds and ends too); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
+  builds, and for the improved C.CB assembled for a sideways RAM bank (the file C.SW2, which the front end puts there) with
+  `bank2.6502`'s fill, multiply and tables, `edge2.6502`'s edges, `point2.6502`'s points, `tree2.6502`'s trees and
+  `misc2.6502`'s odds and ends (the 2s are from when one bank had a renderer of its own); `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
   `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
@@ -44,8 +43,11 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   three discs' code), `ORIGINAL` (1: the game as it was, byte for byte; 0: improved). Every change to the game goes
   under `ORIGINAL = 0`, so `make check` keeps proving the original.
 - `make disc`: `build/disc/holedout.ssd`, the improved game with all six courses, `DISC_TRACKS` (default 40) tracks.
-  C.CD, C.CB, C.SWR and C.SW2 are packed on it (`tools/mkcode.py`); FFEE (`unpack_file`, `load_bank`) unpacks them for
+  C.CD, C.CB and C.SW2 are packed on it (`tools/mkcode.py`); FFEE (`unpack_file`, `load_bank`) unpacks them for
   the front end.
+- C.CB is one build for any machine with sideways RAM. With one bank (**1-bank-perf**) the bank has the renderer and each hole
+  comes off the disc; with two (**2-bank**) the second has the course. `MAX_BANKS=1` (any target): use one bank even where there
+  are more (a Master).
 - `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes
   inserted before `L1143`, so nearly everything moves, then plays hole 1 on a Model B and a Master and compares the
   view with the original disc's. Run it after changing the source in ways the byte-for-byte check can't cover. It only
@@ -90,7 +92,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `tools/flight_check.mjs`: the ball's flight against the original's on one machine, every step's screen, and how often the ball
   blinks. Run it after changing the flight or its pace (`FLIGHT_FRAMES`, make: frames a step, default 2).
   `tools/screen_png.mjs`: a saved screen (`*.bin`) as a picture, and where another differs from it.
-- `tools/ledger.mjs`: what each of the two-bank build's speed-ups saves, on its own and left out (the ledger in
+- `tools/ledger.mjs`: what each of C.CB's speed-ups saves (but the fill), on its own and left out (the ledger in
   `docs/plan.md`), about a minute. A new speed-up needs a line in it, saying how to turn it off.
 - `make draw_stats`: counts for the same drawing (triangles, rows, pixels, OSWRCH calls).
 - `make clean`.
@@ -141,9 +143,8 @@ What the skills look up, for this project:
   Master build (C.CB) used sideways RAM banks 4 and 5; the improved C.CB runs on any machine where the front end
   finds a sideways RAM bank. NMOS opcodes only, in both.
 - **Build**: `make` (assembles and checks), `make disc` for `build/disc/holedout.ssd`.
-  Symbols: `build/asm/main/b/symbols.json`, `build/asm/main/master/symbols.json` (one bank) and
-  `build/asm/main/swr2/symbols.json` (two: `swr2` and `master` machines; its C.CB is the same) (the improved game; the
-  original's are under `build/check/`); listings `asm.lst` beside them. The same label has
+  Symbols: `build/asm/main/b/symbols.json`, `build/asm/main/master/symbols.json` (C.CB, every machine
+  with sideways RAM) (the improved game; the original's are under `build/check/`); listings `asm.lst` beside them. The same label has
   different addresses in the two builds, so name the build when quoting one.
 - **The kit's tools**: run them in place from `submodules/beeb-port-kit/template/tools`, e.g.
   `listing.py symbols build/asm/main/b/symbols.json L1A9F`, `listing.py stream build/asm/main/b/asm.lst`. Its `harness.mjs`

@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """The improved game's code, each file packed as one ZX02 stream. The main code, C.CD or C.CB, is loaded so as to end where
-the game's screen starts (&4400), from which it unpacks in place to &1100. The renderer for sideways RAM, C.SWR or C.SW2,
+the game's screen starts (&4400), from which it unpacks in place to &1100. The renderer for sideways RAM, C.SW2,
 is loaded where the title picture goes afterwards (&3000, src/layout.6502's BANK_LOAD) and unpacks into its bank. FFEE's
 unpack_file and load_bank (src/ffee.6502) load each at its own address and unpack it; src/boot.6502 calls those.
 
-usage: mkcode.py ZX02 CODE NAME OUTDIR   (CODE: the assembled file; NAME: C.CD, C.CB, C.SWR or C.SW2; OUTDIR gets C_CD and
+usage: mkcode.py ZX02 CODE NAME OUTDIR   (CODE: the assembled file; NAME: C.CD, C.CB or C.SW2; OUTDIR gets C_CD and
 C_CD.inf, or the same for the others)"""
 import importlib, os, sys, types
 

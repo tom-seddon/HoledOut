@@ -1,8 +1,8 @@
-// What each of the two-bank build's speed-ups saves, as docs/plan.md's ledger has it: the time from a hole's set-up to its
+// What each of C.CB's speed-ups saves, as docs/plan.md's ledger has it: the time from a hole's set-up to its
 // view from the tee (its load left out), over 7 holes a course, with every speed-up on, with each one off ("left out"), with
 // only each one on ("alone") and with all off. One is turned off by pointing its JMP in the bank, or its place in the
-// main code, back at the code it replaced, which is still there. The fill's old code is only in the one-bank build, so
-// what it saves is the difference between that build's fill and this one's with the old trees, points and so on.
+// main code, back at the code it replaced, which is still there. The fill isn't measured: its old code
+// went with the 1-bank build (2026-12-16), and what it saved is in docs/plan.md.
 // usage: node tools/ledger.mjs [COURSE...]      COURSE as in the game's menu, default 1 4 6; a process for each
 //        DIR=build: where the build is (make disc)
 import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
@@ -12,9 +12,9 @@ import { fileURLToPath } from "node:url";
 const DIR = process.env.DIR || "build", HOLES = [1, 4, 7, 10, 13, 16, 18];
 
 // A machine at the start of a round on the course, and time(changes): the mean seconds a view with those bytes changed
-// before each hole, and the fill's share of it, for trees and for the rest.
+// before each hole.
 async function open(which, course) {
-    const path = `${DIR}/asm/main/${which === "swr1" ? "master" : "swr2"}/symbols.json`, L = symbols(path);
+    const path = `${DIR}/asm/main/master/symbols.json`, L = symbols(path);
     for (const [, k, v] of readFileSync(path, "utf8").matchAll(/"(BANK_[A-Z]+)": \{"value": (\d+)/g)) L[k] = +v;
     const s = await openMachine(which, { disc: `${DIR}/disc/holedout.ssd` }), c = cpu(s);
     await s.autoboot(); await s.runFrames(700);
@@ -29,20 +29,10 @@ async function open(which, course) {
     s.releaseAllKeys(); s.flushKeyboardBuffer();
     if (s.readMemory(L.BANK_JUMPS, 1)[0] !== 0x4c) throw new Error("the bank isn't paged in");
     const at = s.snapshot();
-    let on = false, inTree = false, busy = false, from = 0, ret = 0, sp = 0, fill;
-    s.onExecute((pc) => {
-        if (!on) return;
-        if (pc === L.L1E14) inTree = true;
-        else if (pc === L.L1EBC) inTree = false;
-        else if (pc === L.L1B68 && !busy) {
-            const r = s.readMemory(0x101 + c.s, 2);
-            ret = (r[0] | r[1] << 8) + 1; sp = (c.s + 2) & 255; from = s.elapsedCycles; busy = true;
-        } else if (busy && pc === ret && c.s === sp) { busy = false; fill[inTree ? "trees" : "rest"] += s.elapsedCycles - from; }
-    });
     const time = async (changes = []) => {
-        let t = 0; fill = { trees: 0, rest: 0 }; on = true;
+        let t = 0;
         for (const n of HOLES) {
-            s.restore(at); inTree = busy = false;
+            s.restore(at);
             s.writeMemory(0x68, [n, 0x5a, 0xc3, 0x80]); // the random seed
             s.writeMemory(L.L2F09, [0x80 + 3 * (n - 1)]); s.writeMemory(L.M2EEA, [n - 1]); // the hole
             for (const [a, v] of changes) s.writeMemory(a, v);
@@ -50,9 +40,7 @@ async function open(which, course) {
             await s.runFor(100); await s.runUntilAddress(L.L04E8, 60);
             t += s.elapsedCycles - t0;
         }
-        on = false;
-        const mean = (x) => x / HOLES.length / 2e6;
-        return { view: mean(t), trees: mean(fill.trees), rest: mean(fill.rest) };
+        return t / HOLES.length / 2e6;
     };
     return { s, L, time };
 }
@@ -70,12 +58,8 @@ async function measure(course) {
         root: [[L.square_root, [0x38, 0x60]]], // SEC : RTS, left to the old one
     };
     const names = Object.keys(off), without = (which) => names.filter(which).flatMap((n) => off[n]);
-    const all = await time(), none = await time(without(() => true)), out = { on: all.view, off: none.view };
-    for (const n of names) out[n] = [none.view - (await time(without((x) => x !== n))).view, (await time(off[n])).view - all.view];
-    const now = await time(without((n) => n !== "text" && n !== "root")); // as one bank has them
-    const one = await (await open("swr1", course)).time();
-    out.one = one.view;
-    out.fill = [one.trees + one.rest - now.trees - now.rest, null];
+    const all = await time(), none = await time(without(() => true)), out = { on: all, off: none };
+    for (const n of names) out[n] = [none - await time(without((x) => x !== n)), await time(off[n]) - all];
     return out;
 }
 
@@ -90,7 +74,7 @@ const R = await Promise.all((args.length ? args : ["1", "4", "6"]).map((c) => ne
         if (e || !m) fail(new Error(`course ${c}: ${stderr || e}`)); else done(JSON.parse(m[1]));
     }))));
 const mean = (f) => (R.reduce((a, r) => a + f(r), 0) / R.length).toFixed(2);
-console.log(`s a view from the tee: all on ${mean((r) => r.on)}, all off ${mean((r) => r.off)}, one bank ${mean((r) => r.one)}`);
+console.log(`s a view from the tee: all on ${mean((r) => r.on)}, all off ${mean((r) => r.off)}`);
 console.log("              alone  left out");
 for (const n of Object.keys(R[0]).filter((n) => Array.isArray(R[0][n])).sort((a, b) => mean((r) => r[b][0]) - mean((r) => r[a][0])))
-    console.log(`${n.padEnd(12)}  ${mean((r) => r[n][0])}   ${R[0][n][1] === null ? "not measured" : mean((r) => r[n][1])}`);
+    console.log(`${n.padEnd(12)}  ${mean((r) => r[n][0])}   ${mean((r) => r[n][1])}`);

@@ -17,7 +17,7 @@ async function machine(disc, symPath, improved, which) {
     return { s, L, cycles: 0 };
 }
 const A = await machine("orig/hfe/Holed_Out_FSD0121_1.hfe", "build/check/main/b/symbols.json", false, "b");
-const B = await machine(`${dir}/disc/holedout.ssd`, `${dir}/asm/main/${{ b: "b", swr1: "master" }[which] ?? "swr2"}/symbols.json`, true, which);
+const B = await machine(`${dir}/disc/holedout.ssd`, `${dir}/asm/main/${which === "b" ? "b" : "master"}/symbols.json`, true, which);
 let seed = +(process.env.SEED || 1);
 const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return Math.floor((seed >>> 4) / 2 ** 28 * n); };
 const le = (v, n) => { const out = []; for (let i = 0; i < n; i++) { out.push(v & 255); v >>= 8; } return out; };

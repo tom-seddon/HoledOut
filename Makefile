@@ -70,11 +70,10 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 # The reassembled game: src/holedout.6502 is C.CD (Model B) and DRIVER with MASTER=0, C.CB (Master) with
 # MASTER=1; DISC (0, 1, 2 for main, extra1, extra2) picks the disc's two course names, the only difference between
 # the three discs' code. ORIGINAL=1 builds the game as it was; ORIGINAL=0 is the improved one.
-# `make asm` builds the improved game into $(BUILD)/asm/main/b, $(BUILD)/asm/main/master and, for two sideways RAM banks
-# (BANKS=2: the same C.CB, with C.SW2 for its bank rather than C.SWR), $(BUILD)/asm/main/swr2 (the same for every
-# DISC, the course names being in its menu), the course files' code into $(BUILD)/asm/courses, and the packed files
+# `make asm` builds the improved game into $(BUILD)/asm/main/b and, for any machine with sideways RAM,
+# $(BUILD)/asm/main/master (the same for every DISC, the course names being in its menu), the course files' code into $(BUILD)/asm/courses, and the packed files
 # into $(BUILD)/asm/packed: the course files, COURSE_SPLIT a course (src/layout.6502), SCREEN, and
-# the code (C.CD, C.CB, C.SWR, C.SW2).
+# the code (C.CD, C.CB, C.SW2).
 # `make check` builds the original into $(BUILD)/check/DISC/b and .../master and compares every file with the
 # original disc's, byte for byte. Each build directory gets the files, their .inf, a listing (asm.lst) and Baron's
 # symbol dump (symbols.json).
@@ -87,21 +86,20 @@ DISC_NUMBER_extra2:=2
 COURSE_SPLIT?=2
 # frames a step of the ball's flight in the improved game, 2 (fastest) up; the original's were 5
 FLIGHT_FRAMES?=2
+# 1: one bank of sideways RAM used even where there are two, so each hole comes off the disc (src/layout.6502)
+MAX_BANKS?=2
 
 # $(call ASSEMBLE,DIR,ORIGINAL,DISC): both machines' builds for one disc
 define ASSEMBLE
 mkdir -p $(1)/b $(1)/master
-$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
-$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
+$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -D MAX_BANKS=$(MAX_BANKS) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
+$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -D MAX_BANKS=$(MAX_BANKS) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
 
 endef
 
 .PHONY:asm
 asm: baron zx02 orig
 	$(call ASSEMBLE,$(ASM)/main,0,main)
-	mkdir -p $(ASM)/main/swr2
-	$(BARON) -D MASTER=1 -D BANKS=2 -D DISC=0 -D ORIGINAL=0 -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(ASM)/main/swr2 --inf --symbols $(ASM)/main/swr2/symbols.json -v src/holedout.6502 > $(ASM)/main/swr2/asm.lst
-	cmp $(ASM)/main/swr2/C.CB $(ASM)/main/master/C.CB
 	rm -rf $(ASM)/courses $(ASM)/packed
 	mkdir -p $(ASM)/courses $(ASM)/packed
 	$(BARON) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(ASM)/courses --inf --symbols $(ASM)/courses/symbols.json -v src/course.6502 > $(ASM)/courses/asm.lst
@@ -109,8 +107,7 @@ asm: baron zx02 orig
 	$(PYTHON3) tools/mkscreen.py $(ZX02) $(BUILD)/orig/main/SCREEN $(ASM)/packed
 	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/b/C.CD C.CD $(ASM)/packed
 	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.CB C.CB $(ASM)/packed
-	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.SWR C.SWR $(ASM)/packed
-	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/swr2/C.SW2 C.SW2 $(ASM)/packed
+	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.SW2 C.SW2 $(ASM)/packed
 
 # $(call COMPARE,DISC)
 define COMPARE
@@ -130,7 +127,7 @@ check: baron orig
 	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
 # the improved game, all six courses, on one disc (tools/mkdisc.sh, with submodules/beeb's ssd_create.py):
-# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 366 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
+# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 359 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
 DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
@@ -232,8 +229,8 @@ load_times: check disc node_modules/.package-lock.json
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/swr2/symbols.json swr2 S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/swr2/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
 
 .PHONY:profile
 profile: $(BUILD)/dis/cd.lst node_modules/.package-lock.json

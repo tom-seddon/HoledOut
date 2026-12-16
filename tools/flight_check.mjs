@@ -41,7 +41,7 @@ function missing(frames) {
 }
 
 async function play(improved, powers) {
-    const build = improved ? ({ b: "b", swr1: "master" })[machine] ?? "swr2" : master ? "master" : "b";
+    const build = (improved ? machine !== "b" : master) ? "master" : "b";
     const L = symbols(`${improved ? dir : "build"}/${improved ? "asm" : "check"}/main/${build}/symbols.json`);
     const s = await openMachine(machine, improved ? { disc: `${dir}/disc/holedout.ssd` } : {});
     const turns = { menu: 0, aim: 0, meter: 0 }, shots = [], times = [];
