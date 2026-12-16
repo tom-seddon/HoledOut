@@ -99,7 +99,7 @@ ONE_BANK_FLAGS=$(if $(filter 1,$(ONE_BANK_PERF)),-D BANKS=2,)
 define ASSEMBLE
 mkdir -p $(1)/b $(1)/master
 $(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) $(BANK_FLAGS) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
-$(BARON) -D MASTER=1 $(ONE_BANK_FLAGS) -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) $(BANK_FLAGS) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
+$(BARON) -D MASTER=1 $(if $(filter 0,$(2)),$(ONE_BANK_FLAGS),) -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) $(BANK_FLAGS) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
 
 endef
 
