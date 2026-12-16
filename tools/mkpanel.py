@@ -2,8 +2,8 @@
 """The status panel as the original's front end leaves it, so that the improved game can load it drawn: BASIC took 2.2 s.
 
 This draws what lines 280-320 of the original !BOOT do (src/boot.6502's first listing, from which the character
-definitions are read; FFEE's printer puts the text in), without a course's name, which the game prints. tools/panel_check.mjs
-compares it with the original's, drawn in jsbeeb.
+definitions are read; FFEE's printer puts the text in), without a course's name, which the game prints. It was the
+original's byte for byte, drawn in jsbeeb, when this was written; make views compares it, as each view is the whole screen.
 
 usage: mkpanel.py BOOT_SOURCE FFEE OUTDIR
   BOOT_SOURCE  src/boot.6502

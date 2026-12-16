@@ -4,10 +4,11 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-16):** everything is merged into `main`, the latest the fixes from Tom's play on his Master (`play-fixes`). There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+**Where things stand (2026-12-16):** `main` has everything up to the fixes from Tom's play on his Master (`play-fixes`). The faster score card (`score-card`) and the new
+start (`one-start`, on top of it) are done and checked, waiting for Tom to try them and agree to merge. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at 574e7db, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed at d43b596 on `one-start`, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
@@ -18,9 +19,9 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. Candidates, to be chosen: **the score card** ("The score card after each hole", below), and the club menu's first wait and the panel's
-   bottom row ("For later", below). What 2-bank could do with its second bank's spare room (2.5K) looks like less than any of these.
-2. **The start in one go** ("The start, in one go", below), after the score card.
+1. **Tom tries** the score card (`score-card`) and the new start (`one-start`, which has both), then merge them.
+2. Candidates, to be chosen: the club menu's first wait (0.28 s a shot) and the panel's bottom row ("For later", below), the score card's text ("The
+   score card", below). What 2-bank could do with its second bank's spare room (2.5K) looks like less than any of these.
 3. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
    the bank. Tom: a possible thing for later.
 
@@ -403,8 +404,8 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-16, after "Fixes from play"): C.CD 1 byte, DRIVER 9. About 870 bytes of the bank: 679 before its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its
-  generated code. C.CB's main code has 173 bytes, the disc 40 sectors (356 of 396 used).
+- **Room now** (2026-12-16, after "The start, in one go"): C.CD 266 bytes, DRIVER 12, C.CB's main code 438. About 870 bytes of the bank: 679 before
+  its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 139. The disc 35 sectors (361 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
   then goes, with every colour black, and unpacks straight into the bank, so it can fill the bank. The start-up only
@@ -570,52 +571,53 @@ Three things Tom saw on his Master:
   After a shot is up from 7.83 on swr2 only because 114 of the 432 shots lose the ball, and the message is 4.4 s longer; the other 318 are
   0.31 s faster on average (the far edges), none slower.
 
-### The score card after each hole (Tom, 2026-12-16: on the performance list; measured, nothing built)
+### The score card (2026-12-16, branch `score-card`; every build)
 
-`L35FE` draws it, all through the MOS, and nothing has touched it yet, so it takes what it did in the original. Seconds in jsbeeb, with all
-18 holes' scores filled in (39 lines in the grid; the fourth clear, not timed apart from the lines, taken to be as long as the others):
+Tom: the card after each hole takes ages. `L35FE` drew it all through the MOS, as in the original: four VDU 24s and CLGs one inside another
+for the box and its borders, then 39 lines, from a table of 536 bytes. `card_box` (`holedout.6502`) writes it straight to the screen, a line at
+a time, the borders and the grid with it: 0.08 s. The course menu's box is the same routine without the grid's lines.
 
-| | 32K B (swr2 within 0.02) | Master |
+Seconds in jsbeeb, all 18 holes filled in, one player / two:
+
+| | 32K B (and with sideways RAM) | Master |
 |---|---|---|
-| four clears | ~1.2 | ~0.9 |
-| the grid's lines | ~0.4 | ~0.15 |
-| each player's text | 0.49 | 0.30 |
-| the whole card, one player / two | 2.03 / 2.52 | 1.35 / 1.66 |
+| original, and before | 2.06 / 2.57 | 1.36 / 1.67 |
+| now | 0.59 / 1.11 | 0.40 / 0.72 |
 
-- The clears are one inside another, each 1 pixel smaller a side, to leave the borders: black, red, black, cyan. So nearly every byte is
-  written four times, by the MOS's slow CLG. One direct fill with the borders done as edges should take under 0.1 s.
-- The lines are 474 bytes of VDU codes in a 536-byte table (`L3967`), and very regular: 15 across, every 10 pixels, and 5 down in each
-  of 4 blocks. Drawn by loops they need no table, so this should **free** memory, perhaps 200-300 bytes, in the 32K B's C.CD too (1 byte free).
-- The text is VDU 5 characters on 10-pixel rows, off the character grid, so the panel's fast text doesn't do as it is. Leave it at first.
-- Check: `make rounds` compares the card's screen at every hole.
+- What's left is the players' text, 0.51 s each on a B (a Master 0.31), VDU 5 characters on rows of 10 pixels, off the character grid, so
+  the panel's fast text doesn't do as it is. Plotting them directly would take most of that too.
+- The table gone, C.CD has 273 bytes more free and C.CB the same.
+- Checked: the card's screen and the VDU variables after it the same as before on every machine, one player and two; `make rounds` (3,040 screens, the
+  card at every hole among them).
 
-### The start, in one go (Tom, 2026-12-16: his suggestion; proposed, nothing built)
+### The start, in one go (Tom, 2026-12-16; branch `one-start`, from `score-card`; every build)
 
-Tom: the start feels fragmented. All the questions first, the course too, over the title picture; then one blank screen for every load,
-the panel drawn behind it; shown just before the first hole draws.
+Tom: the start felt fragmented. Now every question comes first, the course too, over the title picture; then the box goes, the title staying while
+the drive gets up to speed; then one blank screen for every load, until the first view starts to draw, its panel complete.
 
-Now, seconds from Y at the options, in jsbeeb (`build/work/flow/flow.mjs`), and what a one-go start might take (worked out from these, not built):
+Seconds from Y at the options to the first triangle, in jsbeeb (the waits only: not the player's time at the old menu):
 
 | | 32K B | 1-bank (`swr1`) | 2-bank (`swr2`) | Master |
 |---|---|---|---|---|
-| PLEASE WAIT LOADING, the panel drawn by BASIC | 2.4 | 2.4 | 2.4 | 1.8 |
-| the game, spt and DRIVER, three loads | 4.6 | 4.6 | 4.6 | 4.0 |
-| the menu: its file, then its box | 1.9 | 1.9 | 1.9 | 1.6 |
-| from its key: the course or hole 1, and the set-up to the first triangle | 2.9 | 1.4 | 2.5 | 2.2 |
-| **all the waits** | **11.8** | **10.3** | **11.3** | **9.6** |
-| in one go, estimated | ~6 | ~5 | ~6 | ~5.5 |
+| before | 11.8 | 10.3 | 11.3 | 9.6 |
+| now | 6.4 | 4.7 | 5.8 | 6.0 |
+| of that, blank | 4.6 | 3.0 | 4.1 | 4.1 |
 
-- **One file for the game**: C.CD or C.CB with spt, DRIVER, the panel ready drawn (3K) and its characters (&0C00's page): 17.5K, packed
-  ~10K (the parts but the game: 5,041 -> 1,883 bytes). Each separate file costs ~0.8 s; BASIC's panel 2.2 s. Only the course's name in the
-  panel depends on the answers. FFEE is at &900, where spt goes, and BASIC at &400-&7FF, where DRIVER goes, so the last copying is
-  from elsewhere (the game's start-up, at &4100 up, say).
-- **The course question**: 9 for PROCin's height does six courses and the heading; the options' box takes PLAYING AT with four players too. Mocked up and looked at.
-- **The drive's spin-up** (~1.3 s of it) can come before the blank: the catalogue read starts it with the title still up.
-- **The next round**: the in-game menu stays for that, so the players needn't be entered again; the first round skips it. (Its box is the score
-  card's four clears, 1.2-1.4 s: the score card's work speeds it up too, and it uses the same table, `L3967`.)
-- **The 32K B's later holes** load as now.
-- **The checks**: `views.mjs` and `round.mjs` (and the smaller tools) choose the course from the in-game menu, so both must change, and the recordings be made
-  again, ~100 minutes. Only the stamps should differ. Best after the score card, whose checks can use today's recordings.
+- **One file for the game** (`tools/mkcode.py`; the layout is in `layout.6502`, START_PANEL on): C.CD or C.CB with the course menu, the status panel
+  ready drawn, the panel's characters, spt and DRIVER, 18,854 bytes packed to 10,432 / 10,324, unpacked in place over the blank screen. Each
+  separate file cost ~0.8 s, and BASIC's drawing of the panel 2.2.
+- **The panel** is drawn when the disc is built (`tools/mkpanel.py`, from the original's BASIC lines), and is the original's byte for byte.
+- **The start-up** (`holedout.6502`'s section start) runs in the screen, puts spt, DRIVER, the characters and the panel in their places, and goes
+  into the menu's code just after the key (`menu_first`), the course being in &9F.
+- **The course menu** comes only at later rounds, as before, so the players needn't be entered again.
+- **The display** comes on at a round's first view as it starts to draw (`display_on`); a later hole off the disc (a 32K B, 1-bank) as before, once it has loaded.
+- **DRIVER** is each build's own now, with its own addresses, so what it calls in the main code needn't be at the same place in both.
+- Checked besides the full check: the screen and the memory at hole 1 against the build before, one player and four; N at the options, then other answers;
+  CTRL+Q and another course; SHIFT+BREAK in the blank; DFS 0.9, DFS 1.2 and a 1770 DFS, with sideways RAM and without.
+- `views.mjs` and `round.mjs` choose the course in the front end now, so the original's recordings were made again: only their stamps differ, not a screen or a shot.
+- The full check: passed on d43b596: `make check`, 2,160 views and 3,040 round screens the same, and every other tool's check (shift, banks, triangles, points,
+  trees, sort, routines, pace, flight, BRK). Means, tee / after a shot: 32K B 9.00 / 12.52 s, 1-bank 3.27 / 8.78, 2-bank 1.98 / 8.77, Master 1.99 / 8.77.
+- Not tried on real hardware yet, where the drive's spin-up may differ from jsbeeb's.
 - Possible later: with two banks, load the game into the course's bank while the questions are asked.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
