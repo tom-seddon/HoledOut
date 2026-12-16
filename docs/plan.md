@@ -8,17 +8,20 @@ next steps, and should be kept current (cut what's done, add what's decided).
 course's sideways RAM bank) and `two-bank` (the two-bank build, `C.SW2`, with every speed-up in the ledger) the latest. Nothing is
 pushed unless Tom asks.
 
-**The full check** last passed at d0411b0, the last change to the code (2026-12-16, branch `flight`): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed at d0411b0, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. **The ball's flight faster**: done on `flight`, 40 ms a step (Tom, having played it and 60 ms). Not merged: that needs Tom's
-   go-ahead. "The ball's flight", below.
-2. **1-bank-perf and 2-bank-perf**: "To weigh up later: one bank for speed only", below, with the names Tom settled; the ledger says
-   what to put in them (`tools/ledger.mjs` measures it). Proposed to Tom, not yet agreed: `make load_times` mended first, to measure the loads.
+1. **`make load_times` mended**, on a branch of its own, and the loads timed on the builds there are.
+2. **1-bank-perf**, on a branch of its own ("To weigh up later: one bank for speed only", below), with a disc for Tom to play, on a real
+   Master too. Not to be merged until he has.
+3. Then, knowing where everything lies: what 2-bank-perf adds, and perhaps **the rest of the ball's blinking** (the top of a full drive:
+   "The ball's flight", below), by plotting the ball directly from the bank. Tom: a possible thing for later, dealt with either way then.
+
+The ball's flight is done, 40 ms a step (Tom, having played it and 60 ms), and merged.
 
 What's left in the set-up and drawing ("For later") is noted, not to be done for now.
 
@@ -537,7 +540,7 @@ Candidates, with the most each could save (nothing built):
 
 After a shot the longest wait is the ball's flight, not the drawing, even at its faster pace: "The ball's flight", below.
 
-### The ball's flight (2026-12-16, branch `flight`, every build)
+### The ball's flight (2026-12-16, branch `flight`, merged; every build)
 
 - A step of the flight (`L24B8`'s loop) is a fixed slice of the flight's time, whatever its pace, so a quicker step changes only how
   long it takes to watch: 100 ms in the original, 80 once the drawing was faster, 40 now (Tom: "a lot less
