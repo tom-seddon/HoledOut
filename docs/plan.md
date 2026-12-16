@@ -469,6 +469,9 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   The full check passed on 7638fad: 2,160 views and 3,040 round screens the same, the drawing times as before.
 - The full check passed on aa3797a (these edges and the divide): 2,160 views and 3,040 round screens the same. Means, tee /
   after a shot: b 9.35 / 15.97 s, swr1 5.18 / 13.62, swr2 3.73 / 12.44, master 3.60 / 12.36.
+- The full check passed on 3971b47 (every speed-up in the ledger): 2,160 views and 3,040 round screens the same, and
+  `make shift_test`, `brk_check`, `bank_check`, `triangle_check` and the point, tree and sort checks right. Means, tee / after a
+  shot: b 9.18 / 15.85 s, swr1 4.80 / 13.17, swr2 1.98 / 11.38, master 1.99 / 11.38.
 - What each is worth, in bytes and time: the ledger below.
 - Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and
   with the pace, `make shift_test` and `make brk_check` right. All 2,160 views are the same
@@ -525,6 +528,7 @@ still use its RAM for something the player notices.
   the load in it.
 - Since the faster edges and divide, two banks' lead after a shot is 1.18 s (13.62 -> 12.44): ~88 s a round a player, so
   about twice what the loads would cost even for one player.
+- With every speed-up in, the lead is 1.79 s (13.17 -> 11.38): ~134 s a round a player, over three times the ~41 s of loads.
 - To do it: C.CB would need C.CD's way of loading a hole (`COURSE_HOLE`), in its main code.
 - A middle way: one bank with the faster renderer and the course too, but packed, so no loading in a round with one bank
   either. The holes' streams (two halves a course, without `course.6502`): Cone 6,897 bytes, Pine 7,087, Eagle 9,514, Owlet
