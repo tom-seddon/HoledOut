@@ -457,8 +457,8 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   tree sort 0.10; the span tables' clear 0.09; the background 0.08; `L2D8E` (the panel's bottom row) 0.08; `L1A9F`'s own
   work 0.07. And the points and edges were sped up for one bank too. After a shot, much of the time is the ball's
   flight, paced on purpose. (`view_profile.mjs` names the fill's runs at &AA00-&B2FF `course_names`: they have no label.)
-- Room: `C.SW2` 80 bytes in 19 pages (`BANK2_PAGES`), and 4,608 bytes at &9200-&A3FF below its generated code. One bank:
-  48 bytes.
+- Room: about 1K of the bank: 798 bytes before its JMPs in `C.SW2`'s 35 pages (`BANK2_PAGES`), and 192 below its generated code.
+  C.CB's main code has 117 bytes, the disc 32 sectors (364 of 396 used).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SWR and C.SW2 are packed (2,558 -> 1,651 and 3,326 -> 1,963 bytes), load at &3000, where the picture
   then goes, with every colour black, and unpack straight into the bank. Before, the start-up loaded the file over the
@@ -469,9 +469,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   The full check passed on 7638fad: 2,160 views and 3,040 round screens the same, the drawing times as before.
 - The full check passed on aa3797a (these edges and the divide): 2,160 views and 3,040 round screens the same. Means, tee /
   after a shot: b 9.35 / 15.97 s, swr1 5.18 / 13.62, swr2 3.73 / 12.44, master 3.60 / 12.36.
-- Where the time goes now, hole 1's set-up and drawing on swr2, 4.11 s (one bank 5.71): the fill 0.87, text and the panel 0.64,
-  edges 0.64, multiply 0.39, points and shapes 0.34, the perspective's other sums 0.26, `club_pace`'s wait 0.26, the divide
-  0.15, interrupts 0.13, the tree sort 0.10, the span tables' clear 0.09.
+- What each is worth, in bytes and time: the ledger below.
 - Checked so far: all nine of `make bank_check`'s machines, 3,000 triangles each on b, swr1 and swr2, 144 short views, and
   with the pace, `make shift_test` and `make brk_check` right. All 2,160 views are the same
   as the originals' (`make views`' set, on the build of a0d54d5). The whole rounds too: 3,040 screens
@@ -479,6 +477,38 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
 - The full set's means, tee / after a shot (the original: b, swr1 and swr2 25.75 / 28.07 s, master 19.40 / 25.21): b
   9.35 / 15.97, swr1 5.19 / 13.62, swr2 4.45 / 13.14, master 4.31 / 13.06. On `speed`: b 9.49 / 16.06, one bank 6.47 /
   14.12, master 6.33 / 14.02.
+
+### The ledger: what each speed-up takes and saves (2026-12-16)
+
+For choosing what an alternative one-bank build would have. Times are seconds a view from the tee, the mean of 21 (7 holes each of Cone,
+Eagle and Owlet, the hole's load left out; a redraw after a shot is the same work), on a B with two banks: all on 1.90,
+one bank now 4.68. "Alone" is what it saves with every other one off, "left out" what leaving out just that one would cost.
+Measured by pointing the bank's JMPs back at the old code. Bytes are the code's, in the bank unless it says main, then tables and
+workspace made at the start.
+
+| | code | tables, workspace | alone | left out |
+|---|---|---|---|---|
+| Points to the screen (`point2`) | 1,073 + 306 (`div2_by`) | 2,048 (squares) | 1.03 | 0.51 |
+| The fill, plain and outlined | 1,052 | 2,560 + 1,280 (runs) | 0.69 | not measured: ~0.08 for what isn't trees |
+| Trees (`tree2`), with the fill's tables | 1,148 | 512 (runs) | 0.49 | 0.49 |
+| Edges off the tables (`edge2`) | 1,057 | | 0.40 | 0.40 |
+| General divide (`div2`) | 131 (+ `div2_by`) | | 0.30 | 0.00 |
+| General multiply | 260 | (the points' squares) | 0.23 | 0.00 |
+| Panel's text | 296 main | | 0.19 | 0.19 |
+| Panel's clears | 274 | | 0.07 | 0.07 |
+| Background | 218 | | 0.05 | 0.05 |
+| Trees' sort | 479 | 832 | 0.05 | 0.05 |
+| Square root | 112 main | | 0.04 | 0.04 |
+| Side lines | about none, main | | 0.18 | (the old code is gone) |
+
+- The text, the square root and the side lines are in C.CB's main code, so one bank has them already (the side lines the 32K
+  B too).
+- With the points done, nothing in a view needs the general multiply and divide to be fast: 391 bytes that could go.
+- All of it, with the tables, workspace and the one-bank renderer's code it falls back on, fits one bank with about 1K over.
+  So the bank itself doesn't force a choice on a one-bank build for speed only. Not tried, and C.CB's main code is the tight part: it
+  would need C.CD's way of loading a hole, and has 117 bytes free.
+- Not in the table: `bank_init`, 308 bytes, which makes the tables and the runs of code, and is needed by any of them.
+- The middle way (below) can't have everything: a packed course is 6.9-10K, so most of this would have to go.
 
 ### To weigh up later: one bank for speed only (Tom, 2026-12-15)
 
@@ -503,6 +533,7 @@ still use its RAM for something the player notices.
   more for all six. Unpacking a half is quick (54 cycles a byte: under 0.2 s for all nine holes), but wants
   somewhere for the holes before the one wanted, as the stream copies from them: the screen, the display off, as now; and
   the unpacking code has to stay in memory.
+- Since then the bank has filled: about 1K free, so a packed course would now push out most of the speed-ups (the ledger).
 - Decide once the two-bank speed-ups are done, when their sizes and gains are known. Until then, carry on as planned.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
