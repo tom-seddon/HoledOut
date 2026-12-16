@@ -2,7 +2,7 @@
 // view from the tee (its load left out), over 7 holes a course, with every speed-up on, with each one off ("left out"), with
 // only each one on ("alone") and with all off. One is turned off by pointing its JMP in the bank, or its place in the
 // main code, back at the code it replaced, which is still there. The fill isn't measured: its old code
-// went with the 1-bank build (2026-12-16), and what it saved is in docs/plan.md.
+// went with the old 1-bank build (2026-12-16), and what it saved is in docs/plan.md.
 // usage: node tools/ledger.mjs [COURSE...]      COURSE as in the game's menu, default 1 4 6; a process for each
 //        DIR=build: where the build is (make disc)
 import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";

@@ -4,9 +4,10 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-16):** everything is merged into `main`, the latest `flight` (the ball's flight at 40 ms a step), `load-times`
-and `one-bank-perf`. There are three ways it runs: the 32K B (C.CD), **1-bank-perf** (one bank of sideways RAM: the fast renderer in it, each
-hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
+**Where things stand (2026-12-16):** everything is merged into `main`, the latest the ball's flight at 40 ms a step, `make load_times`
+mended, and the new 1-bank. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Until 2026-12-16, 1-bank was another build, the
+course and a slower renderer in the one bank: **the old 1-bank**, below. Nothing is pushed unless Tom asks.
 
 **The full check** last passed at cd152e6, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
@@ -15,9 +16,10 @@ hole off the disc) and **2-bank** (the course in the second bank too), the last 
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. **Tom tries 1-bank-perf on his real Master** (`MAX_BANKS=1`; the disc is in `build/work/discs`): nothing since the flight has been on
+1. **Tom tries 1-bank on his real Master** (`MAX_BANKS=1`; the disc is `holedout-1bank-perf.ssd` in `build/work/discs`, 1-bank's name while it was
+   being tried): nothing since the flight has been on
    real hardware. The holes' loads are what to watch.
-2. **What 2-bank-perf adds** to 2-bank, to be decided.
+2. **What more 2-bank could do** with its second bank's spare room, to be decided.
 3. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
    the bank. Tom: a possible thing for later.
 
@@ -579,20 +581,22 @@ on; and its idling loop, at &0100, overwrote `plot_wrch`. Seconds, in jsbeeb, th
 | original, B | 5.68 | 33.09 | 4.13-4.31 | 8.57-8.79 |
 | original, Master | 32.86 | 3.25 | 0.01 | 2.82-3.15 |
 | 32K B | 4.06 | 2.80 | 2.35-2.40 | 4.01-4.33 |
-| 1-bank (`swr1`) | 4.66 | 3.39 | 0.01 | 1.22-1.48 |
+| the old 1-bank (`swr1`) | 4.66 | 3.39 | 0.01 | 1.22-1.48 |
 | 2-bank (`swr2`) | 5.25 | 2.43 | 0.01 | 0.36-0.38 |
 | 2-bank (`master`) | 5.63 | 2.29 | 0.01 | 0.36-0.38 |
 
-### 1-bank-perf (2026-12-16, merged)
+### The new 1-bank (2026-12-16, merged)
+
+It was called 1-bank-perf until it replaced the old 1-bank, so its option was `ONE_BANK_PERF`. The first points are as it was built, beside the old one.
 
 - `make disc ONE_BANK_PERF=1`: a machine with one bank gets `C.SW2`, two banks' renderer, whole, and each hole comes off the disc, as on a
   32K B. With two banks nothing is different, and `C.SWR` isn't on the disc. Off by default, and then the disc is the same as without
   the option, byte for byte. C.CB is one file for one bank and two still: it loads holes when its two banks are the same one
   (`L2F0B`, `load_hole`). 36 bytes, so C.CB's main code has 79 free.
 - `MAX_BANKS=1` uses one bank even where there are more, to try the one-bank builds, either of them, on a Master.
-- It is faster than 1-bank everywhere, the holes' loads too, as the set-up and drawing after a load save more than it takes. Seconds, in jsbeeb:
+- It is faster than the old 1-bank everywhere, the holes' loads too, as the set-up and drawing after a load save more than it takes. Seconds, in jsbeeb:
 
-  | on a B with one bank | 1-bank | 1-bank-perf | 2-bank (two banks) |
+  | on a B with one bank | the old 1-bank | 1-bank | 2-bank (two banks) |
   |---|---|---|---|
   | a hole's load, the drive stopped before (Cone / Owlet) | 0.01 | 2.33 / 2.57 | 0.01 |
   | from the load to the club menu (Cone / Owlet) | 4.94 / 4.74 | 4.32 / 4.48 | 2.00 / 1.93 |
@@ -605,29 +609,25 @@ on; and its idling loop, at &0100, overwrote `plot_wrch`. Seconds, in jsbeeb, th
 - Checked (7019f2e): `make views` and `make rounds` whole (2,160 views, 3,040 round screens the same), and again on a Master with
   `MAX_BANKS=1` (540 and 760); `make bank_check`, `shift_test`, `flight_check.mjs` on swr1 and swr2, `triangle_check` on swr1. Run any
   of them with `ONE_BANK_PERF=1`. A Master held to one bank: 2.93 s from the tee, 7.85 after a shot.
-- The discs for Tom (`build/work/discs`): `holedout-1bank-perf.ssd` and `holedout-1bank.ssd` (both `MAX_BANKS=1`), and `holedout-2bank.ssd`,
-  the default, 2-bank where there are two banks.
-- **It has replaced 1-bank** (Tom, 2026-12-16): `C.SWR`, the code only that used (its fill, the JMPs' other halves, `load_bank`'s choice
+- The discs for Tom (`build/work/discs`): `holedout-1bank-perf.ssd`, 1-bank, and `holedout-1bank.ssd`, the old one (both `MAX_BANKS=1`), and
+  `holedout.ssd`, the default, 2-bank where there are two banks (`holedout-2bank.ssd` is the default before the old 1-bank went).
+- **It has replaced the old 1-bank** (Tom, 2026-12-16): `C.SWR`, the code only that used (its fill, the JMPs' other halves, `load_bank`'s choice
   of file), `ONE_BANK_PERF` and the build in `build/asm/main/swr2` are gone, and `build/asm/main/master` is the one C.CB, with its
-  `C.SW2`, for every machine with sideways RAM. The disc is what `ONE_BANK_PERF=1` made, byte for byte, with `MAX_BANKS=1` too. `1-bank`
-  in earlier sections is the build that went; its last commit is a910dbf.
+  `C.SW2`, for every machine with sideways RAM. The disc is what `ONE_BANK_PERF=1` made, byte for byte, with `MAX_BANKS=1` too. What
+  earlier sections say of one bank is of the build that went; its last commit is a910dbf.
 - Checked again whole, with the tools changed to the one build (cd152e6): `make`, `shift_test`, `bank_check`, `triangle_check`, `make views`
   (2,160 the same) and `make rounds` (3,040), and on swr1 and swr2 `flight_check`, `point_check`, `tree_check`, `sort_check` and
   `routine_check`. Means from the tee / after a shot: b 9.19 / 12.33 s, swr1 3.06 / 7.85, swr2 1.98 / 7.83, master 1.99 / 7.84.
-- The ledger can't measure the fill any more (its old code went with 1-bank): its line there stands as measured.
+- The ledger can't measure the fill any more (its old code went with the old 1-bank): its line there stands as measured.
 
-### To weigh up later: one bank for speed only (Tom, 2026-12-15)
+### One bank for speed only: the case for it, as it was made (Tom, 2026-12-15; done since)
 
-The names (Tom, 2026-12-16), as they were settled, before 1-bank-perf replaced 1-bank: **1-bank** and **2-bank** are the builds there are,
-both with the course resident, 2-bank with more of the speed-ups. **1-bank-perf** would have 2-bank's speed-ups, or nearly, and load each hole from disc; **2-bank-perf** 1-bank-perf's and the
-course resident, which is 2-bank as it is now, until there's more to add. (`swr1` and `swr2` are the checks' machines, not builds.)
+This became 1-bank ("The new 1-bank", above, where the real times are). "Now" and "one bank" here are the old 1-bank.
 
 Now one bank holds the course and some of the speed-ups, and two the course and all of them. Instead, one bank could hold
 only the faster renderer (what two banks have now, `C.SW2`), each hole loading from disc as on a 32K B; two banks would then
 add the resident course, so no loading during a round, and whatever further speed-ups need the room. Each version would
 still use its RAM for something the player notices.
-
-(Built since, for one bank: "1-bank-perf", above, where the real times are. What follows is the case for it, as it was made.)
 
 - For: redraws come in play, with the player watching; a hole's load comes between holes, where players pause anyway.
   Two players on a par 75 course: some 150 redraws against 18 loads.
