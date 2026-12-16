@@ -1,8 +1,8 @@
 // The renderer against the original game's on the same random triangles: each is drawn by L1A9F (VDUV's handler) in
 // both, in a random colour, with and without outlines (L1A65), one after another on the same screen, and after each the
 // screen and the span tables (&0E00 and &0F00, a row's first and last pixel) must be the same. The points are the MOS's
-// internal ones, in pixels from the bottom left: mostly on and around the screen, some far off it, with flat, upright
-// and repeated points among them. Max rows 0 and 1 are left out (see L1A8F). The original is C.CD on a 32K B; the
+// internal ones, in pixels from the bottom left: mostly on and around the screen, some far off it, a few as far as a
+// point can be (8,000 pixels, as the green's outline is near the hole), with flat, upright and repeated points among them. Max rows 0 and 1 are left out (see L1A8F). The original is C.CD on a 32K B; the
 // improved game's machine is one of beeb.mjs's MACHINES. SEED (env) starts the random numbers elsewhere. Prints the mean
 // cycles of each. Exits 1 at the first difference. Needs make disc and make check first.
 // usage: node tools/triangle_check.mjs [MACHINE [TRIANGLES [BUILD]]]     (default swr1, 2000, build)
@@ -44,14 +44,14 @@ async function call(M, pc, a) {
     M.cycles += s.elapsedCycles - t;
 }
 function point(far) {
-    const v = (n) => far ? rnd(2000) - 900 : rnd(5) ? rnd(n) : rnd(n * 2) - (n >> 1);
+    const v = (n) => far > 1 ? rnd(16000) - 8000 : far ? rnd(2000) - 900 : rnd(5) ? rnd(n) : rnd(n * 2) - (n >> 1);
     return [v(256), v(240)];
 }
 const word = (v) => [v & 255, (v >> 8) & 255];
 // start both from the same screen, the view's background from the improved game's
 A.s.writeMemory(0x4400, B.s.readMemory(0x4400, 0x3c00));
 for (let i = 0; i < +count; i++) {
-    const far = rnd(12) === 0, p = [point(far), point(far), point(far)];
+    const r = rnd(24), far = r < 2 ? 1 : r < 3 ? 2 * rnd(2) + 1 : 0, p = [point(far && rnd(3) ? far : 0), point(far), point(far)];
     const small = rnd(3) === 0; // most of the game's are small
     if (small) for (const k of [1, 2]) p[k] = [p[0][0] + rnd(40) - 20, p[0][1] + rnd(40) - 20];
     const kind = rnd(10);

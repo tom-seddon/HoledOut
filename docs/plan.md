@@ -4,18 +4,20 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-16):** everything is merged into `main`, the latest the ball's flight at 40 ms a step, `make load_times`
-mended, and 1-bank. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+**Where things stand (2026-12-16):** everything is merged into `main`, the latest the fixes from Tom's play on his Master (`play-fixes`). There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at cd152e6, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed at 574e7db, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
+Tom has played 1-bank and 2-bank on his real Master (2026-12-16): they look good, but for three things, put right since
+("Fixes from play", below); he hasn't tried those yet.
+
 **Next, in order** (Tom, 2026-12-16):
 
-1. **Tom tries 1-bank on his real Master** (`make disc MAX_BANKS=1`): nothing since the flight has been on real hardware. The holes' loads are what to watch.
+1. **Tom tries the fixes** on his Master.
 2. **What more 2-bank could do** with its second bank's spare room, to be decided.
 3. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
    the bank. Tom: a possible thing for later.
@@ -399,8 +401,8 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-16): C.CD 0 bytes (since the flight's change), DRIVER 1. About 1K of the bank: 798 bytes before its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its
-  generated code. C.CB's main code has 79 bytes, the disc 39 sectors (357 of 396 used).
+- **Room now** (2026-12-16, after "Fixes from play"): C.CD 1 byte, DRIVER 9. About 870 bytes of the bank: 679 before its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its
+  generated code. C.CB's main code has 173 bytes, the disc 40 sectors (356 of 396 used).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
   then goes, with every colour black, and unpacks straight into the bank, so it can fill the bank. The start-up only
@@ -537,6 +539,34 @@ on; and its idling loop, at &0100, overwrote `plot_wrch`. Seconds, in jsbeeb, th
   3.06 / 7.85, swr2 1.98 / 7.83, master 1.99 / 7.84.
 - A course packed in the renderer's bank, so no loading with one bank either, won't fit: the holes' streams are 6.9-10K a course, and
   the bank has about 1K free.
+
+### Fixes from play (2026-12-16, branch `play-fixes`, merged; every build)
+
+Three things Tom saw on his Master:
+
+- **The course menu's `BREAK..CHANGE OPTIONS`** is gone: BREAK hasn't been intercepted for a while.
+- **LOST BALL PLAY AGAIN flickered past.** The original prints it five times over, with a beep each, and nothing to wait for but the
+  printing, so the faster text took a flash from 1.04 s (a B; a Master 0.77) to 0.22 s on a 32K B and 0.05 with sideways RAM.
+  **HOLE IN ONE**, seven times, was the same. `flash_message` (C.CD and C.CB, at &114B for DRIVER) now does both, waiting 15 vsyncs with
+  the box blank and 30 with the message: 1.04-1.06 s a flash on a 32K B, 0.90-0.94 with sideways RAM. Looked for others: the other messages
+  at a hole's end have the original's 1.5 s wait, and the power meter (20 ms a turn) and the swing (80 ms a picture) wait for vsyncs and
+  take what they did. `tools/pace.mjs` times the two messages now.
+- **The pause before the player appears, on a green.** Between the two, `L30A6` draws the green's outline into the span tables (`PLOT
+  &FD`), so that `L3083` can tell whether the ball is still on it. Near the hole the outline's points are up to 8,000 pixels off the
+  screen, and edges of 256 rows or more were walked a pixel at a time, as the original does: up to 2.8 s, the worst of the 368 greens
+  `views.mjs`'s shots reach in nine shots a hole (median 0.12 s). In `render.6502`'s `edge_out`, with the same tables left as the original's:
+  - an edge wholly above or below the tables stops at once (the same with sideways RAM, where under 256 rows it did already);
+  - one wholly to a side fills its rows with the min 0, or the max &FF;
+  - one that starts far below comes 256 steps at a time, by a division, to within 256 rows (`edge_far`).
+
+  From the view's last change to the player, on those greens: median 0.08 s, at most 0.22 on a Master; 0.12 and 0.34 on a 32K B.
+- Room for it in C.CD: the outline's code, which the original has twice, shared (`outline_start`, `outline_point`, `outline_second`); a smaller
+  edge set-up; `plot_code`, `colour_2`, `spaces_20` (in DRIVER); the hole-end messages' shared tail. C.CD 1 byte free, DRIVER 9.
+- Checked: `make triangle_check` tries points up to 8,000 pixels off now, 8,000 triangles the same on each machine; the green's tables after
+  270 views on three courses the same as the original's on a 32K B and 1-bank; the full check on 574e7db, with every tool
+  above besides: 2,160 views (`SPAN_CHECK=1`) and 3,040 round screens the same. Means from the tee / after a shot: b 8.87 / 12.53 s, swr1 3.04 / 8.79, swr2 1.98 / 8.78, master 1.99 / 8.78.
+  After a shot is up from 7.83 on swr2 only because 114 of the 432 shots lose the ball, and the message is 4.4 s longer; the other 318 are
+  0.31 s faster on average (the far edges), none slower.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 

@@ -476,6 +476,20 @@ ELSE
     STA &0F00,Y
 .edge_store_done
     RTS
+\ edge_reduce: the larger delta off the number at X, if it's no less (then C = 1)
+.edge_reduce
+    LDA &00,X
+    CMP &7C
+    LDA &01,X
+    SBC &7D
+    BCC edge_reduced
+    STA &01,X
+    LDA &00,X
+    SBC &7C
+    STA &00,X
+    SEC
+.edge_reduced
+    RTS
 \ edge_xstep: x plus its step (&0329/&032A: 1, 0 or -1)
 .edge_xstep
     LDA &70
@@ -485,6 +499,9 @@ ELSE
     LDA &71
     ADC &032A
     STA &71
+IF MASTER = 0
+.edge_none
+ENDIF
     RTS
 ENDIF
 IF ORIGINAL = 0
@@ -697,6 +714,7 @@ IF MASTER
     DEY
     CPY &76
     BNE ely_row
+.edge_none
     RTS
 .edge_out
 ENDIF
@@ -722,6 +740,7 @@ ENDIF
     STA &77
 ENDIF
 .L1C50
+IF ORIGINAL
     LDX #&03                         \ 1C50/1C31 A2 03
     LDY #&00                         \ 1C52/1C33 A0 00
 .L1C54
@@ -735,6 +754,7 @@ ENDIF
     TYA                              \ 1C5E/1C3F 98
     BNE L1C62                        \ 1C5F/1C40 D0 01
     RTS                              \ 1C61/1C42 60
+ENDIF
 .L1C62
     LDA &72                          \ 1C62/1C43 A5 72
     CMP &76                          \ 1C64/1C45 C5 76
@@ -743,27 +763,39 @@ ENDIF
     BCC L1C7B                        \ 1C6A/1C4B 90 0F
     LDX #&03                         \ 1C6C/1C4D A2 03
 .L1C6E
+IF ORIGINAL
     LDA &70,X                        \ 1C6E/1C4F B5 70
     PHA                              \ 1C70/1C51 48
     LDA &74,X                        \ 1C71/1C52 B5 74
     STA &70,X                        \ 1C73/1C54 95 70
     PLA                              \ 1C75/1C56 68
     STA &74,X                        \ 1C76/1C57 95 74
+ELSE
+    LDA &70,X
+    LDY &74,X
+    STY &70,X
+    STA &74,X
+ENDIF
     DEX                              \ 1C78/1C59 CA
     BPL L1C6E                        \ 1C79/1C5A 10 F3
 .L1C7B
 IF ORIGINAL = 0
     \ Add the rows this edge can write to the dirty range: L1C20 writes row y EOR &FF, for y &8000-&80FF. The lower
     \ end (&72/&73) gives the last row, the higher (&76/&77) the first.
-    LDX #&00                         \ the first row: 0 if the higher end is beyond &80FF
+    LDX #&FF                         \ &7E the row above the first: &FF if the higher end is beyond &80FF
     LDA &77
     CMP #&80
-    BCC span_edge_rows_done          \ the whole edge is below &8000
+    BCC edge_none                    \ the whole edge is below &8000: none of it on the tables
     BNE span_edge_first
     LDA &76
     EOR #&FF
     TAX
 .span_edge_first
+    STX &7E
+    INX                              \ (the first row: 0, or one less, as a level edge has just that)
+    BEQ span_edge_top
+    DEX
+.span_edge_top
     CPX span_dirty_min
     BCS span_edge_first_done
     STX span_dirty_min
@@ -772,16 +804,18 @@ IF ORIGINAL = 0
     LDA &73
     CMP #&80
     BCC span_edge_last
-    BNE span_edge_rows_done          \ the whole edge is beyond &80FF (the min above is just wider than it need be)
+    BNE edge_none                    \ the whole edge is beyond &80FF (the min above is just wider than it need be)
     LDA &72
     EOR #&FF
     TAX
 .span_edge_last
+    STX &7F
     CPX span_dirty_max
     BCC span_edge_rows_done
     STX span_dirty_max
 .span_edge_rows_done
 ENDIF
+IF ORIGINAL
     LDX #&01                         \ 1C7B/1C5C A2 01
     LDY #&00                         \ 1C7D/1C5E A0 00
     STY &032A                        \ 1C7F/1C60 8C 2A 03
@@ -855,6 +889,60 @@ ENDIF
     LDX #&FF                         \ 1CF0/1CD1 A2 FF
 .L1CF2
     STX &0328                        \ 1CF2/1CD3 8E 28 03
+ELSE
+\ The deltas, the larger at &7C/&7D and the smaller at &7A/&7B, &0328 &FF if y has the larger, and x's step at
+\ &0329/&032A (if x doesn't move it is never taken): as the original's, in fewer bytes.
+    LDX #&01
+    LDY #&00
+    LDA &74
+    SEC
+    SBC &70
+    STA &7C
+    LDA &75
+    SBC &71
+    STA &7D
+    BCS edge_right
+    LDX #&FF
+    DEY
+    TYA                              \ dx = -dx
+    EOR &7C
+    ADC #&01                         \ C = 0
+    STA &7C
+    TYA
+    EOR &7D
+    ADC #&00
+    STA &7D
+.edge_right
+    STX &0329
+    STY &032A
+    LDA &76
+    SEC
+    SBC &72
+    STA &7A
+    LDA &77
+    SBC &73
+    STA &7B
+    ORA &7A
+    BEQ edge_flat
+    LDX #&00
+    STX &78
+    STX &79
+    LDA &7C
+    CMP &7A
+    LDA &7D
+    SBC &7B
+    BCS edge_major
+    INX
+.edge_swap
+    LDA &7A,X
+    LDY &7C,X
+    STA &7C,X
+    STY &7A,X
+    DEX
+    BPL edge_swap                    \ and X = &FF
+.edge_major
+    STX &0328
+ENDIF
 IF ORIGINAL
 .L1CF5
     JSR L1C20                        \ 1CF5/1CD6 20 20 1C
@@ -918,14 +1006,101 @@ ELSE
 \ (&70-&73) up to but not including the row of the upper (&74-&77)) with L1C20; a row's min and max only need its
 \ first and last points, so when x moves more than y (&0328 = 0) only those are stored. Rows above the tables
 \ (y beyond &80FF) can't be stored, so the walk stops there. A level edge stores just its first point.
-    LDA &72
-    CMP &76
-    BNE edge_walk
-    LDA &73
-    CMP &77
-    BNE edge_walk
-    JMP edge_store                   \ level: its first point, and done
+\ An edge all to the left of the tables, or all to the right, as much of the green's outline is: on every row it has there (from
+\ &7F up to, but not including, &7E) just the min to 0, or the max to &FF. (With &76 0, &7E could mean all the rows or none.)
+    LDA &76
+    BEQ edge_walk
+    LDX #&0E
+    LDA &71
+    ORA &75
+    BPL edge_left
+    INX
+    LDA &71
+    CMP #&81
+    BCC edge_walk
+    LDA &75
+    CMP #&81
+    BCC edge_walk
+    LDA #&FF
+    EQUB &2C                         \ (BIT abs, over the LDA)
+.edge_left
+    LDA #&00
+.edge_side
+    STX &79                          \ (&78 is 0)
+    LDY &7F
+.edge_side_row
+    STA (&78),Y
+    DEY
+    CPY &7E
+    BNE edge_side_row
+.edge_flat_same
+    RTS
+.edge_flat                           \ level: just its first point, and none if both are the same
+    LDA &7C
+    ORA &7D
+    BEQ edge_flat_same
+    JMP edge_store
+\ From far below the tables (the outline of the green, for L30A6, comes from up to 8,000 rows below when the ball is
+\ near the hole) 256 steps at a time, to within 256 rows of them. 256 steps add 256 times the smaller delta to the error:
+\ divided by the larger, the quotient (&7E) is how far the coordinate with the smaller moves, and one more if the
+\ remainder (&74/&75: x's end, not needed now) takes the error over. That's at most 256 rows either way.
 .edge_walk
+    LDA &73
+    CMP #&7F
+    BCS edge_near
+    LDA &7A
+    STA &74
+    LDA &7B
+    STA &75
+    LDX #&74
+    LDY #&08
+.edge_double
+    ASL &74
+    ROL &75
+    JSR edge_reduce
+    ROL &7E
+    DEY
+    BNE edge_double
+.edge_far
+    LDA &78
+    CLC
+    ADC &74
+    STA &78
+    LDA &79
+    ADC &75
+    STA &79
+    LDX #&78
+    JSR edge_reduce                  \ C = the one more
+    BIT &0328
+    BMI edge_far_y
+    LDA &72                          \ x has the larger: y on by &7E + C, and x by 256, or back
+    ADC &7E
+    STA &72
+    BCC edge_far_x
+    INC &73
+    CLC
+.edge_far_x
+    LDA &71
+    ADC &0329
+    STA &71
+    BNE edge_far_next                \ always
+.edge_far_y
+    INC &73                          \ y has: y on by 256, and x by &7E + C, or back (its complement on)
+    LDA &70
+    EOR &032A
+    ADC &7E
+    EOR &032A
+    STA &70
+    LDA &71
+    EOR &032A
+    ADC #&00
+    EOR &032A
+    STA &71
+.edge_far_next
+    LDA &73
+    CMP #&7F
+    BCC edge_far
+.edge_near
 IF MASTER
     LDA &7D                          \ x moving more than y (&0328 = 0), the major delta below &8000: edge_fast;
     BMI edge_row                     \ y moving more, the major delta at most &80: edge_fasty; else a step at a time
@@ -1017,11 +1192,11 @@ IF MASTER
     LDA &7D
     STA ef_maj16h + 1
     STA ef_exit16h + 1
-    LDA #&00                         \ t for an error of 0
+    LDA &78                          \ t for the error so far: 0, unless edge_far has been
     SEC
     SBC &7C
     STA &78
-    LDA #&00
+    LDA &79
     SBC &7D
     LDX &7D
     BNE ef_two

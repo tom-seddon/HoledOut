@@ -1,8 +1,9 @@
 // The pace of the game's own loops, original or improved: ms a step of the club menu (L04BE) and of the aim (L2A89) with
-// Z held, and of the ball's flight (L24B8), on hole 1 from the tee. These have to be paced on purpose where the drawing
-// used to pace them (club_pace, and the aim's vsyncs), so run it after making anything faster.
+// Z held, of the ball's flight (L24B8), on hole 1 from the tee, and of the messages that flash, LOST BALL (L0476) and HOLE IN
+// ONE (L301E), each called by hand at the end. These have to be paced on purpose where the drawing used to pace them
+// (club_pace, the aim's vsyncs, flash_message), so run it after making anything faster.
 // usage: node tools/pace.mjs orig|new b|swr1|swr2|master     (make check and make disc first)
-import { openMachine, MACHINES, startHole1, symbols } from "./beeb.mjs";
+import { cpu, openMachine, MACHINES, startHole1, symbols } from "./beeb.mjs";
 const [which, machine] = process.argv.slice(2);
 if (!["orig", "new"].includes(which) || !MACHINES[machine]) throw new Error("usage: pace.mjs orig|new b|swr1|swr2|master");
 const improved = which === "new", master = machine === "master";
@@ -12,13 +13,15 @@ const dir = process.env.DIR || "build"; // where the improved build is
 const L = symbols(`${improved ? dir : "build"}/${improved ? "asm" : "check"}/main/${build}/symbols.json`);
 const s = await openMachine(machine, improved ? { disc: `${dir}/disc/holedout.ssd` } : {});
 const Z = [1, 6], RET = [9, 4];
-const at = { club: [], aim: [], flight: [] };
+const at = { club: [], aim: [], flight: [], flash: [] };
+const BACK = 0x1a2; // free, between page 1's code and the stack: where the calls return to
 let menu = false;
 s.onExecute((pc) => {
     if (pc === L.L04E8) menu = true; // the club menu's loop, polling RETURN
     else if (pc === L.L04BE) at.club.push(s.elapsedCycles);
     else if (pc === L.L2A89) at.aim.push(s.elapsedCycles);
     else if (pc === L.L24B8) at.flight.push(s.elapsedCycles);
+    else if (pc === L.L1116) at.flash.push(s.elapsedCycles); // a message printed
 });
 await startHole1(s, { master: master || improved });
 for (let f = 0; !menu; f += 5) {
@@ -50,3 +53,13 @@ clear();
 await hold(RET, 5);
 await s.runFrames(700);
 report("flight", "flight");
+s.writeMemory(BACK, [0x4c, BACK & 255, BACK >> 8]); // JMP to itself
+for (const [what, pc] of [["LOST BALL, a flash", L.L0476], ["HOLE IN ONE, a flash", L.L301E]]) {
+    const c = cpu(s), sp = c.s;
+    s.writeMemory(0x100 + sp - 1, [(BACK - 1) & 255, (BACK - 1) >> 8]);
+    c.s = sp - 2;
+    c.pc = pc;
+    clear();
+    await s.runUntilAddress(BACK, 20);
+    report("flash", what);
+}
