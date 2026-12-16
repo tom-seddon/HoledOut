@@ -546,6 +546,7 @@ panel_def = &03BF                    \ L076A's character last defined as &9F, by
     ASL A
     ASL A
     TAX
+.put_char_define                     \ (C.CB's start-up makes this JSR put_char_digit)
     JSR L053B
     LDA #&9F
     BNE put_char_read                \ always
@@ -2471,6 +2472,17 @@ ELSE
 \ (C.CB) put_char's drawing, for DRIVER's put_char_place: a row at a time, as the cell starts at a byte's third pixel
 \ (even columns: 2, 4 and 2 pixels of 3 bytes) or at its first (odd: 2 bytes, but only 2 pixels of column 9's second, the
 \ last in the window).
+.put_char_digit                      \ L076A's character at X, without defining &9F and reading it back
+    PLA
+    PLA
+    LDY #&00
+.put_char_copy
+    LDA L076A,X
+    STA panel_glyph + 1,Y
+    INX
+    INY
+    CPY #&08
+    BNE put_char_copy
 .put_char_fast
     LDA &036D
     AND #&03
@@ -6809,6 +6821,10 @@ IF MASTER
     STA put_char_place + 1
     LDA #HI(put_char_fast)
     STA put_char_place + 2
+    LDA #LO(put_char_digit)
+    STA put_char_define + 1
+    LDA #HI(put_char_digit)
+    STA put_char_define + 2
 ENDIF
     LDA WRCHV                        \ OSWRCH through plot_wrch
     STA plot_old
