@@ -27,7 +27,7 @@ INCLUDE "os.6502"
 IF DEFINED(FLIGHT_FRAMES)
 flight_frames = FLIGHT_FRAMES
 ELSE
-flight_frames = 3
+flight_frames = 2
 ENDIF
 ASSERT flight_frames >= 2, "FLIGHT_FRAMES: a step waits for two vsyncs at least"
 

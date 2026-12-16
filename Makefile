@@ -86,7 +86,7 @@ DISC_NUMBER_extra1:=1
 DISC_NUMBER_extra2:=2
 COURSE_SPLIT?=2
 # frames a step of the ball's flight in the improved game, 2 (fastest) up; the original's were 5
-FLIGHT_FRAMES?=3
+FLIGHT_FRAMES?=2
 
 # $(call ASSEMBLE,DIR,ORIGINAL,DISC): both machines' builds for one disc
 define ASSEMBLE
