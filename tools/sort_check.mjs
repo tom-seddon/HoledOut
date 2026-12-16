@@ -6,9 +6,9 @@ const L = symbols(`${dir}/asm/main/master/symbols.json`), s = await openMachine(
 await s.autoboot(); await s.runFrames(700);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);
-for (const k of ["R", "1", "C", "Y"]) await typeKeys(s, k);
+for (const k of ["R", "1", "1", "C", "Y"]) await typeKeys(s, k);
 for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
-await s.runUntilAddress(L.poll, 120); await typeKeys(s, "1", 0); await s.runUntilAddress(L.L04E8, 200);
+await s.runUntilAddress(L.L04E8, 200);
 let seed = +(process.env.SEED || 1), cycles = 0;
 const rnd = (n) => { seed = (Math.imul(seed, 1103515245) + 12345) >>> 0; return Math.floor((seed >>> 4) / 2 ** 28 * n); };
 const at = [L.L3127, L.L3187, L.L31E7, L.L3247, L.L32A7, L.L3307];

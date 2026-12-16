@@ -23,7 +23,7 @@ s.onExecute((pc) => {
     else if (pc === L.L24B8) at.flight.push(s.elapsedCycles);
     else if (pc === L.L1116) at.flash.push(s.elapsedCycles); // a message printed
 });
-await startHole1(s, { master: master || improved });
+await startHole1(s, improved ? { course: "1" } : { master });
 for (let f = 0; !menu; f += 5) {
     if (f > 8000) throw new Error("no club menu");
     await s.runFrames(5);

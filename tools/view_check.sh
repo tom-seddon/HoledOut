@@ -33,7 +33,7 @@ if [ "$1" = --one ]; then # --one BUILD orig|new DISCNAME LETTER MODEL: one cour
         DISC=$BUILD/disc/holedout.ssd
         case $MODEL in b) D=b;; *) D=master;; esac # the machine's build: C.CD or C.CB
         SYM=$BUILD/asm/main/$D/symbols.json
-        # the course's key in the game's menu
+        # the course's key in the front end
         case $LETTER in C) KEY=1;; P) KEY=2;; G) KEY=3;; E) KEY=4;; D) KEY=5;; O) KEY=6;; esac
     fi
     OUT=$BUILD/views/$WHAT/$NAME-$LETTER-$MODEL

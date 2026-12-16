@@ -128,7 +128,7 @@ check: baron orig
 	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
 # the improved game, all six courses, on one disc (tools/mkdisc.sh, with submodules/beeb's ssd_create.py):
-# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 359 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
+# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 363 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
 DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
@@ -228,10 +228,10 @@ LOAD_HOLES?=1-3
 load_times: check disc node_modules/.package-lock.json
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/b/symbols.json b S,1,RET,R,1,C,C,Y "" $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
 
 .PHONY:profile
 profile: $(BUILD)/dis/cd.lst node_modules/.package-lock.json

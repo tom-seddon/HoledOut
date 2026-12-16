@@ -1,10 +1,10 @@
-// Hole 1's tee view in the improved game, profiled by phase: the hole's load (course key to the display on), the set-up
+// Hole 1's tee view in the improved game, profiled by phase: the load of the course or the hole (from the game's start-up to the display on), the set-up
 // before the first triangle, and the drawing up to the club menu. Each phase's time by routine: the nearest label below
 // each PC, ROM time charged to its caller's label ("MOS from"), IRQ apart. MACHINE is one of
 // beeb.mjs's (default b, a 32K B): its build's symbols go with it, and its bank's code is counted too. TOP=N lines a phase (default 14).
 // usage: node tools/view_profile.mjs build/disc/holedout.ssd build/asm/main/b/symbols.json
 //        node tools/view_profile.mjs build/disc/holedout.ssd build/asm/main/master/symbols.json swr1
-import { openMachine, typeKeys, vduv, symbols } from "./beeb.mjs";
+import { openMachine, typeKeys, symbols } from "./beeb.mjs";
 import { startProfile } from "./profile.mjs";
 import { readFileSync } from "node:fs";
 const [disc, symPath, machine = "b"] = process.argv.slice(2);
@@ -19,9 +19,8 @@ await s.autoboot();
 await s.runFrames(machine === "master" ? 900 : 600);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);
-for (const k of ["R", "1", "C", "Y"]) await typeKeys(s, k);
-for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
-await s.runUntilAddress(L.poll, 120);
+for (const k of ["R", "1", "1", "C", "Y"]) await typeKeys(s, k);
+await s.runUntilAddress(L.menu_first, 120);
 let phase = "load", marks = {}, done = false;
 const P = startProfile(s, { own: [runs, 0xc000] });
 const per = { load: new Map(), setup: new Map(), draw: new Map() };
@@ -34,7 +33,6 @@ const stop = s.onExecute((pc) => {
     else if (phase === "draw" && pc === L.L04E8) { cut("end"); done = true; }
 });
 s.onExecute((pc) => { if (pc === L.load_done) marks.loadSeen = true; });
-await typeKeys(s, "1", 0);
 while (!done) await s.runFrames(10);
 stop(); P.stop();
 let prev = t0;

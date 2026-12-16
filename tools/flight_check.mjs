@@ -60,7 +60,7 @@ async function play(improved, powers) {
         }
     };
     const tap = async (n) => { s.keyDownRaw(RET); await s.runFrames(n); s.keyUpRaw(RET); };
-    await startHole1(s, { master: master || improved });
+    await startHole1(s, improved ? { course: "1" } : { master });
     const video = cpu(s).video, paint = video.paint_ext;
     video.paint_ext = (...a) => {
         if (frames && starts.length) frames.push({ step: starts.length, pixels: Uint32Array.from(video.fb32) });
