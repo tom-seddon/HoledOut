@@ -1,0 +1,471 @@
+\ A point to the screen (L2007), for two sideways RAM banks (INCLUDEd by bank2.6502): &40-&41 x, &43-&44 z and &46-&48 the
+\ height to &40-&41 and &43-&44 on the screen. L2007 does it with six multiplies of 24 bits by 24 and two divides of 32 by 32,
+\ copying their numbers in and out:
+\     across = S * x / 256 + C * z / 256, depth = S * z / 256 - C * x / 256 + V
+\     x = -(K * across / depth), y = K * height / depth
+\ S (&04-&06) and C (&08-&0A, and -C at &0C-&0E), the view's direction, are -256 to 256; K is &0400-&0402 and V &96-&99.
+\ This does it in 16 bits, and the multiplies, whose other number is the view's, have their tables' places set when the view
+\ changes (point_view). Anything unusual goes to L2007's own code (point_main). A tree's top has its foot's x and z, so those
+\ of the last point are kept, with what came of them. What L2007 leaves elsewhere (&42, &45, &50-&5F, &0328, &0388-&038F) isn't
+\ kept to: nothing reads it.
+\ L2007's "/ 256" drops the product's low byte and, if it's negative, adds 1, so -512 / 256 gives -1. So does this.
+
+pt_x = &57                          \ |x| and |z|, 2 bytes each
+pt_z = &59
+pt_sx = &5B                         \ bit 7: their signs
+pt_sz = &5D
+pt_lo = &5C                         \ a product's low byte
+pt_r = &5E                          \ and the rest, 2 bytes
+pt_t = &54                          \ (&50-&53 the dividend, &55-&56 the depth)
+
+\ -(A * 256 + X) to A (high) and X
+MACRO POINT_NEGATE
+    STA pt_t
+    TXA
+    EOR #&FF
+    CLC
+    ADC #&01
+    TAX
+    LDA pt_t
+    EOR #&FF
+    ADC #&00
+ENDMACRO
+\ Byte Y of a number by one of the view's (POINT_SET): the low byte to lo, in zero page, the high byte in A
+MACRO POINT_TIMES lo
+    SEC
+    LDA T_SUML,Y
+    SBC T_DIFL,Y
+    STA lo
+    LDA T_SUMH,Y
+    SBC T_DIFH,Y
+ENDMACRO
+\ The POINT_TIMES at n set for A
+MACRO POINT_SET n
+    STA n + 2
+    STA n + 10
+    EOR #&FF
+    STA n + 5
+    STA n + 13
+    EOR #&FF
+ENDMACRO
+
+\ |x| (X = 0) or |z| (X = 2) by |S| (point_s) or |C| (point_c), over 256 and signed as L2007 has it, to pt_r; A has S's or C's sign
+.point_s
+    EOR pt_sx,X
+    STA pt_t
+    LDA point_s_256
+    BEQ point_s_times
+    LDA #&00
+    STA pt_lo
+    LDA pt_x,X
+    STA pt_r
+    LDA pt_x + 1,X
+    JMP point_signed
+.point_s_times
+    LDY pt_x,X
+.point_s0
+    POINT_TIMES pt_lo
+    STA pt_r
+    LDY pt_x + 1,X
+    BEQ point_zero_high
+.point_s1
+    POINT_TIMES pt_r + 1
+    JMP point_add
+.point_c
+    EOR pt_sx,X
+    STA pt_t
+    LDY pt_x,X
+.point_c0
+    POINT_TIMES pt_lo
+    STA pt_r
+    LDY pt_x + 1,X
+    BEQ point_zero_high
+.point_c1
+    POINT_TIMES pt_r + 1
+.point_add                           \ A and pt_r + 1 the high byte's product
+    TAY
+    LDA pt_r + 1
+    CLC
+    ADC pt_r
+    STA pt_r
+    TYA
+    ADC #&00
+    JMP point_signed
+.point_zero_high
+    TYA
+.point_signed                        \ A the high byte
+    STA pt_r + 1
+    BIT pt_t
+    BPL point_signed_done
+    LDY #&00
+    LDA pt_lo
+    BNE point_minus
+    LDA pt_r
+    ORA pt_r + 1
+    BEQ point_signed_done            \ (0 isn't negative)
+    INY
+.point_minus                         \ Y - it
+    TYA
+    SEC
+    SBC pt_r
+    STA pt_r
+    LDA #&00
+    SBC pt_r + 1
+    STA pt_r + 1
+.point_signed_done
+    RTS
+
+\ pt_r * K to &50-&53
+.point_k
+    LDA #&00
+    STA &53
+    LDY pt_r
+.point_k0
+    POINT_TIMES &50
+    STA &51
+.point_k1
+    POINT_TIMES pt_t
+    TAX
+    LDA pt_t
+    CLC
+    ADC &51
+    STA &51
+    BCC point_k_high
+    INX
+.point_k_high
+    STX &52
+    LDY pt_r + 1
+    BEQ point_signed_done
+.point_k2
+    POINT_TIMES pt_t
+    TAX
+    LDA pt_t
+    CLC
+    ADC &51
+    STA &51
+    TXA
+    ADC &52
+    STA &52
+    ROL &53                          \ the carry (&53 was 0)
+.point_k3
+    POINT_TIMES pt_t
+    TAX
+    LDA pt_t
+    CLC
+    ADC &52
+    STA &52
+    TXA
+    ADC &53
+    STA &53
+    RTS
+
+.point_slow
+    JMP point_main
+
+\ The view's numbers changed: kept, and the tables' places set for them
+.point_view
+    LDA #&80                         \ no last point (no |x| has this)
+    STA point_last + 1
+    STA point_bad
+    LDA &04
+    STA point_v
+    LDA &05
+    STA point_v + 1
+    LDA &08
+    STA point_v + 2
+    LDA &09
+    STA point_v + 3
+    LDA &0400
+    STA point_v + 4
+    LDA &0401
+    STA point_v + 5
+    LDA &96
+    STA point_v + 6
+    LDA &97
+    STA point_v + 7
+    ORA &0401                        \ K and V positive, 15 bits
+    BMI point_slow
+    LDA &98
+    ORA &99
+    ORA &0402
+    BNE point_slow
+    LDX &04                          \ S
+    LDA &05
+    BPL point_view_s
+    POINT_NEGATE
+.point_view_s
+    STA point_s_256
+    CMP #&01
+    BCC point_view_s_fits
+    BNE point_slow
+    CPX #&00
+    BNE point_slow                   \ over 256
+.point_view_s_fits
+    TXA
+    POINT_SET point_s0
+    POINT_SET point_s1
+    LDX &08                          \ C
+    LDA &09
+    BPL point_view_c
+    POINT_NEGATE
+.point_view_c
+    CMP #&00
+    BEQ point_view_c_fits
+    JMP point_main                   \ 256 or more
+.point_view_c_fits
+    STX point_c_size
+    TXA
+    POINT_SET point_c0
+    POINT_SET point_c1
+    LDA &05                          \ their third bytes, and -C
+    JSR point_sign
+    CMP &06
+    BNE point_view_bad
+    LDA &09
+    JSR point_sign
+    CMP &0A
+    BNE point_view_bad
+    LDA &08
+    CLC
+    ADC &0C
+    TAX
+    LDA &09
+    ADC &0D
+    BNE point_view_bad
+    TXA
+    BNE point_view_bad
+    LDA &0D
+    JSR point_sign
+    CMP &0E
+    BNE point_view_bad
+    LDA &0400                        \ K
+    POINT_SET point_k0
+    POINT_SET point_k2
+    LDA &0401
+    POINT_SET point_k1
+    POINT_SET point_k3
+    LDA #&00
+    STA point_bad
+    JMP point_go
+.point_view_bad
+    JMP point_main
+.point_sign                          \ &00 or &FF for A's sign
+    ASL A
+    LDA #&00
+    ADC #&FF
+    EOR #&FF
+    RTS
+
+.point
+    LDA &04
+    CMP point_v
+    BNE point_new
+    LDA &08
+    CMP point_v + 2
+    BNE point_new
+    LDA &05
+    CMP point_v + 1
+    BNE point_new
+    LDA &09
+    CMP point_v + 3
+    BNE point_new
+    LDA &0400
+    CMP point_v + 4
+    BNE point_new
+    LDA &0401
+    CMP point_v + 5
+    BNE point_new
+    LDA &96
+    CMP point_v + 6
+    BNE point_new
+    LDA &97
+    CMP point_v + 7
+    BNE point_new
+    LDA point_bad
+    BNE point_view_bad
+.point_go
+    LDA &40
+    CMP point_last
+    BNE point_across
+    LDA &43
+    CMP point_last + 2
+    BNE point_across
+    LDA &41
+    CMP point_last + 1
+    BNE point_across
+    LDA &44
+    CMP point_last + 3
+    BNE point_across
+    LDA point_depth
+    STA &55
+    LDA point_depth + 1
+    STA &56
+    JMP point_height
+.point_new
+    JMP point_view
+.point_off1
+    JMP point_main
+.point_across
+    LDX &40
+    LDA &41
+    STA pt_sx
+    BPL point_x_positive
+    POINT_NEGATE
+.point_x_positive
+    CMP #&40
+    BCS point_off1                   \ too big
+    STA pt_x + 1
+    STX pt_x
+    LDX &43
+    LDA &44
+    STA pt_sz
+    BPL point_z_positive
+    POINT_NEGATE
+.point_z_positive
+    CMP #&40
+    BCS point_off1
+    STA pt_z + 1
+    STX pt_z
+    LDX #&02                         \ the depth: S * z - C * x + V
+    LDA &05
+    JSR point_s
+    LDA pt_r
+    STA &55
+    LDA pt_r + 1
+    STA &56
+    LDA point_c_size
+    BEQ point_depth_v
+    LDX #&00
+    LDA &0D
+    JSR point_c
+    LDA pt_r
+    CLC
+    ADC &55
+    STA &55
+    LDA pt_r + 1
+    ADC &56
+    STA &56
+.point_depth_v
+    LDA &55
+    CLC
+    ADC &96
+    STA &55
+    LDA &56
+    ADC &97
+    BVS point_off1
+    BMI point_off1
+    BEQ point_off1                   \ &0100-&7FFF, for div2_by
+    STA &56
+    LDX #&00                         \ across: S * x + C * z
+    LDA &05
+    JSR point_s
+    LDX pt_r
+    LDA point_c_size
+    BEQ point_across_s
+    STX &50
+    LDA pt_r + 1
+    STA &51
+    LDX #&02
+    LDA &09
+    JSR point_c
+    LDA pt_r
+    CLC
+    ADC &50
+    TAX
+    LDA pt_r + 1
+    ADC &51
+    STA pt_r + 1
+.point_across_s
+    LDA pt_r + 1
+    STA pt_sx
+    BPL point_across_positive
+    POINT_NEGATE
+.point_across_positive
+    STX pt_r
+    STA pt_r + 1
+    JSR point_k
+    LDA &53
+    BNE point_off
+    JSR div2_by
+    LDA &40                          \ all 16 bits: kept for a point at the same place
+    STA point_last
+    LDA &41
+    STA point_last + 1
+    LDA &43
+    STA point_last + 2
+    LDA &44
+    STA point_last + 3
+    LDA &55
+    STA point_depth
+    LDA &56
+    STA point_depth + 1
+    LDX &50
+    LDA &51
+    BIT pt_sx
+    BMI point_x_done
+    POINT_NEGATE
+.point_x_done
+    STX point_x2
+    STA point_x2 + 1
+.point_height
+    LDA &46
+    LDX &47
+    LDY &48
+    BEQ point_height_positive
+    INY
+    BNE point_off                    \ more than 16 bits
+    EOR #&FF
+    CLC
+    ADC #&01
+    STA pt_r
+    TXA
+    EOR #&FF
+    ADC #&00
+    STA pt_r + 1
+    BCS point_off                    \ (-65536)
+    JSR point_k
+    LDA &53
+    BNE point_off
+    JSR div2_by
+    LDA #&00
+    SEC
+    SBC &50
+    STA &43
+    LDA #&00
+    SBC &51
+    STA &44
+.point_done2
+    LDA point_x2
+    STA &40
+    LDA point_x2 + 1
+    STA &41
+    RTS
+.point_off
+    JMP point_main
+.point_height_positive
+    STA pt_r
+    STX pt_r + 1
+    JSR point_k
+    LDA &53
+    BNE point_off
+    JSR div2_by
+    LDA &50
+    STA &43
+    LDA &51
+    STA &44
+    JMP point_done2
+
+.point_v                             \ the view's numbers: &04, &05, &08, &09, &0400, &0401, &96, &97
+    EQUB 0, 0, 0, 0, 0, 0, 0, 0
+.point_bad                           \ not 0: they're not ones this does
+    EQUB &80
+.point_s_256                         \ 1: S is 256 or -256
+    EQUB 0
+.point_c_size                        \ |C|
+    EQUB 0
+.point_last                          \ the last point's x and z, and what came of them
+    EQUB 0, &80, 0, 0
+.point_depth
+    EQUW 0
+.point_x2
+    EQUW 0

@@ -422,6 +422,11 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
 - The outlined fill (two banks only): most of the fill's time (528 of 764 fills a view, over the same 21 tees). The outline is colour 3, so
   a row is one span, min to max + 1, its end bytes' outline pixels ORed into the colour: one write a byte, not two at each
   end. 282 -> 171 cycles a row, 0.55 -> 0.33 s a view. Same tables (`T_ORM` in place of `T_OA`), the runs packed closer.
+- A point to the screen (`point2.6502`, `point`, L2007; two banks only): 16-bit sums in place of six multiplies of 24 bits by 24
+  and two divides of 32 by 32. The multiplies by the view's numbers (the direction's sine and cosine, at most 256, and the scale)
+  have their tables' places set once a view; along an axis (two thirds of points from the tee) half the products aren't needed;
+  a tree's top has its foot's x and z, so reuses their results (a third of points). Anything unusual goes to the game's own
+  code. 5,217 -> 1,437 cycles, 0.70 -> 0.19 s a view (269 points). `tools/point_check.mjs` compares it with the original's.
 - The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
   (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt

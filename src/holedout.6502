@@ -2864,6 +2864,10 @@ ELSE
     RTS                              \ 2006/1FE7 60
 ENDIF
 .L2007
+IF ORIGINAL = 0 AND MASTER = 1
+    JMP BANK_POINT                   \ the bank's own, or point_main here
+.point_main
+ENDIF
     LDX #&00                         \ 2007/1FE8 A2 00
     LDA &41                          \ 2009/1FEA A5 41
     BPL L200E                        \ 200B/1FEC 10 01
@@ -6830,6 +6834,11 @@ ENDIF
 IF ORIGINAL = 0 AND MASTER = 1
     ASSERT P% <= BANK_JUMPS, "the bank's code reaches its JMPs"
     SKIPTO BANK_JUMPS
+IF banks = 2
+    JMP point                        \ (point2.6502)
+ELSE
+    JMP point_main
+ENDIF
     JMP bank_vduv
     JMP L1A8F
     JMP sort_trees

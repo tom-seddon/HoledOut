@@ -61,22 +61,23 @@ banks = BANKS
 ELSE
 banks = 1
 ENDIF
-BANK2_PAGES = 20
+BANK2_PAGES = 24
 BANK2_CODE = &C000 - BANK2_PAGES * 256
 ASSERT LO(BANK_CODE) = 0 AND LO(BANK2_CODE) = 0, "load_bank unpacks to a page"
 
 \ What the main code uses in the bank, at its top so as to be in the same place whichever bank file is there: the
 \ routines' JMPs, then the variables the main code sets for the fill. &BFFF is left alone (the front end's probe).
-BANK_JUMPS = &BFE0
-BANK_VDUV = BANK_JUMPS              \ L1A9F's work: a PLOT, its code in A
-BANK_CLEAR = BANK_JUMPS + 3         \ L1A8F: clear the span tables
-BANK_SORT = BANK_JUMPS + 6          \ L1F96: sort the trees
-BANK_DIVIDE = BANK_JUMPS + 9        \ L2259
-BANK_MULTIPLY = BANK_JUMPS + 12     \ L2303
-BANK_INIT = BANK_JUMPS + 15         \ once, from the start-up
-BANK_VIEW = BANK_JUMPS + 18         \ the view's first row: its address, high byte first, and its row in the tables
-BANK_OUTLINE = BANK_JUMPS + 21      \ bit 7: the triangles have outlines
-BANK_COLOUR = BANK_JUMPS + 22       \ the colour's pixels, 4 bytes for even rows and 4 for odd
+BANK_JUMPS = &BFDD
+BANK_POINT = BANK_JUMPS             \ L2007: a point to the screen
+BANK_VDUV = BANK_JUMPS + 3          \ L1A9F's work: a PLOT, its code in A
+BANK_CLEAR = BANK_JUMPS + 6         \ L1A8F: clear the span tables
+BANK_SORT = BANK_JUMPS + 9          \ L1F96: sort the trees
+BANK_DIVIDE = BANK_JUMPS + 12       \ L2259
+BANK_MULTIPLY = BANK_JUMPS + 15     \ L2303
+BANK_INIT = BANK_JUMPS + 18         \ once, from the start-up
+BANK_VIEW = BANK_JUMPS + 21         \ the view's first row: its address, high byte first, and its row in the tables
+BANK_OUTLINE = BANK_JUMPS + 24      \ bit 7: the triangles have outlines
+BANK_COLOUR = BANK_JUMPS + 25       \ the colour's pixels, 4 bytes for even rows and 4 for odd
 
 \ The course menu (holedout.6502's section menu), a file loaded at the start of every round into &4100, where each
 \ hole goes: free until L2F0B copies hole 1 there, once the menu is done with.
