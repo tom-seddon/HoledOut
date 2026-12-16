@@ -87,12 +87,19 @@ DISC_NUMBER_extra2:=2
 COURSE_SPLIT?=2
 # frames a step of the ball's flight in the improved game, 2 (fastest) up; the original's were 5
 FLIGHT_FRAMES?=2
+# 1: 1-bank-perf for a machine with one bank of sideways RAM, two banks' renderer and each hole off the disc, not 1-bank,
+# which has the course resident (src/layout.6502). MAX_BANKS=1: one bank used even where there are two
+ONE_BANK_PERF?=0
+MAX_BANKS?=2
+BANK_FLAGS=-D ONE_BANK_PERF=$(ONE_BANK_PERF) -D MAX_BANKS=$(MAX_BANKS)
+# the renderer for one bank: C.SWR or, for 1-bank-perf, two banks' C.SW2 (then its symbols are in .../master too)
+ONE_BANK_FLAGS=$(if $(filter 1,$(ONE_BANK_PERF)),-D BANKS=2,)
 
 # $(call ASSEMBLE,DIR,ORIGINAL,DISC): both machines' builds for one disc
 define ASSEMBLE
 mkdir -p $(1)/b $(1)/master
-$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
-$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
+$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) $(BANK_FLAGS) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
+$(BARON) -D MASTER=1 $(ONE_BANK_FLAGS) -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) $(BANK_FLAGS) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
 
 endef
 
@@ -100,7 +107,7 @@ endef
 asm: baron zx02 orig
 	$(call ASSEMBLE,$(ASM)/main,0,main)
 	mkdir -p $(ASM)/main/swr2
-	$(BARON) -D MASTER=1 -D BANKS=2 -D DISC=0 -D ORIGINAL=0 -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(ASM)/main/swr2 --inf --symbols $(ASM)/main/swr2/symbols.json -v src/holedout.6502 > $(ASM)/main/swr2/asm.lst
+	$(BARON) -D MASTER=1 -D BANKS=2 -D DISC=0 -D ORIGINAL=0 -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) $(BANK_FLAGS) -p $(ASM)/main/swr2 --inf --symbols $(ASM)/main/swr2/symbols.json -v src/holedout.6502 > $(ASM)/main/swr2/asm.lst
 	cmp $(ASM)/main/swr2/C.CB $(ASM)/main/master/C.CB
 	rm -rf $(ASM)/courses $(ASM)/packed
 	mkdir -p $(ASM)/courses $(ASM)/packed
@@ -109,7 +116,7 @@ asm: baron zx02 orig
 	$(PYTHON3) tools/mkscreen.py $(ZX02) $(BUILD)/orig/main/SCREEN $(ASM)/packed
 	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/b/C.CD C.CD $(ASM)/packed
 	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.CB C.CB $(ASM)/packed
-	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.SWR C.SWR $(ASM)/packed
+	$(if $(filter 1,$(ONE_BANK_PERF)),,$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.SWR C.SWR $(ASM)/packed)
 	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/swr2/C.SW2 C.SW2 $(ASM)/packed
 
 # $(call COMPARE,DISC)

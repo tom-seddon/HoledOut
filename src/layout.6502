@@ -61,6 +61,20 @@ banks = BANKS
 ELSE
 banks = 1
 ENDIF
+\ 1-bank-perf (-D ONE_BANK_PERF=1; 0, 1-bank, by default): with one bank, that bank has C.SW2 too, so the drawing is as fast
+\ as with two, and the course isn't resident: each hole comes off the disc, as on a B. The main code tells by its two
+\ banks being the same one. With two banks nothing is different.
+IF DEFINED(ONE_BANK_PERF)
+one_bank_perf = ONE_BANK_PERF
+ELSE
+one_bank_perf = 0
+ENDIF
+\ -D MAX_BANKS=1: use one bank even where there are two (a Master, say), to try the one-bank builds there.
+IF DEFINED(MAX_BANKS)
+max_banks = MAX_BANKS
+ELSE
+max_banks = 2
+ENDIF
 BANK2_PAGES = 35
 BANK2_CODE = &C000 - BANK2_PAGES * 256
 ASSERT LO(BANK_CODE) = 0 AND LO(BANK2_CODE) = 0, "load_bank unpacks to a page"

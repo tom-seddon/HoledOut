@@ -5609,6 +5609,11 @@ MENU_HOLE = &80 + 18 * HOLE_PAGES
     LDA L2F09
     CMP #MENU_HOLE
     BCS load_menu
+IF one_bank_perf
+    LDA course_bank
+    CMP code_bank
+    BEQ load_hole                    \ the one bank has the renderer: the hole comes off the disc
+ENDIF
     LDA &F4                          \ copy the hole from the bank to &4100
     PHA
     LDA course_bank
@@ -5634,6 +5639,24 @@ MENU_HOLE = &80 + 18 * HOLE_PAGES
     STA &F4
     STA &FE30
     RTS
+IF one_bank_perf
+.load_hole
+    LDA M2EEA                        \ the file: the hole divided by the holes in a file
+    LDX #'1'
+.file
+    CMP #HOLES_PER_FILE
+    BCC got_file
+    SBC #HOLES_PER_FILE
+    INX
+    BNE file                         \ always
+.got_file
+    STX load_name + 6
+    PHA
+    JSR load_file
+    PLA                              \ and the hole in it
+    JSR COURSE_HOLE
+    JMP load_done
+ENDIF
 ELSE
 MENU_HOLE = &41 + 18
 .L2F09
@@ -7320,6 +7343,15 @@ ENDIF
     BNE file_name
     JSR L2C4C
 IF MASTER
+IF one_bank_perf
+    LDA course_bank                  \ one bank, with the renderer in it: no course, L2F0B loads hole 1
+    CMP code_bank
+    BNE bank_load
+    LDA #&80
+    STA L2F09
+    JMP L2F0B
+.bank_load
+ENDIF
     LDA menu_course                  \ the course into sideways RAM, unless it is there already
     CMP bank_course
     BEQ bank_done

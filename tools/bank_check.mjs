@@ -61,7 +61,8 @@ for (const [name, make, which, code, course] of CASES) {
             const rendererIn = (b) => at(b, L.bank_vduv, 3).equals(Buffer.from([0x20, L.L34ED & 255, L.L34ED >> 8]));
             if (!rendererIn(code)) wrong.push("no renderer in the code's bank");
             if (code !== course && rendererIn(course)) wrong.push("the renderer is in the course's bank too");
-            if (at(course, 0x8000, 0x300).every((b) => b === 0)) wrong.push("no course in the course's bank");
+            // 1-bank-perf (L.load_hole) has no course in its one bank: hole 1's view, above, shows it came off the disc
+            if (!(L.load_hole && code === course) && at(course, 0x8000, 0x300).every((b) => b === 0)) wrong.push("no course in the course's bank");
             p.romSelect(was);
         }
     } catch (e) { wrong.push(e.message); }

@@ -230,6 +230,20 @@ ASSERT P% = &0A4E
 \ there is only one bank, for C.SWR; else C.SW2. The bank that was paged in (BASIC) is put back.
 .load_bank
 {
+IF max_banks = 1
+    LDA &8F                          \ the first bank for both
+    AND #&0F
+    STA &8F
+    ASL A
+    ASL A
+    ASL A
+    ASL A
+    ORA &8F
+    STA &8F
+ENDIF
+IF one_bank_perf
+    LDA #HI(BANK2_CODE)              \ C.SW2 for one bank as for two
+ELSE
     LDA &8F
     LSR A
     LSR A
@@ -244,6 +258,7 @@ ASSERT P% = &0A4E
     BNE load                         \ always
 .one
     LDA #HI(BANK_CODE)
+ENDIF
 .load
     LDX #LO(name)
     LDY #HI(name)
@@ -260,7 +275,7 @@ ASSERT P% = &0A4E
     STA &FE30
     RTS
 .name
-    EQUS "C.SWR", 13
+    EQUS {"C.SWR", "C.SW2"}[one_bank_perf], 13
 }
 \ load_packed: the file named at XY loaded, zxsrc and zxdst set to unpack it to page A
 .load_packed
