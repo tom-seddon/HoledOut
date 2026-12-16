@@ -127,7 +127,7 @@ check: baron orig
 	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
 # the improved game, all six courses, on one disc (tools/mkdisc.sh, with submodules/beeb's ssd_create.py):
-# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 366 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
+# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 359 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
 DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
