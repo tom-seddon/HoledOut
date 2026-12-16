@@ -67,8 +67,12 @@ ENDIF
 .L0437
     LDA #&00                         \ 0437/0437 A9 00
     STA &22                          \ 0439/0439 85 22
+IF ORIGINAL
     LDX #&02                         \ 043B/043B A2 02
     JSR L1124                        \ 043D/043D 20 24 11
+ELSE
+    JSR &113E                        \ colour_2
+ENDIF
     LDX #&03                         \ 0440/0440 A2 03
 .L0442
     LDA &43E8,X                      \ 0442/0442 BD E8 43
@@ -95,6 +99,7 @@ ENDIF
 .L0476
     LDX #&01                         \ 0476/0476 A2 01
     JSR L1124                        \ 0478/0478 20 24 11
+IF ORIGINAL
     LDX #&05                         \ 047B/047B A2 05
 .L047D
     TXA                              \ 047D/047D 8A
@@ -108,14 +113,35 @@ ENDIF
     DEX                              \ 048B/048B CA
     BNE L047D                        \ 048C/048C D0 EF
     RTS                              \ 048E/048E 60
+ELSE
+    LDX #&05                         \ five times
+    LDA #&04                         \ LOST BALL PLAY AGAIN
+    JMP &114B                        \ flash_message (C.CD's and C.CB's at the same address)
+.spaces_20                           \ (the main code's, here for the room)
+    LDX #20
+.space
+    LDA #' '
+    JSR L0646
+    DEX
+    BNE space
+    RTS
+ENDIF
 .L048F
+IF ORIGINAL
     LDX #&02                         \ 048F/048F A2 02
     JSR L1124                        \ 0491/0491 20 24 11
+ELSE
+    JSR &113E                        \ colour_2
+ENDIF
     LDX #&10                         \ 0494/0494 A2 10
     JSR L0640                        \ 0496/0496 20 40 06
     JSR L0552                        \ 0499/0499 20 52 05
+IF ORIGINAL
     LDX #&02                         \ 049C/049C A2 02
     JSR L1124                        \ 049E/049E 20 24 11
+ELSE
+    JSR &113E                        \ colour_2
+ENDIF
     LDX #&0C                         \ 04A1/04A1 A2 0C
     JSR L0640                        \ 04A3/04A3 20 40 06
     LDA &31                          \ 04A6/04A6 A5 31
@@ -840,6 +866,7 @@ ENDMACRO
 SECTION main, org = &1100, guard = {&4400, &4100}[ORIGINAL], filename = {"C.CD", "C.CB"}[MASTER], exec = &FFFFFFFF
 .main_start
 .L1100
+IF ORIGINAL
     PHA                              \ 1100/1100 48
     LDX #&0D                         \ 1101/1101 A2 0D
     JSR L0640                        \ 1103/1103 20 40 06
@@ -852,6 +879,11 @@ SECTION main, org = &1100, guard = {&4400, &4100}[ORIGINAL], filename = {"C.CD",
     LDX #&0D                         \ 1110/1110 A2 0D
     JSR L0640                        \ 1112/1112 20 40 06
     PLA                              \ 1115/1115 68
+ELSE
+    PHA
+    JSR box_blank
+    PLA
+ENDIF
 .L1116
     ASL A                            \ 1116/1116 0A
     TAY                              \ 1117/1117 A8
@@ -861,6 +893,18 @@ SECTION main, org = &1100, guard = {&4400, &4100}[ORIGINAL], filename = {"C.CD",
     LDA L3C8B,Y                      \ 111D/111D B9 8B 3C
     TAY                              \ 1120/1120 A8
     JMP L059E                        \ 1121/1121 4C 9E 05
+IF ORIGINAL = 0
+.box_blank                           \ the message box blank, the cursor at its start
+    JSR box_start
+    JSR spaces_20
+.box_start
+    LDX #&0D
+    JMP L0640
+.L2C4C                               \ (here for the room)
+    LDA #&07
+    JMP OSWRCH
+    SKIPTO &1124
+ENDIF
 .L1124
     LDA #&12                         \ 1124/1124 A9 12
     JSR OSWRCH                       \ 1126/1126 20 EE FF
@@ -874,12 +918,16 @@ SECTION main, org = &1100, guard = {&4400, &4100}[ORIGINAL], filename = {"C.CD",
     JSR L1124                        \ 1136/1136 20 24 11
     LDA #&02                         \ 1139/1139 A9 02
     JSR L1100                        \ 113B/113B 20 00 11
+IF ORIGINAL = 0
+.colour_2
+ENDIF
     LDX #&02                         \ 113E/113E A2 02
     JMP L1124                        \ 1140/1140 4C 24 11
 .L1143
 IF ORIGINAL = 0
     \ DRIVER is assembled with the B and used by both machines: what it calls must be at the same place in both.
     \ (Not checked in the original, which make check proves, so that make shift_test can move L1143.)
+    ASSERT colour_2 = &113E, "DRIVER's calls to colour_2 moved"
     ASSERT L1100 = &1100 AND L1124 = &1124 AND L1134 = &1134 AND L1143 = &1143, "DRIVER's calls into C.CD moved"
 ENDIF
 IF ORIGINAL
@@ -898,6 +946,28 @@ ELSE
     LDX #12                          \ (drawing 65 ms: the 4th)
 ENDIF
     JMP L2CFA
+\ Message A in the box, flashed X times with a beep each: LOST BALL (DRIVER's L0476) and HOLE IN ONE (L301E). The
+\ original only blanked the box and printed it again, over and over, so the drawing's time was the flash's: 1.04 s on a
+\ B, 0.77 on a Master. The faster text made that 0.22 s, and 0.05 with sideways RAM, so now it waits: 15 vsyncs blank,
+\ then 30 with the message, besides the drawing.
+.flash_message
+    ASSERT flash_message = &114B, "DRIVER's call to flash_message moved"
+    STX &B8
+    PHA
+.flash
+    JSR L2C4C
+    JSR box_blank
+    LDX #15
+    JSR L2CFA
+    PLA
+    PHA
+    JSR L1116
+    LDX #30
+    JSR L2CFA
+    DEC &B8
+    BNE flash
+    PLA
+    RTS
 ENDIF
 IF ORIGINAL = 0
 .M1165                               \ a new round: the course menu (L2F0B), then hole 1
@@ -932,12 +1002,16 @@ ENDIF
     JSR L12AB                        \ 119D/1184 20 AB 12
     LDX #&10                         \ 11A0/1187 A2 10
     JSR L0640                        \ 11A2/1189 20 40 06
+IF ORIGINAL
     LDX #&14                         \ 11A5/118C A2 14
 .L11A7
     LDA #&20                         \ 11A7/118E A9 20
     JSR L0646                        \ 11A9/1190 20 46 06
     DEX                              \ 11AC/1193 CA
     BNE L11A7                        \ 11AD/1194 D0 F8
+ELSE
+    JSR spaces_20
+ENDIF
     JSR L2360                        \ 11AF/1196 20 60 23
     JSR L2DAC                        \ 11B2/1199 20 AC 2D
     LDA #&00                         \ 11B5/119C A9 00
@@ -1065,8 +1139,12 @@ ENDIF
     LDA #&02                         \ 1286/1267 A9 02
     STA &71                          \ 1288/1269 85 71
 .L128A
+IF ORIGINAL
     LDX #&02                         \ 128A/126B A2 02
     JSR L1124                        \ 128C/126D 20 24 11
+ELSE
+    JSR colour_2
+ENDIF
     LDX #&11                         \ 128F/1270 A2 11
     JSR L0640                        \ 1291/1272 20 40 06
     LDA &82                          \ 1294/1275 A5 82
@@ -3823,8 +3901,12 @@ ENDIF
     JSR L1124                        \ 23F8/23D9 20 24 11
     LDA #&03                         \ 23FB/23DC A9 03
     JSR L1100                        \ 23FD/23DE 20 00 11
+IF ORIGINAL
     LDX #&02                         \ 2400/23E1 A2 02
     JSR L1124                        \ 2402/23E3 20 24 11
+ELSE
+    JSR colour_2
+ENDIF
     LDA #&06                         \ 2405/23E6 A9 06
     STA &B8                          \ 2407/23E8 85 B8
     STA &B7                          \ 2409/23EA 85 B7
@@ -4136,8 +4218,12 @@ ENDIF
     PLP                              \ 260B/25EC 28
     RTS                              \ 260C/25ED 60
 .L260D
+IF ORIGINAL
     JSR L2897                        \ 260D/25EE 20 97 28
     RTS                              \ 2610/25F1 60
+ELSE
+    JMP L2897
+ENDIF
 .L2611
     JSR L2924                        \ 2611/25F2 20 24 29
     JSR L2897                        \ 2614/25F5 20 97 28
@@ -4691,8 +4777,12 @@ ENDIF
     LDY #HI(L3BB4)                   \ 29C2/29A3 A0 3B
 .L29C4
     LDA #&07                         \ 29C4/29A5 A9 07
+IF ORIGINAL
     JSR OSWORD                       \ 29C6/29A7 20 F1 FF
     RTS                              \ 29C9/29AA 60
+ELSE
+    JMP OSWORD
+ENDIF
 .L29CA
     LDA &040C                        \ 29CA/29AB AD 0C 04
     SEC                              \ 29CD/29AE 38
@@ -4913,8 +5003,12 @@ ENDIF                                \ a step took 3 frames; now it takes less t
     LDA #&06                         \ 2B6D/2B4E A9 06
     LDX #&13                         \ 2B6F/2B50 A2 13
     JSR L0642                        \ 2B71/2B52 20 42 06
+IF ORIGINAL
     LDX #&02                         \ 2B74/2B55 A2 02
     JSR L1124                        \ 2B76/2B57 20 24 11
+ELSE
+    JSR colour_2
+ENDIF
     LDA &5B                          \ 2B79/2B5A A5 5B
     STA &35                          \ 2B7B/2B5C 85 35
     CMP #&50                         \ 2B7D/2B5E C9 50
@@ -5030,9 +5124,11 @@ ENDIF                                \ a step took 3 frames; now it takes less t
     JSR L042E                        \ 2C46/2C27 20 2E 04
     BEQ L2C38                        \ 2C49/2C2A F0 ED
     RTS                              \ 2C4B/2C2C 60
+IF ORIGINAL
 .L2C4C
     LDA #&07                         \ 2C4C/2C2D A9 07
     JMP OSWRCH                       \ 2C4E/2C2F 4C EE FF
+ENDIF
 .L2C51
     LDA #&13                         \ 2C51/2C32 A9 13
     JMP OSBYTE                       \ 2C53/2C34 4C F4 FF
@@ -5173,8 +5269,12 @@ ENDIF                                \ a step took 3 frames; now it takes less t
     TAX                              \ 2D3B/2D1C AA
     DEX                              \ 2D3C/2D1D CA
     BNE L2D35                        \ 2D3D/2D1E D0 F6
+IF ORIGINAL
     LDX #&02                         \ 2D3F/2D20 A2 02
     JSR L1124                        \ 2D41/2D22 20 24 11
+ELSE
+    JSR colour_2
+ENDIF
     LDX #&05                         \ 2D44/2D25 A2 05
 .L2D46
     LDA L3C73,X                      \ 2D46/2D27 BD 73 3C
@@ -5272,8 +5372,12 @@ ENDIF                                \ a step took 3 frames; now it takes less t
     LDA #&00                         \ 2DD8/2DB9 A9 00
     BEQ L2DE3                        \ 2DDA/2DBB F0 07
 .L2DDC
+IF ORIGINAL
     LDX #&02                         \ 2DDC/2DBD A2 02
     JSR L1124                        \ 2DDE/2DBF 20 24 11
+ELSE
+    JSR colour_2
+ENDIF
     LDA #&01                         \ 2DE1/2DC2 A9 01
 .L2DE3
     JSR L1116                        \ 2DE3/2DC4 20 16 11
@@ -5333,8 +5437,12 @@ ENDIF                                \ a step took 3 frames; now it takes less t
     STA &0401                        \ 2E5B/2E3C 8D 01 04
     PLA                              \ 2E5E/2E3F 68
     STA &0400                        \ 2E5F/2E40 8D 00 04
+IF ORIGINAL
     JSR L261F                        \ 2E62/2E43 20 1F 26
     RTS                              \ 2E65/2E46 60
+ELSE
+    JMP L261F
+ENDIF
 .L2E66
     LDA &0404                        \ 2E66/2E47 AD 04 04
     STA &35                          \ 2E69/2E4A 85 35
@@ -5368,8 +5476,12 @@ ENDIF                                \ a step took 3 frames; now it takes less t
     LDX #&0F                         \ 2E97/2E78 A2 0F
     JSR L0642                        \ 2E99/2E7A 20 42 06
 .L2E9C
+IF ORIGINAL
     LDX #&02                         \ 2E9C/2E7D A2 02
     JSR L1124                        \ 2E9E/2E7F 20 24 11
+ELSE
+    JSR colour_2
+ENDIF
 .L2EA1
     JSR L2EAE                        \ 2EA1/2E82 20 AE 2E
     LDA &34                          \ 2EA4/2E85 A5 34
@@ -5833,6 +5945,7 @@ ENDIF
     LDX #&4B                         \ 2FFB/2FE8 A2 4B
     JMP L2CFA                        \ 2FFD/2FEA 4C FA 2C
 .L3000
+IF ORIGINAL
     LDA #&06                         \ 3000/2FED A9 06
     JSR L1100                        \ 3002/2FEF 20 00 11
     JMP L2FDA                        \ 3005/2FF2 4C DA 2F
@@ -5848,12 +5961,26 @@ ENDIF
     LDA #&0D                         \ 3016/3003 A9 0D
     JSR L1100                        \ 3018/3005 20 00 11
     JMP L2FDA                        \ 301B/3008 4C DA 2F
+ELSE
+    LDA #&06                         \ PAR
+    BNE hole_message                 \ always
+.L3008
+    EOR #&FF                         \ under it: 6 + how many (C = 0)
+    ADC #&07
+    BNE hole_message                 \ always
+.L3016
+    LDA #&0D                         \ BOGIE
+.hole_message
+    JSR L1100
+    JMP L2FDA
+ENDIF
 .L301E
     LDA #&12                         \ 301E/300B A9 12
     JSR OSWRCH                       \ 3020/300D 20 EE FF
     LDA #&03                         \ 3023/3010 A9 03
     JSR OSWRCH                       \ 3025/3012 20 EE FF
     JSR OSWRCH                       \ 3028/3015 20 EE FF
+IF ORIGINAL
     LDA #&07                         \ 302B/3018 A9 07
     STA &B8                          \ 302D/301A 85 B8
 .L302F
@@ -5862,8 +5989,17 @@ ENDIF
     JSR L1100                        \ 3034/3021 20 00 11
     DEC &B8                          \ 3037/3024 C6 B8
     BNE L302F                        \ 3039/3026 D0 F4
+ELSE
+    LDX #&07
+    LDA #&0E                         \ HOLE IN ONE
+    JSR flash_message
+ENDIF
+IF ORIGINAL
     LDX #&02                         \ 303B/3028 A2 02
     JSR L1124                        \ 303D/302A 20 24 11
+ELSE
+    JSR colour_2
+ENDIF
     JMP L2FDA                        \ 3040/302D 4C DA 2F
 .L3043
     LDA &4C                          \ 3043/3030 A5 4C
