@@ -8,16 +8,15 @@ next steps, and should be kept current (cut what's done, add what's decided).
 course's sideways RAM bank) and `two-bank` (the two-bank build, `C.SW2`, with every speed-up in the ledger) the latest. Nothing is
 pushed unless Tom asks.
 
-**The full check** last passed at 3971b47, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed at f77f5ee, the last change to the code (2026-12-16, branch `flight`): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
-**Next, in order** (Tom, 2026-12-16; nothing is under way):
+**Next, in order** (Tom, 2026-12-16):
 
-1. **The ball's flight faster**, in a session and on a branch of its own: "The ball could fly faster still", below. Deal with
-   whatever comes up on the way; if something can't be got round, give up, leave the game as it is, note why, and go on
-   to the next.
+1. **The ball's flight faster**: built on `flight` (2026-12-16), 60 ms a step, not merged: Tom to play it, choose 60 or 40, and
+   agree the merge. "The ball's flight", below.
 2. **The alternative one- and two-bank builds**: "To weigh up later: one bank for speed only", with the ledger for what to put in
    them (`tools/ledger.mjs` measures it). To be discussed with Tom before building.
 
@@ -325,21 +324,8 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
   (Tom: leave it faster, as long as the checks don't mind; they don't, as the views and rounds compare the screen
   when the game first polls the keys in its club menu or aim loop, and replay the shots by those loops' turns, not by
   time). `tools/pace.mjs` measures all three: run it after making anything faster. That first poll now comes after the menu's first wait, so the harness's view times rose ~0.3 s with this.
-- **The ball could fly faster still** (Tom: "the ball has always felt a bit slow"). Each step of the flight (`L24B8`
-  to `L2543`) works out the ball's place on screen (`L23E6`), waits for a vsync (`L2C51`), draws the ball and its
-  shadow (`L27F4`, `L2845`, `L261F`, `L23E6` again, `L27F9`, `L280E`, `L27E8`), makes the flight's sound
-  (`L1659`), then waits for 3 more vsyncs (`L2530`, `LDX #&03 : JSR L2CFA`). The work used to spill into a fifth
-  frame (100 ms a step); it now fits, so the waits alone set the pace, 4 frames (80 ms). Waiting for 2 vsyncs at
-  `L2530` rather than 3 would make it 60 ms, and 1 would make it 40, if the work still fits in the frames left (measure
-  on a 32K B, the slowest: `tools/pace.mjs` times the steps). Where the ball goes doesn't change: a
-  step is a fixed slice of the flight's time, whatever its pace. To check: that the ball still looks right (it's
-  drawn and rubbed out each step, so fewer frames could make it flicker), that the flight's sound still sounds right,
-  and that the game's other loop paced by vsyncs, `L2422` (4 a turn, `&B0` counting to &0D or &16: probably the
-  golfer's swing; not looked at yet), still goes with it.
-  What it would save: a full drive is some 85-100 steps (`tools/pace.mjs`, hole 1 from the tee), 7-8 s at 80 ms. At 60 ms
-  it would be about 2 s shorter, at 40 ms about 3-4 s, more than any drawing work left could save after a shot.
-  Suggested: try 60 ms first. The flight's code is in every build, so it could go in all three (32K B, one bank, two);
-  it changes how the game feels, so Tom has to judge it by playing.
+- **The ball could fly faster still** (Tom: "the ball has always felt a bit slow"): done on `flight`, 60 ms a step: "The ball's flight",
+  below.
 - The outlines' pixels (when L1C07 is a NOP) drawn in the bank's row loop, as `L1C01` draws them, rather than by
   `fill_atm` and `L1C01` for each: bsw tee 6.45 -> 6.33 s, master 6.32 -> 6.16 (the short set's means, with the
   club menu's pace in them).
@@ -472,8 +458,8 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   tree sort 0.10; the span tables' clear 0.09; the background 0.08; `L2D8E` (the panel's bottom row) 0.08; `L1A9F`'s own
   work 0.07. And the points and edges were sped up for one bank too. After a shot, much of the time is the ball's
   flight, paced on purpose.
-- **Room now** (2026-12-16): C.CD 2 bytes, DRIVER 1, one bank's `C.SWR` 38. Two banks: about 1K of the bank: 798 bytes before its JMPs in `C.SW2`'s 35 pages (`BANK2_PAGES`), and 192 below its generated code.
-  C.CB's main code has 117 bytes, the disc 32 sectors (364 of 396 used).
+- **Room now** (2026-12-16): C.CD 0 bytes (since the flight's change), DRIVER 1, one bank's `C.SWR` 38. Two banks: about 1K of the bank: 798 bytes before its JMPs in `C.SW2`'s 35 pages (`BANK2_PAGES`), and 192 below its generated code.
+  C.CB's main code has 115 bytes, the disc 32 sectors (364 of 396 used).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SWR and C.SW2 are packed (2,558 -> 1,651 and 3,326 -> 1,963 bytes), load at &3000, where the picture
   then goes, with every colour black, and unpack straight into the bank. Before, the start-up loaded the file over the
@@ -549,7 +535,36 @@ Candidates, with the most each could save (nothing built):
   poll of the keys. Skipping that first one would let a player start sooner.
 - Room for any of it: see "Room now" above; the general multiply and divide could go for 391 bytes more.
 
-After a shot the longest wait is now the ball's flight, not the drawing: "The ball could fly faster still", above.
+After a shot the longest wait is the ball's flight, not the drawing, even at its faster pace: "The ball's flight", below.
+
+### The ball's flight (2026-12-16, branch `flight`, every build)
+
+- A step of the flight (`L24B8`'s loop) is a fixed slice of the flight's time, whatever its pace, so a quicker step changes only how
+  long it takes to watch: 100 ms in the original, 80 once the drawing was faster, 60 now. `FLIGHT_FRAMES` (make, 3 by default) is the
+  frames a step; 2 makes it 40 ms. A full drive is 100-144 steps: at 60 ms 2-3 s shorter than at 80, at 40 ms 4-6 s shorter.
+  Putts and the roll are the same loop, so quicker too; the golfer's swing (`L2422`, 80 ms a pose) is left as it was.
+- The ball used to blink: it was rubbed out, the shadow's place worked out (4 ms on a B), and only then both drawn, so the beam
+  passed a high ball while it was gone, one frame a step; worse the shorter the step (at 40 ms, every other frame). Both places are
+  worked out before the vsync now (`flight_ball`, &AB-&AE, holds the ball's). Frames of a drive (power 55 / 60 on the meter's turns) with
+  the ball or its shadow missing:
+
+  | | original | 80 ms, before | 80 ms | 60 ms | 40 ms |
+  |---|---|---|---|---|---|
+  | b | 21 / 23% | 11 / 15% | 2% / - | 2 / 5% | 2 / 6% |
+  | swr2 | 21 / 23% | 1 / 9% | 1% / - | 1 / 9% | 1 / 12% |
+
+- What blinking is left is a full drive at the very top of the view, some 20 steps: the beam is there before the redraw ends, 3.6 ms
+  after the vsync on a B, 4.1-4.3 with C.CB. That's four PLOTs (ball and shadow, rubbed out and drawn) of 0.9 ms through OSWRCH,
+  and C.CB's filter in front of it is why two banks are no better. Plotting them directly would end it; C.CD has no room for that, C.CB might.
+- There is no sound in the flight but a tree's, a splash's and the hole's, each sent once, so the pace doesn't touch it. (`L1659`, called
+  each step, isn't a sound as these notes had it: it draws the golfer again.)
+- The work of a step on a B ends 12.5 ms after the vsync at worst, then takes 11-16 ms before the next one waited for, so 40 ms fits
+  on every machine, with 4-9 ms over in each frame. One step in 125-300 on a B takes a frame more, at any pace.
+- `tools/flight_check.mjs`: 17 shots on hole 1, drives to putts that drop, against the original's: the screen after each of the 1,122 steps
+  and where the ball stops the same, at 80, 60 and 40 ms on all four machines.
+- The full check passed on f77f5ee: 2,160 views and 3,040 round screens the same, and `make shift_test` right. Means after a shot,
+  before -> now: b 15.85 -> 14.10 s, swr1 13.17 -> 11.41, swr2 and master 11.38 -> 9.61; from the tee as before.
+- Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so **C.CD has none free now**; C.CB's main code 115.
 
 ### To weigh up later: one bank for speed only (Tom, 2026-12-15)
 

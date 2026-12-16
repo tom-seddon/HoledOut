@@ -87,6 +87,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `tools/tree_check.mjs`: random trees against the original's. `tools/sort_check.mjs`: their sort, on random trees.
   `tools/pace.mjs`: the pace of the club menu, the aim and the ball's flight, which must not follow the drawing's speed
   (`node tools/pace.mjs new swr2`; `orig b` to compare). Run it after making anything faster: no other check sees the pace.
+  `tools/flight_check.mjs`: the ball's flight against the original's on one machine, every step's screen, and how often the ball
+  blinks. Run it after changing the flight or its pace (`FLIGHT_FRAMES`, make: frames a step, default 3).
   `tools/screen_png.mjs`: a saved screen (`*.bin`) as a picture, and where another differs from it.
 - `tools/ledger.mjs`: what each of the two-bank build's speed-ups saves, on its own and left out (the ledger in
   `docs/plan.md`), about a minute. A new speed-up needs a line in it, saying how to turn it off.
