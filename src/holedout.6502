@@ -2029,30 +2029,44 @@ ENDIF
 .L1990
     JSR L2355                        \ 1990/1971 20 55 23
 IF ORIGINAL = 0
-    \ The two lines down the sides of the view ran to 16,320 units below the origin, and the MOS walks every step,
-    \ on screen or off (1.3 s on hole 1). End them 4 units below the bottom of the screen instead: the same pixels.
-    \ L2355 left the origin's y in &8C/&8D. If the old end was nearer (never, in practice), keep it.
-    SEC
-    LDA #LO(-4)
-    SBC &8C
-    TAX
-    LDA #HI(-4)
-    SBC &8D
-    CMP #&C1                         \ the new end is -16128..-1: nearer than the old
-    BCS side_lines_end_ok
-    LDX #LO(-16320)
-    LDA #HI(-16320)
-.side_lines_end_ok
-    STX side_lines_left_end
-    STX side_lines_right_end
-    STA side_lines_left_end+1
-    STA side_lines_right_end+1
+    \ The two lines down the sides of the view: its first and last pixels in colour 1, all 24 character rows. They were
+    \ lines from 192 units above the origin, always over the view's top, to 16,320 below, and the MOS walks every step,
+    \ on screen or off. The colour and the cursor are left as they were.
     LDY #LO(-side_lines_size)
 .side_lines_loop
     LDA side_lines+side_lines_size-256,Y
     JSR OSWRCH
     INY
     BNE side_lines_loop
+    STY &70                          \ (0)
+    LDA #HI(SCREEN_OUT)
+    STA &71
+.side_lines_row
+    LDY #&07
+.side_lines_left
+    LDA (&70),Y
+    AND #&77
+    ORA #&08
+    STA (&70),Y
+    DEY
+    BPL side_lines_left
+    INC &71                          \ 8 * 63 on: Y is &FF
+.side_lines_right
+    LDA (&70),Y
+    AND #&EE
+    ORA #&01
+    STA (&70),Y
+    DEY
+    CPY #&F7
+    BNE side_lines_right
+    LDA &70
+    CLC
+    ADC #LO(SCREEN_ROW - &100)
+    STA &70
+    LDA &71
+    ADC #HI(SCREEN_ROW - &100)
+    STA &71
+    BPL side_lines_row               \ to &8000
     RTS
 ELSE
     LDY #&1A                         \ 1993/1974 A0 1A
@@ -6374,19 +6388,10 @@ ELSE
 L3B7F = &03A1
 ENDIF
 IF ORIGINAL = 0
-\ L1990's lines, in the order sent, the ends filled in. The right one is drawn upwards (the same pixels: a line
-\ includes both ends), so that with the last MOVE the graphics cursor and the point before it are where the old
-\ lines left them: (511,192) and (511,-16320).
+\ What L1990 sends the MOS: its lines' colour, and moves to where they left the graphics cursor and the point before it
 .side_lines
     EQUB 18, 0, 1                    \ GCOL 0,1
-    EQUB 25, 4 : EQUW -511, 192      \ MOVE -511,192
-    EQUB 25, 5 : EQUW -511
-.side_lines_left_end
-    EQUW 0                           \ DRAW -511,end
-    EQUB 25, 4 : EQUW 511
-.side_lines_right_end
-    EQUW 0                           \ MOVE 511,end
-    EQUB 25, 5 : EQUW 511, 192       \ DRAW 511,192
+    EQUB 25, 4 : EQUW 511, 192       \ MOVE 511,192
     EQUB 25, 4 : EQUW 511, -16320    \ MOVE 511,-16320
 side_lines_size = P% - side_lines
 ELSE

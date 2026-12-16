@@ -11,7 +11,7 @@ const [disc, symPath, machine = "b"] = process.argv.slice(2);
 const L = symbols(symPath);
 const raw = readFileSync(symPath, "utf8");
 const labels = [...raw.matchAll(/"([A-Za-z_][A-Za-z0-9_]*)": \{"value": (\d+)/g)].map((m) => [m[1], +m[2]])
-    .filter(([n, v]) => v >= 0x400 && (v < 0x8000 || v >= 0xac00 && v < 0xc000) && !/^[A-Z_0-9]+$/.test(n) || /^[LM][0-9A-F]{4}$/.test(n)).sort((a, b) => a[1] - b[1]);
+    .filter(([n, v]) => v >= 0x400 && (v < 0x8000 || v >= 0xa000 && v < 0xc000) && !/^[A-Z_0-9]+$/.test(n) || /^[LM][0-9A-F]{4}$/.test(n)).sort((a, b) => a[1] - b[1]);
 const nameOf = (pc) => { let lo = 0, hi = labels.length - 1, r = "?"; while (lo <= hi) { const m = (lo + hi) >> 1; if (labels[m][1] <= pc) { r = labels[m][0]; lo = m + 1; } else hi = m - 1; } return r; };
 const s = await openMachine(machine, { disc });
 await s.autoboot();

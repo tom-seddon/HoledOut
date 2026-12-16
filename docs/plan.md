@@ -427,6 +427,9 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   have their tables' places set once a view; along an axis (two thirds of points from the tee) half the products aren't needed;
   a tree's top has its foot's x and z, so reuses their results (a third of points). Anything unusual goes to the game's own
   code. 5,217 -> 1,437 cycles, 0.70 -> 0.19 s a view (269 points). `tools/point_check.mjs` compares it with the original's.
+- The two lines down the sides of the view (`L1990`, twice a view; every build, as it's in the main code): the view's first and last
+  pixel columns, now written directly; only their colour and the cursor's moves go to the MOS. 95,000 -> 6,900 cycles a
+  call on a B: 0.18 s a view less on the three Model Bs, 0.04 on the Master, whose MOS clips the lines.
 - The disc was full (396 sectors of files, the most `ssd_create.py` takes on 40 tracks), so C.CD and C.CB are packed now
   (`tools/mkcode.py`): 12,627 -> 8,107 and 12,281 -> 7,802 bytes, 361 sectors of files, 35 free. The front end's R% has FFEE's
   `unpack_file` (&A51) load each where it ends at &4400, the game's screen, and unpack it in place to &1100, before spt
