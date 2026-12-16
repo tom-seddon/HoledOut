@@ -13,13 +13,13 @@ hole off the disc) and **2-bank** (the course in the second bank too), the last 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
 Tom has played 1-bank and 2-bank on his real Master (2026-12-16): they look good, but for three things, put right since
-("Fixes from play", below); he hasn't tried those yet.
+("Fixes from play", below). He has played those too, and they look good; HOLE IN ONE's flash is the one he hasn't seen, as he
+didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. **Tom tries the fixes** on his Master.
-2. **What more 2-bank could do** with its second bank's spare room, to be decided.
-3. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
+1. **What more 2-bank could do** with its second bank's spare room, to be decided.
+2. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
    the bank. Tom: a possible thing for later.
 
 The ball's flight is done, 40 ms a step (Tom, having played it and 60 ms), and merged.
