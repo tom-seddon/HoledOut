@@ -85,12 +85,14 @@ DISC_NUMBER_main:=0
 DISC_NUMBER_extra1:=1
 DISC_NUMBER_extra2:=2
 COURSE_SPLIT?=2
+# frames a step of the ball's flight in the improved game, 2 (fastest) up; the original's were 5
+FLIGHT_FRAMES?=3
 
 # $(call ASSEMBLE,DIR,ORIGINAL,DISC): both machines' builds for one disc
 define ASSEMBLE
 mkdir -p $(1)/b $(1)/master
-$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
-$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
+$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
+$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
 
 endef
 
@@ -98,7 +100,7 @@ endef
 asm: baron zx02 orig
 	$(call ASSEMBLE,$(ASM)/main,0,main)
 	mkdir -p $(ASM)/main/swr2
-	$(BARON) -D MASTER=1 -D BANKS=2 -D DISC=0 -D ORIGINAL=0 -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(ASM)/main/swr2 --inf --symbols $(ASM)/main/swr2/symbols.json -v src/holedout.6502 > $(ASM)/main/swr2/asm.lst
+	$(BARON) -D MASTER=1 -D BANKS=2 -D DISC=0 -D ORIGINAL=0 -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -p $(ASM)/main/swr2 --inf --symbols $(ASM)/main/swr2/symbols.json -v src/holedout.6502 > $(ASM)/main/swr2/asm.lst
 	cmp $(ASM)/main/swr2/C.CB $(ASM)/main/master/C.CB
 	rm -rf $(ASM)/courses $(ASM)/packed
 	mkdir -p $(ASM)/courses $(ASM)/packed
