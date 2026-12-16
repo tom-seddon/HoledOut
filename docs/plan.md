@@ -4,19 +4,20 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-15):** everything up to `maths` and `course-maps` is merged into `main`. The branch
-`speed` isn't: it has the 32K B's speed-ups, then C.CB's (the sideways RAM build), whose renderer now lives in the
-course's bank, and the club menu's and aim's pace put back. Nothing is pushed unless Tom asks.
+**Where things stand (2026-12-16):** everything is merged into `main`, `speed` (the 32K B's speed-ups, then C.CB's renderer in the
+course's sideways RAM bank) and `two-bank` (the two-bank build, `C.SW2`, with every speed-up in the ledger) the latest. Nothing is
+pushed unless Tom asks.
 
-**Next, in order:**
+**The full check** last passed at 3971b47, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
+15 minutes on 16 cores with the originals kept. To run it, with the tree committed, from the repository's root, in the background:
 
-1. **The full check of `speed`** passed (2026-12-15, at 6738e63): check, disc, shift_test, 1620 views and 2280 round
-   screens the same, in 16 minutes on 16 cores with the originals kept. To run it, with the tree committed, from the
-   repository's root, in the background:
+`mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
-   `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
-2. **Merging `speed` into `main`**: ask Tom first, as always.
-3. **The two-bank build** (see "Next: a build for two sideways RAM banks"), in a session and on a branch of its own.
+**Next, for Tom to choose from** (nothing is under way):
+
+1. One bank for speed only: "To weigh up later", with the ledger for what to put in it.
+2. The ball's flight faster: "The ball could fly faster still".
+3. What's left in the set-up and drawing: "For later". Noted, not to be done for now.
 
 ## The goal
 
@@ -226,7 +227,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   than through OSWRCH (up to ~1.6 s; the MOS's graphics cursor must end up the same). The divide could skip leading
   zero bits too, given room.
 
-## Done on `speed` (Tom's choice, 2026-12-15): the rest of the 32K B's speed-ups, one branch, a commit each
+## Done on `speed` (merged into `main`; Tom's choice, 2026-12-15): the rest of the 32K B's speed-ups, one branch, a commit each
 
 Tom's list, in order: 1. the panel's text straight to the screen; 2. the triangles' PLOTs straight to the renderer;
 3. a faster edge setup; 4. the fill's single pixels at the ends of spans; 5. the divide skipping leading zero bits, if
@@ -268,7 +269,7 @@ room is left. Every view stays byte for byte the original's. The blank view afte
 - RAM now (with the club menu's pace, below): C.CD 2 bytes free below &4100, DRIVER 1, the low section 0, page 1
   &019B-&019F (the hook is &0100-&019A, its `guard` &01A0), page 3 &03DC-&03DF. C.CB: see the next section. Pages 9-&0BDF hold the golfer's sprites (`SPT`), not free.
 
-## Done on `speed` (Tom, 2026-12-15): C.CB's renderer in the course's sideways RAM bank, and faster than the B's
+## Done on `speed` (merged into `main`; Tom, 2026-12-15): C.CB's renderer in the course's sideways RAM bank, and faster than the B's
 
 Tom: "the sideways RAM version should ideally end up faster than the unexpanded version". A course is 18 holes of
 &300 bytes unpacked, so its bank always has &B600-&BFFF (2,560 bytes) free; C.CB's renderer and its new speed-ups go
@@ -333,7 +334,7 @@ there. The disc had 24 sectors free; the bank's code, `C.SWR`, is at most 10.
 - Room now: the bank 387 bytes free (&BE7D-&BFFF), C.CB's main code about 425 below &4100. Nothing more
   is planned for one bank: a table multiply needs ~1 KB, so it's for two banks (Tom).
 
-## Next: a build for two sideways RAM banks (Tom, 2026-12-15)
+## Done on `two-bank` (merged into `main`): a build for two sideways RAM banks, as planned (Tom, 2026-12-15)
 
 Not started. 32K of sideways RAM (two banks) is common on a B, and a Master 128 always has it (banks 4-7; the original
 C.CB used 4 and 5). The second bank is for more speed. The three builds: the 32K B (C.CD), one bank (C.CB, 16K) and two
@@ -377,7 +378,7 @@ checks: `b`, `swr1`, `swr2`, `master` (Tom hasn't chosen).
   jsbeeb makes the originals' kept views and rounds be played again**, ~2 hours on 16 cores. `views_short` doesn't
   check that the originals match the harness: run `make views` after such a change.
 
-## Done on `two-bank`: speed-ups every build or both sideways RAM builds can have
+## Done on `two-bank` (merged into `main`): speed-ups every build or both sideways RAM builds can have
 
 Each checked by `make check`, `make views_short` and, where said, the state at every call of the renderer.
 
