@@ -2569,6 +2569,10 @@ ENDIF
     LDY #&07                         \ 1E12/1DF3 A0 07
 .L1E14
 IF ORIGINAL = 0 AND MASTER = 1
+    JMP BANK_TREE                    \ the bank's own, a layer or (Y = 0) the trunk, or tree_main here
+.tree_main
+    TYA
+    BEQ tree_trunk_colour
     \ (C.CB) The trees' points straight into place, then point_done. plot_wrch holds nothing here and the MOS's queue
     \ is empty: everything the game sends before them is whole.
     LDA #&04
@@ -2641,7 +2645,12 @@ ENDIF
     ADC &1E                          \ 1E79/1E5A 65 1E
     STA &1C                          \ 1E7B/1E5C 85 1C
     DEY                              \ 1E7D/1E5E 88
+IF ORIGINAL = 0 AND MASTER = 1
+    JMP L1E14
+.tree_trunk_colour
+ELSE
     BNE L1E14                        \ 1E7E/1E5F D0 94
+ENDIF
     LDA #&08                         \ 1E80/1E61 A9 08
     JSR L1A65                        \ 1E82/1E63 20 65 1A
     LSR &1E                          \ 1E85/1E66 46 1E
@@ -2650,6 +2659,7 @@ ENDIF
     STA &0416                        \ 1E8B/1E6C 8D 16 04
     LDA &1E                          \ 1E8E/1E6F A5 1E
     STA &0417                        \ 1E90/1E71 8D 17 04
+.tree_trunk_main
     JSR L1EDE                        \ 1E93/1E74 20 DE 1E
     JSR L1F08                        \ 1E96/1E77 20 08 1F
     JSR L1EDE                        \ 1E99/1E7A 20 DE 1E
@@ -2662,6 +2672,7 @@ ENDIF
     JSR L1F08                        \ 1EAE/1E8F 20 08 1F
     JSR L1EF4                        \ 1EB1/1E92 20 F4 1E
     JSR L1ECB                        \ 1EB4/1E95 20 CB 1E
+.tree_done
     LDA #&FF                         \ 1EB7/1E98 A9 FF
     STA L31E7,X                      \ 1EB9/1E9A 9D E7 31
 .L1EBC
@@ -6840,8 +6851,10 @@ IF ORIGINAL = 0 AND MASTER = 1
     ASSERT P% <= BANK_JUMPS, "the bank's code reaches its JMPs"
     SKIPTO BANK_JUMPS
 IF banks = 2
+    JMP tree                         \ (tree2.6502)
     JMP point                        \ (point2.6502)
 ELSE
+    JMP tree_main
     JMP point_main
 ENDIF
     JMP bank_vduv

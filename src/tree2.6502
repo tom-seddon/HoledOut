@@ -1,0 +1,410 @@
+\ A tree, for two sideways RAM banks (INCLUDEd by bank2.6502): L1DBE's loop, X the tree, Y = 7 down to 1 for the layers, or 0
+\ if the game's code did the last of them; then the trunk. A layer is an outlined triangle from (x, y + H / 16) to (x - w, y - H / 8) and (x + w, y - H / 8), y then
+\ H / 8 lower and w H / 16 more for the next (y L31E7/L3247, x L32A7/L3307, H / 8 &0410, H / 16 &0418 and &1D, w &1B). With it
+\ all on the tables and not flat, each row of the span tables would come out as: min, the left edge's first pixel of the
+\ row, max, the right edge's, as neither edge passes the point's x. So both edges are stepped together, by run lengths (see edge2.6502), and
+\ each row filled as it comes. Others go to the game's code (tree_main), a layer at a time.
+
+tr_dy = &50                         \ the rows
+tr_row = &51                        \ the first row, the lowest
+tr_end = &52                        \ the row above the last
+tr_c = &53                          \ the point's x
+tr_l = &54                          \ the left edge: x, and its steps' dx DIV dy, dx MOD dy and what's left (u)
+tr_lq = &55
+tr_lr = &56
+tr_lu = &57
+tr_rq = &58                         \ the right's, its x fill_max
+tr_rr = &59
+tr_ru = &5A
+tr_y = &5B                          \ the base's y, 2 bytes
+tr_x = &5D                          \ the tree
+tr_n = &5E                          \ the layer
+tr_t = &5F
+
+\ A * 256 + tr_t, less 0-1023, to a pixel in A (by 4), or to off
+MACRO TREE_PIXEL off
+    CMP #&04
+    BCS off
+    LSR A
+    ROR tr_t
+    LSR A
+    LDA tr_t
+    ROR A
+ENDMACRO
+\ dx (A) by tr_dy to q and r, and u: where x moves at least as much as y a row's pixels are rounded up, else down
+MACRO TREE_SLOPE q, r, u
+    LDX #&00
+    CMP tr_dy
+    BCC steep
+.count
+    SBC tr_dy
+    INX
+    CMP tr_dy
+    BCS count
+    LDY #&00
+    BEQ set                          \ always
+.steep
+    LDY tr_dy
+    DEY
+.set
+    STX q
+    STA r
+    STY u
+ENDMACRO
+\ The row above (X), and its ends: to done if it's the end. C = 0 after, Y = the left's x
+MACRO TREE_NEXT done
+    DEX
+    CPX tr_end
+    BNE on
+    JMP done
+.on
+    LDA tr_lu
+    SEC
+    SBC tr_lr
+    BCS left
+    ADC tr_dy                        \ a pixel more; C = 1 after
+    STA tr_lu
+    LDA tr_l
+    ADC tr_lq
+    BCC left_x                       \ always
+.left
+    STA tr_lu
+    LDA tr_l
+    CLC
+    ADC tr_lq
+.left_x
+    STA tr_l
+    TAY
+    LDA tr_ru
+    SEC
+    SBC tr_rr
+    BCS right
+    ADC tr_dy
+    STA tr_ru
+    CLC
+    LDA fill_max
+    SBC tr_rq
+    BCS right_x                      \ always
+.right
+    STA tr_ru
+    LDA fill_max
+    SBC tr_rq
+.right_x
+    STA fill_max
+    CLC
+ENDMACRO
+
+.tree_trunk
+    JMP trunk
+.tree_off2
+    JMP tree_off
+.tree
+    CPY #&00
+    BEQ tree_trunk
+    STX tr_x
+    STY tr_n
+    JSR fill_colours
+    LDX tr_x
+    LDA L32A7,X
+    CLC
+    ADC &030C
+    STA tr_t
+    LDA L3307,X
+    ADC &030D
+    TREE_PIXEL tree_off2
+    STA tr_c
+    TAY                              \ 1-254: a span at 0 or 255 alone isn't drawn
+    BEQ tree_off2
+    INY
+    BEQ tree_off2
+.tree_layer
+    LDX tr_x
+    LDA L31E7,X                      \ the point's y
+    CLC
+    ADC &0418
+    TAY
+    LDA L3247,X
+    ADC &0419
+    STA tr_y
+    TYA
+    CLC
+    ADC &030E
+    STA tr_t
+    LDA tr_y
+    ADC &030F
+    TREE_PIXEL tree_off2
+    STA tr_dy
+    EOR #&FF
+    STA tr_end
+    LDA L31E7,X                      \ the base's
+    SEC
+    SBC &0410
+    STA tr_y
+    LDA L3247,X
+    SBC &0411
+    STA tr_y + 1
+    LDA tr_y
+    CLC
+    ADC &030E
+    STA tr_t
+    LDA tr_y + 1
+    ADC &030F
+    TREE_PIXEL tree_off3
+    STA tr_t
+    EOR #&FF
+    STA tr_row
+    LDA tr_dy
+    SEC
+    SBC tr_t
+    BEQ tree_off3
+    BCS tree_rises
+.tree_off3
+    JMP tree_off
+.tree_rises
+    STA tr_dy
+    LDA L32A7,X                      \ its ends
+    SEC
+    SBC &1B
+    TAY
+    LDA L3307,X
+    SBC &1C
+    STA tr_l
+    TYA
+    CLC
+    ADC &030C
+    STA tr_t
+    LDA tr_l
+    ADC &030D
+    TREE_PIXEL tree_off3
+    STA tr_l
+    LDA L32A7,X
+    CLC
+    ADC &1B
+    TAY
+    LDA L3307,X
+    ADC &1C
+    STA fill_max
+    TYA
+    CLC
+    ADC &030C
+    STA tr_t
+    LDA fill_max
+    ADC &030D
+    TREE_PIXEL tree_off
+    STA fill_max
+    LDA tr_y                         \ it's to be drawn here: y and w on
+    STA L31E7,X
+    LDA tr_y + 1
+    STA L3247,X
+    LDA &1B
+    CLC
+    ADC &1D
+    STA &1B
+    LDA &1C
+    ADC &1E
+    STA &1C
+    LDX view_row                     \ no higher than the view
+    DEX
+    CPX tr_end
+    BCC tree_rows
+    STX tr_end
+    CPX tr_row
+    BCS tree_next                    \ all above it
+.tree_rows
+    LDA tr_c
+    SEC
+    SBC tr_l
+    TREE_SLOPE tr_lq, tr_lr, tr_lu
+    LDA fill_max
+    SEC
+    SBC tr_c
+    TREE_SLOPE tr_rq, tr_rr, tr_ru
+    LDY tr_l
+    LDA tr_row
+    TAX
+    LSR A
+    BCS tree_odd
+    JMP tree_even_row
+.tree_odd
+    CLC
+    JMP tree_odd_row
+.tree_off                            \ this one by the game's code, which comes back for the next
+    LDX tr_x
+    LDY tr_n
+    JMP tree_main
+.tree_next
+    DEC tr_n
+    BEQ tree_layers_done
+    JMP tree_layer
+.tree_layers_done
+    LDX tr_x
+    JMP trunk
+
+.tree_even_right
+    LDY fill_ry
+    OUT_RIGHT fill_p, fill_even
+.tree_even_next
+    TREE_NEXT tree_next
+.tree_odd_row
+    OUT_SPAN fill_odd, RUN_TREE_ODD, tree_odd_next
+.tree_odd_right
+    LDY fill_ry
+    OUT_RIGHT fill_p, fill_odd
+.tree_odd_next
+    TREE_NEXT tree_next
+.tree_even_row
+    OUT_SPAN fill_even, RUN_TREE_EVEN, tree_even_next
+
+\ The trunk: L1E80's two triangles make a rectangle, from x - H / 32 to x + H / 32 and from y down to y - H / 8, less its first
+\ column and its top row.
+.trunk_off
+    LDX tr_x
+    JMP tree_trunk_main
+.trunk
+    LDA #&08
+    JSR L1A65
+    LSR &1E
+    ROR &1D
+    LDA &1D
+    STA &0416
+    LDA &1E
+    STA &0417
+    STX tr_x
+    LDA L31E7,X
+    CLC
+    ADC &030E
+    STA tr_t
+    LDA L3247,X
+    ADC &030F
+    TREE_PIXEL trunk_off
+    EOR #&FF
+    STA tr_end
+    LDA L31E7,X
+    SEC
+    SBC &0410
+    TAY
+    LDA L3247,X
+    SBC &0411
+    STA tr_y
+    TYA
+    CLC
+    ADC &030E
+    STA tr_t
+    LDA tr_y
+    ADC &030F
+    TREE_PIXEL trunk_off
+    EOR #&FF
+    STA tr_row
+    LDA L32A7,X
+    SEC
+    SBC &1D
+    TAY
+    LDA L3307,X
+    SBC &1E
+    STA tr_l
+    TYA
+    CLC
+    ADC &030C
+    STA tr_t
+    LDA tr_l
+    ADC &030D
+    TREE_PIXEL trunk_off2
+    STA tr_l
+    LDA L32A7,X
+    CLC
+    ADC &1D
+    TAY
+    LDA L3307,X
+    ADC &1E
+    STA tr_c
+    TYA
+    CLC
+    ADC &030C
+    STA tr_t
+    LDA tr_c
+    ADC &030D
+    TREE_PIXEL trunk_off2
+    CMP tr_l
+    BNE trunk_wide
+    JMP trunk_done
+.trunk_off2
+    JMP trunk_off
+.trunk_wide
+    TAX
+    LDY tr_l
+    LDA T_LO + 1,Y
+    STA tr_lq                        \ the first byte, from the row's start
+    LDA T_HI + 1,Y
+    STA tr_lr
+    LDA T_LC + 1,Y
+    CLC
+    SBC T_RC,X                       \ 4 - 4 * the bytes after the first
+    SEC
+    SBC #&04
+    EOR #&FF
+    CLC
+    ADC #&01
+    ASL A
+    BCS trunk_off2                   \ 32 or more
+    STA fill_ry                      \ the last byte
+    LDA T_LM + 1,Y
+    STA tr_lu
+    LDY fill_ry
+    BNE trunk_masks
+    AND T_RM,X
+    STA tr_lu
+.trunk_masks
+    LDA T_RM,X
+    STA tr_ru
+    JSR fill_colours
+    LDX view_row
+    DEX
+    CPX tr_end
+    BCC trunk_rows
+    STX tr_end
+.trunk_rows
+    LDX tr_row
+.trunk_row
+    CPX tr_end
+    BEQ trunk_done
+    BCC trunk_done                   \ (all above the view)
+    LDA tr_lq
+    CLC
+    ADC T_RL,X
+    STA fill_p
+    LDA tr_lr
+    ADC T_RH,X
+    STA fill_p + 1
+    TXA
+    LSR A
+    LDA fill_even
+    BCC trunk_colour
+    LDA fill_odd
+.trunk_colour
+    STA fill_this
+    LDY fill_ry
+    BEQ trunk_one
+    EOR (fill_p),Y
+    AND tr_ru
+    EOR (fill_p),Y
+    STA (fill_p),Y
+.trunk_whole
+    TYA
+    SEC
+    SBC #&08
+    TAY
+    BEQ trunk_one
+    LDA fill_this
+    STA (fill_p),Y
+    JMP trunk_whole
+.trunk_one
+    LDA fill_this
+    EOR (fill_p),Y
+    AND tr_lu
+    EOR (fill_p),Y
+    STA (fill_p),Y
+    DEX
+    JMP trunk_row
+.trunk_done
+    LDX tr_x
+    JMP tree_done

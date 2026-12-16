@@ -21,7 +21,9 @@ T_DIFH = &9000
 \ The fill's whole bytes, n of them after the first (&70): LDY #8 * n : STA (&70),Y down to n = 1, 4 bytes each, so
 \ from offset 256 - 4 * n, then off the end of the page into the last byte's code. From n = 32 the pointer is &72,
 \ a page on. Each run's end is in the next's page, whose first 8 bytes aren't used.
-RUN_WIDE = BANK2_CODE - &500        \ RTS at its end
+RUN_WIDE = BANK2_CODE - &700        \ RTS at its end
+RUN_TREE_EVEN = BANK2_CODE - &600   \ JMP to tree_even_right (tree2.6502)
+RUN_TREE_ODD = BANK2_CODE - &500    \ JMP to tree_odd_right
 RUN_OUT_EVEN = BANK2_CODE - &400    \ JMP to out_even_right
 RUN_OUT_ODD = BANK2_CODE - &300     \ JMP to out_odd_right
 RUN_ODD = BANK2_CODE - &200         \ JMP to fill_odd_right
@@ -168,6 +170,9 @@ ENDMACRO
 
 \ The fill: rows span_dirty_min (or the view's first) to span_dirty_max, each from its min + 1 to its max
 .L1B68
+    JSR fill_colours
+    JMP fill_rows
+.fill_colours
     LDA fill_pixels
     ORA fill_pixels + 1
     ORA fill_pixels + 2
@@ -178,6 +183,8 @@ ENDMACRO
     ORA fill_pixels + 6
     ORA fill_pixels + 7
     STA fill_odd
+    RTS
+.fill_rows
     LDX view_row
     CPX span_dirty_min
     BCS fill_first
@@ -224,14 +231,9 @@ MACRO OUT_RIGHT p, c                 \ Y = the last byte
     STA (p),Y
     LDX fill_row
 ENDMACRO
-MACRO OUT_ROW c, run, next
-    LDY &0E00,X
-    LDA &0F00,X
-    STA fill_max
-    CPY fill_max
-    BCS narrow
-.some
-    LDA T_LO,Y                       \ C = 0
+\ Row X's span, Y its min, fill_max its max; C = 0
+MACRO OUT_SPAN c, run, next
+    LDA T_LO,Y
     ADC T_RL,X
     STA fill_p
     LDA T_HI,Y
@@ -252,15 +254,6 @@ MACRO OUT_ROW c, run, next
     LDA c
 .go
     JMP run
-.narrow
-    BNE none                         \ no span
-    CPY #&FF
-    BEQ none
-    CLC
-    TYA
-    BNE some                         \ just the two outline pixels (min = max = 0: no span)
-.none
-    JMP next
 .special
     CMP #4
     BEQ one
@@ -285,7 +278,25 @@ MACRO OUT_ROW c, run, next
     JMP next
 .wide
     LDX c
-    JMP out_wide
+    JSR out_wide
+    JMP next
+ENDMACRO
+MACRO OUT_ROW c, run, next
+    LDY &0E00,X
+    LDA &0F00,X
+    STA fill_max
+    CPY fill_max
+    BCC some
+    BNE none                         \ no span
+    CPY #&FF
+    BEQ none
+    CLC
+    TYA
+    BNE some                         \ just the two outline pixels (min = max = 0: no span)
+.none
+    JMP next
+.some
+    OUT_SPAN c, run, next
 ENDMACRO
 
 .out_even_right
@@ -330,12 +341,7 @@ ENDMACRO
     JSR RUN_WIDE
     LDY fill_ry
     OUT_RIGHT fill_p2, fill_this
-    TXA
-    LSR A
-    BCS out_wide_odd
-    JMP out_even_next
-.out_wide_odd
-    JMP out_odd_next
+    RTS
 
 INCLUDE "edge2.6502"
 
@@ -583,6 +589,7 @@ NEXT
     JMP div2_low
 
 INCLUDE "point2.6502"
+INCLUDE "tree2.6502"
 
 \ The tables, once, from the start-up
 .bank_init
@@ -679,6 +686,10 @@ INCLUDE "point2.6502"
     STA RUN_OUT_ODD + &100,X
     LDA init_jumps + 6,X
     STA RUN_ODD + &100,X
+    LDA init_jumps + 9,X
+    STA RUN_TREE_EVEN + &100,X
+    LDA init_jumps + 12,X
+    STA RUN_TREE_ODD + &100,X
     DEX
     BPL init_jump
     \ the squares: f(0) = 0, f(n) = f(n - 1) + n DIV 2
@@ -732,6 +743,8 @@ INCLUDE "point2.6502"
     STA RUN_WIDE,X
     STA RUN_OUT_EVEN,X
     STA RUN_OUT_ODD,X
+    STA RUN_TREE_EVEN,X
+    STA RUN_TREE_ODD,X
     STA RUN_ODD,X
     STA RUN_EVEN,X
     INX
@@ -740,3 +753,5 @@ INCLUDE "point2.6502"
     JMP out_even_right
     JMP out_odd_right
     JMP fill_odd_right
+    JMP tree_even_right
+    JMP tree_odd_right
