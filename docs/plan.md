@@ -513,6 +513,33 @@ workspace made at the start.
 - Not in the table: `bank_init`, 308 bytes, which makes the tables and the runs of code, and is needed by any of them.
 - The middle way (below) can't have everything: a packed course is 6.9-10K, so most of this would have to go.
 
+### For later: what's left in the set-up and drawing (Tom, 2026-12-16: noted, not to be done for now)
+
+Tom has played the two-bank build: "really good, and noticeably faster to redraw", the trees above all, and more than good enough for now.
+Worth another look some time, in case there are surprises.
+
+Hole 1's set-up and drawing from the tee on swr2, the load and the club menu's wait (0.28 s) left out, is 1.89 s: trees 0.51, edges 0.31,
+the other fills 0.24, points to the screen 0.10, the panel's bottom row 0.08, divide 0.07, interrupts 0.07, the span tables' clear 0.04,
+the background 0.03, the trees' sort 0.02, the panel's clears 0.02; the rest, some 0.4, is the panel's text, the perspective's
+other sums and the lists of points and shapes, in small pieces.
+
+Candidates, with the most each could save (nothing built):
+- The panel's bottom row (`L2D89`, `L2D8E`): 64 characters through the MOS, 0.08 s. Most of it could go.
+- `point_done` (`src/holedout.6502`), after each point: 0.05 s. The span tables' clear (`span_clear_loop`): 0.04 s, perhaps half with blocks of 8
+  unrolled, ~80 bytes. Perhaps 0.1-0.15 s for these and the bottom row together.
+- Trees and edges are the biggest parts still, but have had their big gains. In edges, the first edge of a triangle without
+  its compares was put at 0.026 s before the trees had their own code, so less now. Continued triangles (`&F6`)
+  aren't used in the views, so there's nothing to save there.
+- Not drawing, but a wait: `club_pace` also runs after the club menu's first drawing, 0.28 s from the finished view to the first
+  poll of the keys. Skipping that first one would let a player start sooner.
+- Room for any of it: see "Room" above; the general multiply and divide could go for 391 bytes more.
+
+`tools/view_profile.mjs` misleads here: the runs of code `bank_init` makes are below &A000 now (&9600-&9CFF), and it counts them
+as "MOS from" the bank's label that called them (`L1B53`, `L1B68`, `tree_...`). The times above have that put right; its `own`
+range and label filter want to start at &9600 for two banks before it's used again.
+
+After a shot the longest wait is now the ball's flight, not the drawing: "The ball could fly faster still", above.
+
 ### To weigh up later: one bank for speed only (Tom, 2026-12-15)
 
 Now one bank holds the course and some of the speed-ups, and two the course and all of them. Instead, one bank could hold
