@@ -1,8 +1,8 @@
 // What each of C.CB's speed-ups saves, as docs/plan.md's ledger has it: the time from a hole's set-up to its
 // view from the tee (its load left out), over 7 holes a course, with every speed-up on, with each one off ("left out"), with
 // only each one on ("alone") and with all off. One is turned off by pointing its JMP in the bank, or its place in the
-// main code, back at the code it replaced, which is still there. The fill isn't measured: its old code
-// went with the old 1-bank build (2026-12-16), and what it saved is in docs/plan.md.
+// main code, back at the code it replaced, which is still there. The fill isn't measured, as the
+// code it replaced is gone.
 // usage: node tools/ledger.mjs [COURSE...]      COURSE as in the game's menu, default 1 4 6; a process for each
 //        DIR=build: where the build is (make disc)
 import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
