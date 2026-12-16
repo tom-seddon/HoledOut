@@ -46,6 +46,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `make disc`: `build/disc/holedout.ssd`, the improved game with all six courses, `DISC_TRACKS` (default 40) tracks.
   C.CD, C.CB, C.SWR and C.SW2 are packed on it (`tools/mkcode.py`); FFEE (`unpack_file`, `load_bank`) unpacks them for
   the front end.
+- `ONE_BANK_PERF=1` (any target; default 0): 1-bank-perf, two banks' renderer on a machine with one bank, each hole off the disc, in place
+  of 1-bank, which has the course resident. `MAX_BANKS=1`: use one bank even where there are more (a Master).
 - `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes
   inserted before `L1143`, so nearly everything moves, then plays hole 1 on a Model B and a Master and compares the
   view with the original disc's. Run it after changing the source in ways the byte-for-byte check can't cover. It only

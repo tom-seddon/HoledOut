@@ -8,7 +8,7 @@ next steps, and should be kept current (cut what's done, add what's decided).
 course's sideways RAM bank) and `two-bank` (the two-bank build, `C.SW2`, with every speed-up in the ledger) the latest. Nothing is
 pushed unless Tom asks.
 
-**The full check** last passed at d0411b0, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed at d0411b0, `main`'s last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
@@ -16,7 +16,7 @@ pushed unless Tom asks.
 **Next, in order** (Tom, 2026-12-16):
 
 1. **`make load_times` mended**, on a branch of its own, and the loads timed on the builds there are.
-2. **1-bank-perf**, on a branch of its own ("To weigh up later: one bank for speed only", below), with a disc for Tom to play, on a real
+2. **1-bank-perf**: built on `one-bank-perf`, an option off by default ("1-bank-perf", below), with discs for Tom to play, on a real
    Master too. Not to be merged until he has.
 3. Then, knowing where everything lies: what 2-bank-perf adds, and perhaps **the rest of the ball's blinking** (the top of a full drive:
    "The ball's flight", below), by plotting the ball directly from the bank. Tom: a possible thing for later, dealt with either way then.
@@ -462,7 +462,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   work 0.07. And the points and edges were sped up for one bank too. After a shot, much of the time is the ball's
   flight, paced on purpose.
 - **Room now** (2026-12-16): C.CD 0 bytes (since the flight's change), DRIVER 1, one bank's `C.SWR` 38. Two banks: about 1K of the bank: 798 bytes before its JMPs in `C.SW2`'s 35 pages (`BANK2_PAGES`), and 192 below its generated code.
-  C.CB's main code has 115 bytes, the disc 32 sectors (364 of 396 used).
+  C.CB's main code has 115 bytes (79 with `ONE_BANK_PERF`), the disc 32 sectors (364 of 396 used).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SWR and C.SW2 are packed (2,558 -> 1,651 and 3,326 -> 1,963 bytes), load at &3000, where the picture
   then goes, with every colour black, and unpack straight into the bank. Before, the start-up loaded the file over the
@@ -570,6 +570,32 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   11.38 / 9.61 / 7.84; from the tee as before.
 - Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so **C.CD has none free now**; C.CB's main code 115.
 
+### 1-bank-perf (2026-12-16, branch `one-bank-perf`)
+
+- `make disc ONE_BANK_PERF=1`: a machine with one bank gets `C.SW2`, two banks' renderer, whole, and each hole comes off the disc, as on a
+  32K B. With two banks nothing is different, and `C.SWR` isn't on the disc. Off by default, and then the disc is the same as without
+  the option, byte for byte. C.CB is one file for one bank and two still: it loads holes when its two banks are the same one
+  (`L2F0B`, `load_hole`). 36 bytes, so C.CB's main code has 79 free.
+- `MAX_BANKS=1` uses one bank even where there are more, to try the one-bank builds, either of them, on a Master.
+- It is faster than 1-bank everywhere, the holes' loads too, as the set-up and drawing after a load save more than it takes. Seconds, in jsbeeb:
+
+  | on a B with one bank | 1-bank | 1-bank-perf | 2-bank (two banks) |
+  |---|---|---|---|
+  | a hole's load, the drive stopped before (Cone / Owlet) | 0.01 | 2.33 / 2.57 | 0.01 |
+  | from the load to the club menu (Cone / Owlet) | 4.94 / 4.74 | 4.32 / 4.48 | 2.00 / 1.93 |
+  | after a shot, the flight with it (`make views`) | 9.64 | 7.85 | 7.83 |
+  | last answer to hole 1's first triangle | 3.39 | 1.43 | 2.43 |
+
+  What it costs is needing the disc in the drive through the round. What's below put the loads at ~41 s a round against the redraws'
+  saving: that left out the saving on each hole's first view, which pays for them.
+- So 2-bank's lead over it is the loads: ~2.4 s a hole, ~43 s a round, and no disc needed after the menu.
+- Checked (7019f2e): `make views` and `make rounds` whole (2,160 views, 3,040 round screens the same), and again on a Master with
+  `MAX_BANKS=1` (540 and 760); `make bank_check`, `shift_test`, `flight_check.mjs` on swr1 and swr2, `triangle_check` on swr1. Run any
+  of them with `ONE_BANK_PERF=1`. A Master held to one bank: 2.93 s from the tee, 7.85 after a shot.
+- The discs for Tom (`build/work/discs`): `holedout-1bank-perf.ssd` and `holedout-1bank.ssd` (both `MAX_BANKS=1`), and `holedout-2bank.ssd`,
+  the default, 2-bank where there are two banks.
+- If it replaces 1-bank: make it the only way, and `C.SWR` can go, with the bank code that only 1-bank uses and its build.
+
 ### To weigh up later: one bank for speed only (Tom, 2026-12-15)
 
 The names (Tom, 2026-12-16): **1-bank** and **2-bank** are the builds there are, both with the course resident, 2-bank with more of the
@@ -580,6 +606,8 @@ Now one bank holds the course and some of the speed-ups, and two the course and 
 only the faster renderer (what two banks have now, `C.SW2`), each hole loading from disc as on a 32K B; two banks would then
 add the resident course, so no loading during a round, and whatever further speed-ups need the room. Each version would
 still use its RAM for something the player notices.
+
+(Built since, for one bank: "1-bank-perf", above, where the real times are. What follows is the case for it, as it was made.)
 
 - For: redraws come in play, with the player watching; a hole's load comes between holes, where players pause anyway.
   Two players on a par 75 course: some 150 redraws against 18 loads.
