@@ -42,10 +42,10 @@ STRIP_SAVE = (KIT_ROW + 1) * SCREEN_ROW - SCREEN_VIEW   \ from a row's panel col
 COURSE_HOLE = COURSE_CODE
 COURSE_BANK = COURSE_CODE + 3
 
-\ Zero page the loading borrows: the NMI workspace, which the filing system uses only during a disc operation.
-\ To look at again for Econet: its NFS may keep an NMI handler installed between file operations, and that could use
-\ these bytes at any time.
-LOAD_ZP = &A0                       \ 8 bytes
+\ Zero page the loading borrows: the filing system's scratch, &B0-&BF, which any filing system call may overwrite (so
+\ may OSWRCH or OSRDCH with a *SPOOL or *EXEC file open), so nothing is kept here across a call. Not the NMI workspace,
+\ &A0-&A7: Econet's NMI code may use that at any time. The game has &B0 and &B7-&BF, but sets &B0 and &B7 after a load.
+LOAD_ZP = &B0                       \ 8 bytes
 
 \ With sideways RAM (C.CB), a bank has the renderer and the rest of the faster code (render.6502 and bank2.6502, the file
 \ C.SW2), with its tables below it. The front end puts it there, before the title picture (ffee.6502's load_bank): it is

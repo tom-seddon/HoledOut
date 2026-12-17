@@ -37,12 +37,38 @@ in OS 1.20 and 2.00 (`src/boot.6502` says how) that MOS 3.20 and 5.10 don't have
 
 The ball's flight is 20 to 100 ms a step, as the player chooses ("The ball's speed, the player's choice", below).
 
+**Econet** (Tom, 2026-12-17; branch `econet`, on top of `version-number`): the game loaded from a file server. Not a must; dropped if it's too much trouble. With
+sideways RAM only: the 32K B has nowhere to put the span tables. "Econet", below, has what it uses and the steps.
+
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
 sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", and the
 last full check's means) and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
 
 **Open ends:** jsbeeb 3.4.0 is out and 3.2.0 is pinned: changing it means recording everything
 in `recordings/` again.
+
+## Econet (branch `econet`)
+
+What the network ROM uses, logged in jsbeeb with its emulated Level 3 file server (`econet: true`): start-up, logon, `*CAT`, `*SAVE`, `*LOAD`, `BGET`, `*INFO`.
+Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
+
+| | Model B (NFS 3.60) | Master (ANFS 4.25) | the game there |
+|---|---|---|---|
+| Zero page | &97, &98, &9A-&9F | &97-&9F | &90-&93, &95-&9F |
+| NMI | &A0-&A7, &0D00-&0D67 | &A0-&A7, &0D00-&0D72 | none now |
+| Shared workspace | &0E00-&0FFF | &0B00-&0CFF | the span tables, &0E00-&0FFF; spt's end and the players, &0B00-&0BFF |
+| Private workspace | &1000-&11FF (&1900-&1AFF with a DFS) | HAZEL | the code, from &1100 |
+
+- On a B, loads and saves need &0D00-&0D67 and parts of &0E00-&0E36 kept between calls; &0F00 is mostly a buffer. They never touched the private pages
+  after start-up (changing filing system does).
+- **Done: the unpackers' zero page is &B0-&B7** (Tom's idea), not &A0-&A7, which Econet's NMI code may use at any time. &B0-&BF is filing system scratch: any
+  call may overwrite it, as may OSWRCH or OSRDCH with a `*SPOOL` or `*EXEC` file open, so nothing is kept there across one. Tried the other way about, rubbish in it before every
+  call: DFS 1.20, the 1770 DFS, the Master's DFS, NFS and ANFS all still saved, loaded and read right.
+- To do, with sideways RAM: &96-&9F moved below &90. Free there in C.CB (no operand names them and nine rounds' first four holes never touched them): &03, &1F, &2E-&2F,
+  &3C-&3F, &4D-&4E, &64, &83, so 12 bytes, 10 wanted; &96-&99 is a constant the front end sets.
+- To do: the span tables and then &0B00-&0BFF into the renderer's bank: 768 bytes of its 870 or so. The ball's check against a tree (`L3076` on) reads the tables from main RAM.
+- To do: the game's files on the emulated server, and a round played from it; the front end's use of memory hasn't been looked at.
+- To watch: the code from &1100 is in a B's private pages. Moving it up a page wants 256 bytes of main RAM; 251 are free.
 
 ## The goal
 
@@ -146,7 +172,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   hole now loads in ~2.3 s rather than ~4.1 s), master 19.40 s -> 11.94 s. After a shot, unchanged by
   the loader: b 20.81 s, master 21.09 s.
 - Room after this: C.CD 75 bytes free below &4100, C.CB 48. The loading code is in the game (below &4100), not the
-  stack page; the loading borrows zero page &A0-&A7 (the NMI workspace) and the menu &9F.
+  stack page; the loading borrows zero page &A0-&A7 (the NMI workspace; &B0-&B7 since `econet`) and the menu &9F.
 
 ## More on `loader`, and the fixes after it (merged into `main`)
 
@@ -222,8 +248,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   check a log's date before reading anything into it. `view_check.sh` now stamps each run's views with the harness
   and emulator that made them (`stamp`), and makes the original's again when that changes, rather than comparing
   with views an older `views.mjs` played.
-- Econet: the loading borrows the NMI workspace (&A0-&A7) between filing system calls. Econet's NFS may keep an NMI
-  handler installed between file operations, so look at this again if Econet matters (noted in `src/layout.6502`).
+- Econet: the loading borrowed the NMI workspace (&A0-&A7) between filing system calls; since `econet` it's &B0-&B7 ("Econet", below).
 - The extend-the-shift-test item below now covers `ORIGINAL = 0`'s new code too: it only runs hole 1 of the original.
 
 ## Done on `maths` (merged into `main`): speed for the 32K B within its RAM

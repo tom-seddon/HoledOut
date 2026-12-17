@@ -293,11 +293,11 @@ ENDIF
 SCREEN_START = &3000
 SCREEN_END = &3000 + 19 * 640       \ the picture: 19 rows of MODE 1
 ASSERT LO(SCREEN_START) = 0
-zxsrc = &A0                         \ as the course files' (layout.6502's LOAD_ZP): the game's own, &00-&8F, is set up
-zxdst = &A2                         \ before the game is unpacked
-zxofs = &A4
-zxbit = &A5
-zxwrk = &A6
+zxsrc = &B0                         \ as the course files' (layout.6502's LOAD_ZP): the game's own, &00-&8F, is set up
+zxdst = &B2                         \ before the game is unpacked
+zxofs = &B4
+zxbit = &B5
+zxwrk = &B6
 INCLUDE "zx02.6502"
 ENDIF
 .FFEE_end
