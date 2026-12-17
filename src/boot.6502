@@ -166,6 +166,8 @@ ELSE
 \ game's screen and its VDU settings, as the original's lines 260-320 left them, and R%. Those lines drew the status
 \ panel, 2.2 s of it; now the game's file has it drawn. 460-480: a box of an odd height (the skill levels' 7, the
 \ courses' 9, the options' 7 and a row a player) has its last row at the bottom; the original's were rounded down to even.
+\ 530: INKEY(255), not 300: OS 1.20 and 2.00 read the countdown (&2B1-&2B2) low byte first, so when the interrupt takes it
+\ from &0100 to &00FF between the two they can see 0, and a wait of 256 or more ends 2.55 s early (1 in 20 on a B).
 \ 195: the ball's speed, D%, 1 (the original's, 100 ms a step of its flight) to 5 (20 ms). &82 has the frames a step, less 1, which R%
 \ copies to &62 for the game's start-up. Four players' options box has no blank line under the question: 11 rows would reach the title picture.
 \ 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way it is one packed file, with
@@ -240,7 +242,7 @@ BASIC
   500IFA%=127ANDLENA$>0A$=LEFT$(A$,LENA$-1):VDU127
   510A%=A%AND223:IFA%>64ANDA%<91ANDLENA$<6 VDUA%:A$=A$+CHR$A%
   520VDU7:UNTIL0
-  530IFA$=""A$=N$(N%):N%=N%+1:B$="I'LL CALL YOU "+A$+" FOR THIS GAME":PROCin(0,B$,2,0,0,0):VDU7:A%=INKEY(300)
+  530IFA$=""A$=N$(N%):N%=N%+1:B$="I'LL CALL YOU "+A$+" FOR THIS GAME":PROCin(0,B$,2,0,0,0):VDU7:A%=INKEY(255)
   540=A$
   580DEFPROCcode:*L.FFEE 900
   590S%=FNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.R%:LDA#0:LDX#&1F:.mp2l:STA&380,X:DEX:BPLmp2l:LDX#&6F:.mp3l:STA0,X:DEX:BPLmp3l:LDX#15:.mp1l:LDA&80,X:STA&60,X:DEX:BPLmp1l:LDX#cb MOD256:LDY#cb DIV256:LDA#17:JSR&A51

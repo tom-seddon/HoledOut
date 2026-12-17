@@ -25,14 +25,15 @@ of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 - **The ball's flight smoother, not faster**: at the slower speeds, the same flight in more places, the ball drawn between steps too. The pace of play
   must be the same on every machine (Tom; only the drawing of the course may differ).
 - **LOST BALL's and HOLE IN ONE's flash** takes 1.04-1.06 s on a 32K B and 0.90-0.94 with sideways RAM ("Fixes from play", below): the pace should be the same.
-- **"I'LL CALL YOU JOHN" is now and then up for 0.44 s, not 3** (seen on a B, with and without the version number): `INKEY(300)` in `FNinput` (`src/boot.6502`) can end
-  as the MOS's countdown (&2B1-&2B2) goes from &0100 to &00FF, its two bytes not being read at once. A wait of 255 or less can't.
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
 **Version number** (Tom, 2026-12-17; branch `version-number`): the front end shows it at the bottom right with its first question, and it goes
 once that's answered. It is `VERSION` in `src/boot.6502`, "1.0" until Tom says otherwise. Checked with `make`, `make views_short`, `make bank_check`
 and `make brk_check`, and looked at on all four machines; the full check hasn't been run since.
+
+**"I'LL CALL YOU JOHN"** (same branch): up for 2.55 s, `INKEY(255)`, not 3. About 1 in 20 of the original's `INKEY(300)`s on a B end after 0.44 s, a bug
+in OS 1.20 and 2.00 (`src/boot.6502` says how) that MOS 3.20 and 5.10 don't have. Any other wait of 256 or more would have it too.
 
 The ball's flight is 20 to 100 ms a step, as the player chooses ("The ball's speed, the player's choice", below).
 
