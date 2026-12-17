@@ -4,11 +4,11 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-17):** `main` has everything up to the faster score card (`score-card`) and the start in one go (`one-start`), which Tom has
-looked at and likes. On `ball-blink` (with `notes-later`'s notes), checked and for Tom to try: the ball no longer blinks at the top of a drive. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+**Where things stand (2026-12-17):** `main` has everything, up to the faster score card (`score-card`), the start in one go (`one-start`) and the
+ball no longer blinking at the top of a drive (`ball-blink`), all of which Tom has tried and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at 7f13d3b on `ball-blink`, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed at 7f13d3b, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
@@ -497,7 +497,7 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   | swr2 | 21 / 23% | 1 / 9% | 1% / - | 1 / 9% | 1 / 12% |
 
 - What blinking was left was a full drive at the very top of the view, some 7 steps on a B and 24 with sideways RAM (the tool counts 11-12 more that
-  aren't: see its first lines). **Ended on 2026-12-17 (branch `ball-blink`)** in every build. Timed against the beam (lines of the view, 0 its top; the drive's
+  aren't: see its first lines). **Ended on 2026-12-17 (branch `ball-blink`, merged)** in every build; Tom has tried it and it looks good. Timed against the beam (lines of the view, 0 its top; the drive's
   highest ball is at line 14): a step makes six PLOTs, the ball rubbed out, the shadow rubbed out, what's under the shadow kept, under the ball kept, the shadow
   drawn, the ball drawn. Through OSWRCH each took 0.85-0.95 ms: the ball went at line -60 and was back at 18 on a B, 30-35 with C.CB. `L284A` now
   works out the pixels and calls `L34ED` directly (Tom's suggestion), about 0.6 ms, and all six end between lines -12 and 0.
