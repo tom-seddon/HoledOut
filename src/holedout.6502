@@ -7593,7 +7593,7 @@ ENDIF
 ENDSECTION
 
 \ The start-up (ORIGINAL = 0), in the game's file with all it needs (layout.6502, START_PANEL on), entered from the front
-\ end's R% with the display off, the course in menu_course and the players' details at &0BE0. The original's front end
+\ end's R% with the display off, the course in menu_course and the players' details at FRONT_PLAYERS. The original's front end
 \ loaded spt and DRIVER, which entered C.CD, and drew the panel itself. (A section can't be in an IF, so the original
 \ builds write it too, empty.)
 SECTION start, org = START_CODE, guard = START_STRIP, filename = "START"
@@ -8005,14 +8005,12 @@ IF ORIGINAL = 0
     STA &FE01
     BNE menu_go                      \ always
 .menu_first                          \ the first round: the front end has asked, menu_course is the course and the display is off
-IF MASTER
-    LDX #&1F                         \ the players' details, from where the front end left them (&0BE0)
+    LDX #&1F                         \ the players' details, from where the front end left them (FRONT_PLAYERS)
 .menu_players
-    LDA &0BE0,X
+    LDA FRONT_PLAYERS,X
     STA PLAYERS,X
     DEX
     BPL menu_players
-ENDIF
     LDA #LO(VIEW_V)                  \ (the start-up's work, which has no room for it; not the front end's, as BASIC uses &3C)
     STA view_v
     LDA #HI(VIEW_V)

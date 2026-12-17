@@ -99,6 +99,16 @@ MENU_SIZE = HOLE_PAGES * 256
 \                        done with by the time a course file loads over it.
 \   START_CHARS          the definitions of characters 128 to 158, then spt (&900) and DRIVER (&426)
 START_PANEL = &4400
+\ The improved front end's FFEE (ffee.6502), from &0900: the loading, called by the BASIC (boot.6502) and R%.
+FFEE_SCREEN = &0900                 \ load and unpack SCREEN, the title picture
+FFEE_UNPACK = &0903                 \ unpack_file: load the packed file named at XY and unpack it to page A
+FFEE_BANK = &0906                   \ load_bank: C.SW2 into sideways RAM
+FFEE_LOOK_UP = &0909                \ read the catalogue entry of the file named at XY
+\ The players' details (8 bytes a player, 4 players), from the front end to the game: in the view of the screen's last
+\ row, where line 265 puts them after its MODE 1, and which neither the game's unpacking nor its start-up writes;
+\ menu_first copies them to PLAYERS (holedout.6502). The original's front end left them at &0BE0, ANFS's on a Master.
+FRONT_PLAYERS = &7D80
+ASSERT FRONT_PLAYERS = &3000 + 31 * SCREEN_ROW
 START_CODE = &5080
 START_CHARS = &5300
 START_STRIP = STRIP_FIRST + ((START_CODE - STRIP_FIRST) DIV SCREEN_ROW + 1) * SCREEN_ROW  \ the panel's strip in rows 4 and 5

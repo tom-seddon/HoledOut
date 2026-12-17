@@ -75,7 +75,7 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
 - **Done: C.CB uses neither &0E00-&0FFF nor &0B00-&0BFF.** The span tables (`SPAN_MIN`, `SPAN_MAX`; &0E00 and &0F00 in C.CD) are at &9600-&97FF in the bank,
   `BANK_SPAN`, below the runs of code `bank_init` makes: `C.SW2` is 33 pages now, not 35, so the runs and the code are 2 pages higher. The main code's
   uses (the sprite flipping, `L30A6`'s water check) read them there, as the bank is paged in whenever the main code runs. The players' details (`PLAYERS`)
-  are at &95E0, copied from &0BE0 by `menu_first`; the score card reaches them through a pointer it sets to &0BD8 (`L3621`, two immediates, now
+  are at &95E0, copied by `menu_first` from where the front end leaves them (now `FRONT_PLAYERS`, below); the score card reaches them through a pointer it sets to &0BD8 (`L3621`, two immediates, now
   `PLAYERS - 8`), which only `make rounds` caught: its names stayed in the front end's order while the scores were sorted. spt's last 224 bytes, its two sprites at &0B00 and &0B80, are in C.CB's main code (`spt_b`, which
   `tools/mkcode.py` fills from spt), and the start-up copies only spt's first two pages. Room left: the bank 167 bytes above its code and 160 below the
   players (&9540-&95DF); C.CB's main code 27; its start-up 12.
@@ -91,10 +91,13 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
     details at &0BE0-&0BFF (8 a player), which C.CD reads there and C.CB's `menu_first` copies.
   - A B (NFS's &0E00-&0FFF): nothing. Its private pages (&1000-&11FF, or &1900-&1AFF with a DFS) are under the BASIC program, which `!BOOT` puts at
     &1100 (OSHWM), and later the game; NFS didn't read them after its start-up in the logged operations, so this is "to watch", as for the game.
-  - The fix suggested (not built): FFEE keeps only the loading (`look_up`, `screen`, `unpack_file`, `load_bank`, ZX02: 320 bytes, so &0900-&0A3F), and the text
-    printer (334 bytes, the original's &0900-&0A4D, BASIC's `CALL Q%`) goes in `!BOOT` after its BASIC, with `LOMEM` above it: nothing but BASIC calls it, and
-    nothing after R%. The players are kept in a `DIM`med block while BASIC asks, and line 265 copies them, after its MODE 1, into the view of the screen's
-    last row (&7D80), which neither the game's unpacking (to &5AA8) nor its start-up writes; `menu_first` copies them from there to `PLAYERS` (&0BE0 in C.CD).
+  - **Fixed** (2026-12-17): FFEE is only the loading (`screen`, `unpack_file`, `load_bank`, `look_up`, the ZX02 depacker: &0900-&0A3F, guard &0B00; the
+    entry points are `FFEE_*` in `layout.6502`). The text printer (`src/printer.6502`, the original's &0900-&0A4D, BASIC's `CALL Q%`) is in `!BOOT` after its
+    BASIC, with `LOMEM` above it (lines 10 and 120: `CLEAR` puts LOMEM back to TOP). The players' details are in a `DIM`med `W%` while BASIC asks; line
+    265, after its MODE 1, copies them to `FRONT_PLAYERS` (&7D80, the screen's last row), and `menu_first` copies them from there to `PLAYERS` in both
+    builds, before anything else writes there (watched on b, swr1 and master). Logged again: nothing the front end runs (BASIC, FFEE, R%, the MOS)
+    writes &97-&A7, &0B00-&0CFF, &0D00-&0D7F or &0E00-&0FFF on a B or a Master, the DFS's own work aside.
+  - Not supported: a Master on Econet with no free sideways RAM bank, which gets C.CD (&0B00-&0BFF: the sprites and the players) (Tom, 2026-12-17).
 - To do: the game's files on the emulated server, and a round played from it; the front end's use of memory hasn't been looked at.
 - To watch: the code from &1100 is in a B's private pages (&1000-&11FF, or &1900-&1AFF with a DFS too). The logged loads didn't need them, but moving the code up a page
   would want 256 bytes of main RAM, and C.CB has 27 now.

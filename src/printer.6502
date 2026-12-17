@@ -1,0 +1,159 @@
+\ FFEE's text printer: CALL it with the character in A (the BASIC front end's Q%). The original's, at &0900 in FFEE;
+\ the improved front end has it in !BOOT, after its BASIC (boot.6502). Comments give the original address and bytes.
+
+.L0900
+    TAY                               \ 0900 A8
+    TXA                               \ 0901 8A
+    PHA                               \ 0902 48
+    LDX #&0E                          \ 0903 A2 0E
+.L0905  \ from 090C
+    LDA L0A2F,X                       \ 0905 BD 2F 0A
+    JSR OSWRCH                        \ 0908 20 EE FF
+    DEX                               \ 090B CA
+    BPL L0905                         \ 090C 10 F7
+    CPY #&1F                          \ 090E C0 1F
+    BEQ L097F                         \ 0910 F0 6D
+    BCC L0970                         \ 0912 90 5C
+    JSR L098B                         \ 0914 20 8B 09
+    TYA                               \ 0917 98
+    CMP #&30                          \ 0918 C9 30
+    BCC L0954                         \ 091A 90 38
+    BNE L0920                         \ 091C D0 02
+    LDA #&4F                          \ 091E A9 4F
+.L0920  \ from 091C
+    CMP #&36                          \ 0920 C9 36
+    BCC L0948                         \ 0922 90 24
+    CMP #&41                          \ 0924 C9 41
+    BCS L0948                         \ 0926 B0 20
+    ADC #&02                          \ 0928 69 02
+    AND #&07                          \ 092A 29 07
+    ASL A                             \ 092C 0A
+    ASL A                             \ 092D 0A
+    ASL A                             \ 092E 0A
+    TAX                               \ 092F AA
+    LDY #&08                          \ 0930 A0 08
+    LDA #&17                          \ 0932 A9 17
+    JSR OSWRCH                        \ 0934 20 EE FF
+    LDA #&9F                          \ 0937 A9 9F
+    JSR OSWRCH                        \ 0939 20 EE FF
+.L093C  \ from 0944
+    LDA L09F7,X                       \ 093C BD F7 09
+    JSR OSWRCH                        \ 093F 20 EE FF
+    INX                               \ 0942 E8
+    DEY                               \ 0943 88
+    BNE L093C                         \ 0944 D0 F6
+    LDA #&60                          \ 0946 A9 60
+.L0948  \ from 0922 0926
+    CMP #&3B                          \ 0948 C9 3B
+    BCS L094E                         \ 094A B0 02
+    ADC #&2A                          \ 094C 69 2A
+.L094E  \ from 094A
+    CLC                               \ 094E 18
+    ADC #&3F                          \ 094F 69 3F
+    JSR OSWRCH                        \ 0951 20 EE FF
+.L0954  \ from 091A
+    INC &79                           \ 0954 E6 79
+    LDA &79                           \ 0956 A5 79
+    CMP #&0A                          \ 0958 C9 0A
+    BNE L0962                         \ 095A D0 06
+    INC &7A                           \ 095C E6 7A
+    LDA #&00                          \ 095E A9 00
+    STA &79                           \ 0960 85 79
+.L0962  \ from 095A 0979 097D 0988
+    LDX #&0A                          \ 0962 A2 0A
+.L0964  \ from 096B
+    LDA L0A3E,X                       \ 0964 BD 3E 0A
+    JSR OSWRCH                        \ 0967 20 EE FF
+    DEX                               \ 096A CA
+    BPL L0964                         \ 096B 10 F7
+    PLA                               \ 096D 68
+    TAX                               \ 096E AA
+    RTS                               \ 096F 60
+.L0970  \ from 0912
+    TYA                               \ 0970 98
+    LDX &77                           \ 0971 A6 77
+    STA &79,X                         \ 0973 95 79
+    BNE L097B                         \ 0975 D0 04
+    INC &77                           \ 0977 E6 77
+    BNE L0962                         \ 0979 D0 E7
+.L097B  \ from 0975
+    DEC &77                           \ 097B C6 77
+    BEQ L0962                         \ 097D F0 E3
+.L097F  \ from 0910
+    JSR OSWRCH                        \ 097F 20 EE FF
+    LDA #&00                          \ 0982 A9 00
+    STA &79                           \ 0984 85 79
+    STA &7A                           \ 0986 85 7A
+    JMP L0962                         \ 0988 4C 62 09
+.L098B  \ from 0914
+    LDX #&03                          \ 098B A2 03
+    STX &7F                           \ 098D 86 7F
+    INX                               \ 098F E8
+    STX &7B                           \ 0990 86 7B
+    LDA #&43                          \ 0992 A9 43
+    STA &7E                           \ 0994 85 7E
+    LDX &7A                           \ 0996 A6 7A
+.L0998  \ from 09A2 09A6
+    DEX                               \ 0998 CA
+    BMI L09A9                         \ 0999 30 0E
+    SEC                               \ 099B 38
+    LDA &7E                           \ 099C A5 7E
+    SBC #&28                          \ 099E E9 28
+    STA &7E                           \ 09A0 85 7E
+    BCS L0998                         \ 09A2 B0 F4
+    DEC &7F                           \ 09A4 C6 7F
+    JMP L0998                         \ 09A6 4C 98 09
+.L09A9  \ from 0999
+    LDA #&00                          \ 09A9 A9 00
+    STA &7D                           \ 09AB 85 7D
+    LDX &79                           \ 09AD A6 79
+.L09AF  \ from 09B5
+    DEX                               \ 09AF CA
+    BMI L09B8                         \ 09B0 30 06
+    CLC                               \ 09B2 18
+    ADC #&18                          \ 09B3 69 18
+    JMP L09AF                         \ 09B5 4C AF 09
+.L09B8  \ from 09B0
+    STA &7C                           \ 09B8 85 7C
+    JSR L09E8                         \ 09BA 20 E8 09
+    LDA &036D                         \ 09BD AD 6D 03
+    PHA                               \ 09C0 48
+    LDA #&00                          \ 09C1 A9 00
+    JSR L09D9                         \ 09C3 20 D9 09
+    LDA #&17                          \ 09C6 A9 17
+    JSR OSWRCH                        \ 09C8 20 EE FF
+    LDX #&0A                          \ 09CB A2 0A
+    LDA #&FF                          \ 09CD A9 FF
+.L09CF  \ from 09D3
+    JSR OSWRCH                        \ 09CF 20 EE FF
+    DEX                               \ 09D2 CA
+    BNE L09CF                         \ 09D3 D0 FA
+    JSR L09E8                         \ 09D5 20 E8 09
+    PLA                               \ 09D8 68
+.L09D9  \ from 09C3
+    TAX                               \ 09D9 AA
+    LDA #&12                          \ 09DA A9 12
+    JSR OSWRCH                        \ 09DC 20 EE FF
+    LDA #&00                          \ 09DF A9 00
+    JSR OSWRCH                        \ 09E1 20 EE FF
+    TXA                               \ 09E4 8A
+    JMP OSWRCH                        \ 09E5 4C EE FF
+.L09E8  \ from 09BA 09D5
+    LDA #&19                          \ 09E8 A9 19
+    LDX #&00                          \ 09EA A2 00
+.L09EC  \ from 09F4
+    JSR OSWRCH                        \ 09EC 20 EE FF
+    LDA &7B,X                         \ 09EF B5 7B
+    INX                               \ 09F1 E8
+    CPX #&06                          \ 09F2 E0 06
+    BNE L09EC                         \ 09F4 D0 F6
+    RTS                               \ 09F6 60
+.L09F7  \ from 093C
+    EQUB &30,&40,&80,&F0,&88,&88,&70,&00,&F8,&08,&10,&20,&40,&40,&40,&00        \ 09F7 0@....p.... @@@.
+    EQUB &70,&88,&88,&70,&88,&88,&70,&00,&70,&88,&88,&78,&08,&10,&60,&00        \ 0A07 p..p..p.p..x..`.
+    EQUB &00,&20,&60,&F8,&F8,&60,&20,&00,&C8,&D0,&10,&20,&40,&58,&98,&00        \ 0A17 . `..` .... @X..
+    EQUB &60,&F0,&F0,&60,&00,&00,&00,&00                                        \ 0A27 `..`....
+.L0A2F  \ from 0905
+    EQUB &05,&00,&00,&04,&0B,&1D,&03,&F7,&04,&F7,&00,&03,&04,&07,&18            \ 0A2F ...............
+.L0A3E  \ from 0964
+    EQUB &04,&03,&FF,&03,&FB,&00,&00,&00,&00,&18,&1A,&00,&00,&00,&00,&00        \ 0A3E ................
