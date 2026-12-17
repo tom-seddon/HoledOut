@@ -9,15 +9,15 @@ ball no longer blinking at the top of a drive (`ball-blink`), its flight at 20 m
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
 **The full check** last passed at 8c5e045, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
-15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
+15 minutes on 16 cores, and the other checks besides (`make flight_times` is about four of them). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
-`mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
+`mkdir -p build/work && (make && make disc && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
-Tom has played 1-bank and 2-bank on his real Master (2026-12-16): they look good, but for three things, put right since
-("Fixes from play", below). He has played those too, and they look good; HOLE IN ONE's flash is the one he hasn't seen, as he
-didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
+Tom has played 1-bank and 2-bank on a real Master (2026-12-16): they look good, but for three things, put right since
+("Fixes from play", below). Tom has played those too, and they look good; HOLE IN ONE's flash is the one not seen in play, for want
+of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
-**Next:** nothing is waiting. Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
+**Next:** Tom has some odds and ends from play for a new session. Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
 
 - **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
 - **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
@@ -406,7 +406,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
 - **Room now** (2026-12-17, after the ball's speed): C.CD 61 bytes, DRIVER 12, C.CB's main code 251. About 870 bytes of the bank: 679 before
-  its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 139. The disc 35 sectors (361 of 396 used, 20 files).
+  its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 134 (C.CB's; C.CD's 156). The disc 33 sectors (363 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
   then goes, with every colour black, and unpacks straight into the bank, so it can fill the bank. The start-up only
@@ -510,7 +510,7 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
 - The full check passed at 60 ms (f77f5ee) and at 40 (d0411b0): 2,160 views and 3,040 round screens the same, and `make shift_test`
   right. Means after a shot, at 80 / 60 / 40 ms: b 15.85 / 14.10 / 12.33 s, swr2 11.38 / 9.61 / 7.83, master
   11.38 / 9.61 / 7.84; from the tee as before.
-- Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so **C.CD has none free now**.
+- Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so C.CD had none free then ("Room now", above, has today's).
 
 ### The ball's flight at 20 ms (Tom, 2026-12-17; branch `flight-20ms`, merged; every build)
 
@@ -583,7 +583,7 @@ on; and its idling loop, at &0100, overwrote `plot_wrch`. Seconds, in jsbeeb, th
 
 ### Fixes from play (2026-12-16, branch `play-fixes`, merged; every build)
 
-Three things Tom saw on his Master:
+Three things Tom saw on a real Master:
 
 - **The course menu's `BREAK..CHANGE OPTIONS`** is gone: BREAK hasn't been intercepted for a while.
 - **LOST BALL PLAY AGAIN flickered past.** The original prints it five times over, with a beep each, and nothing to wait for but the
