@@ -84,16 +84,14 @@ DISC_NUMBER_main:=0
 DISC_NUMBER_extra1:=1
 DISC_NUMBER_extra2:=2
 COURSE_SPLIT?=2
-# frames a step of the ball's flight in the improved game, 2 (fastest) up; the original's were 5
-FLIGHT_FRAMES?=2
 # 1: one bank of sideways RAM used even where there are two, so each hole comes off the disc (src/layout.6502)
 MAX_BANKS?=2
 
 # $(call ASSEMBLE,DIR,ORIGINAL,DISC): both machines' builds for one disc
 define ASSEMBLE
 mkdir -p $(1)/b $(1)/master
-$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -D MAX_BANKS=$(MAX_BANKS) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
-$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D FLIGHT_FRAMES=$(FLIGHT_FRAMES) -D MAX_BANKS=$(MAX_BANKS) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
+$(BARON) -D MASTER=0 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D MAX_BANKS=$(MAX_BANKS) -p $(1)/b --inf --symbols $(1)/b/symbols.json -v src/holedout.6502 src/driver2.6502 src/ffee.6502 src/boot.6502 > $(1)/b/asm.lst
+$(BARON) -D MASTER=1 -D DISC=$(DISC_NUMBER_$(3)) -D ORIGINAL=$(2) -D COURSE_SPLIT=$(COURSE_SPLIT) -D MAX_BANKS=$(MAX_BANKS) -p $(1)/master --inf --symbols $(1)/master/symbols.json -v src/holedout.6502 > $(1)/master/asm.lst
 
 endef
 
@@ -151,6 +149,11 @@ views: disc check node_modules/.package-lock.json
 .PHONY: views_short
 views_short: disc
 	NODE=$(NODE) tools/views_short.sh $(BUILD) "$(VIEW_MODELS)"
+
+# each step of the ball's flight has to fit in a frame, for its top speed: the work in it, on every hole (tools/flight_time.sh)
+.PHONY: flight_times
+flight_times: disc
+	NODE=$(NODE) tools/flight_time.sh $(BUILD) "$(VIEW_MODELS)"
 
 # the renderer against the original game's on TRIANGLES random triangles on each of VIEW_MODELS: the span tables and the
 # screen after each (tools/triangle_check.mjs)
@@ -228,10 +231,10 @@ LOAD_HOLES?=1-3
 load_times: check disc node_modules/.package-lock.json
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/b/symbols.json b S,1,RET,R,1,C,C,Y "" $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,1,5,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,1,5,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,1,5,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,1,5,C,Y "" $(LOAD_HOLES)
 
 .PHONY:profile
 profile: $(BUILD)/dis/cd.lst node_modules/.package-lock.json

@@ -26,7 +26,7 @@
 // span_dirty_max), it also checks at every clear (L1A8F) that the rows outside the range are clear, and stops at the
 // first that isn't. Rows 0 and 1 of the max table are left out: the clear clears them every time (see L1A8F).
 // usage: node tools/views.mjs DISC SYMBOLS b|swr1|swr2|master COURSE OUTDIR [FIRST [LAST]]
-import { openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 const [disc, symPath, which, course, outDir, first = "1", last = "18"] = process.argv.slice(2);
 const SHOTS = +(process.env.SHOTS || 0);
@@ -38,14 +38,14 @@ const c = cpu(s);
 // original, any machine with sideways RAM now) keeps the course in a bank
 const improved = L.menu !== undefined, bank = L.M2EEA !== undefined;
 
-// the front end: stroke play, 1 player, the default name, right handed, beginner, the course (but the original on a
+// the front end: stroke play, 1 player, the default name, right handed, beginner, the course and the improved game's ball speed (but the original on a
 // Master), colour, options OK; on a Master the original's course comes from the game's own menu
 await s.autoboot();
 await s.runFrames(master ? 900 : 600);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);
 const menu = master && !improved;
-for (const k of menu ? ["R", "1", "C", "Y"] : ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
+for (const k of menu ? ["R", "1", "C", "Y"] : ["R", "1", course, ...(improved ? [BALL_SPEED] : []), "C", "Y"]) await typeKeys(s, k);
 if (menu) {
     for (let f = 0; vduv(s) >= 0x8000; f += 10) {
         if (f > 3000) throw new Error("the game didn't start");

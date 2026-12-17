@@ -2,14 +2,14 @@
 // random, mostly of the game's sizes, some not, many points a view and some at the last one's x and z. &40-&41 and &43-&44
 // must be the same after each; the mean cycles of each are printed. Exits 1 if any differs. Needs make disc and make check.
 // usage: BUILD=swr2 (or swr1, master, b) DIR=build node tools/point_check.mjs [POINTS]
-import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
 const N = +(process.argv[2] || 5000), which = process.env.BUILD || "swr2", dir = process.env.DIR || "build";
 async function machine(disc, symPath, improved, which) {
     const L = symbols(symPath), s = await openMachine(which, { disc });
     await s.autoboot(); await s.runFrames(700);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250);
-    for (const k of ["R", "1", improved ? "1" : "C", "C", "Y"]) await typeKeys(s, k);
+    for (const k of ["R", "1", ...(improved ? ["1", BALL_SPEED] : ["C"]), "C", "Y"]) await typeKeys(s, k);
     for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
     await s.runUntilAddress(L.L04E8, 200);
     s.writeMemory(0x3c0, [0x4c, 0xc0, 0x03]);

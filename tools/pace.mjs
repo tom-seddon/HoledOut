@@ -2,6 +2,7 @@
 // Z held, of the ball's flight (L24B8), on hole 1 from the tee, and of the messages that flash, LOST BALL (L0476) and HOLE IN
 // ONE (L301E), each called by hand at the end. These have to be paced on purpose where the drawing used to pace them
 // (club_pace, the aim's vsyncs, flash_message), so run it after making anything faster.
+// The improved game's ball is at its top speed (beeb.mjs's BALL_SPEED), or FRAMES (env) frames a step, 1-5.
 // usage: node tools/pace.mjs orig|new b|swr1|swr2|master     (make check and make disc first)
 import { cpu, openMachine, MACHINES, startHole1, symbols } from "./beeb.mjs";
 const [which, machine] = process.argv.slice(2);
@@ -24,6 +25,7 @@ s.onExecute((pc) => {
     else if (pc === L.L1116) at.flash.push(s.elapsedCycles); // a message printed
 });
 await startHole1(s, improved ? { course: "1" } : { master });
+if (improved && process.env.FRAMES) s.writeMemory(L.flight_wait + 1, [+process.env.FRAMES - 1]);
 for (let f = 0; !menu; f += 5) {
     if (f > 8000) throw new Error("no club menu");
     await s.runFrames(5);

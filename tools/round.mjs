@@ -18,7 +18,7 @@
 // The shots chosen by trial are written to OUTDIR/shots.json, by hole, player and shot. PLAN (env), a shots.json from
 // another run (the original's), plays those shots instead of trying any.
 // usage: node tools/round.mjs DISC SYMBOLS b|swr1|swr2|master COURSE FRONT OUTDIR
-import { openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 const [disc, symPath, which, course, front, outDir] = process.argv.slice(2);
 const master = which === "master";
@@ -38,7 +38,7 @@ for (const k of front.split(",")) {
     } else await typeKeys(s, k);
 }
 const menu = master && !improved;
-for (const k of menu ? ["C", "Y"] : [course, "C", "Y"]) await typeKeys(s, k);
+for (const k of menu ? ["C", "Y"] : [course, ...(improved ? [BALL_SPEED] : []), "C", "Y"]) await typeKeys(s, k);
 // The course key, from the game's menu, which comes after each round and starts the original's on a Master (and the RETURN type() adds, which the round's end takes from the keyboard buffer).
 // With a fast menu the hole starts to load while it's being typed: the hook below sees it there.
 let choosing = !menu; // whether the hook below takes L2F0B's loads: from the course key on (not the menu's own)

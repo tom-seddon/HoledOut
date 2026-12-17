@@ -1,12 +1,12 @@
 // The improved game's sort of the trees (L1F96: sort2 in C.CB) against a stable sort by L3127/L3187, on random trees, 0 to 96 of
 // them, many at equal distances. Exits 1 if any differs. usage: BUILD=swr2 (or swr1, master) DIR=build node tools/sort_check.mjs [SORTS]
-import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
 const N = +(process.argv[2] || 300), which = process.env.BUILD || "swr2", dir = process.env.DIR || "build";
 const L = symbols(`${dir}/asm/main/master/symbols.json`), s = await openMachine(which, { disc: `${dir}/disc/holedout.ssd` }), c = cpu(s);
 await s.autoboot(); await s.runFrames(700);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);
-for (const k of ["R", "1", "1", "C", "Y"]) await typeKeys(s, k);
+for (const k of ["R", "1", "1", BALL_SPEED, "C", "Y"]) await typeKeys(s, k);
 for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
 await s.runUntilAddress(L.L04E8, 200);
 let seed = +(process.env.SEED || 1), cycles = 0;

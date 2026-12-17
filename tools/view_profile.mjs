@@ -4,7 +4,7 @@
 // beeb.mjs's (default b, a 32K B): its build's symbols go with it, and its bank's code is counted too. TOP=N lines a phase (default 14).
 // usage: node tools/view_profile.mjs build/disc/holedout.ssd build/asm/main/b/symbols.json
 //        node tools/view_profile.mjs build/disc/holedout.ssd build/asm/main/master/symbols.json swr1
-import { openMachine, typeKeys, symbols } from "./beeb.mjs";
+import { BALL_SPEED, openMachine, typeKeys, symbols } from "./beeb.mjs";
 import { startProfile } from "./profile.mjs";
 import { readFileSync } from "node:fs";
 const [disc, symPath, machine = "b"] = process.argv.slice(2);
@@ -19,7 +19,7 @@ await s.autoboot();
 await s.runFrames(machine === "master" ? 900 : 600);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);
-for (const k of ["R", "1", "1", "C", "Y"]) await typeKeys(s, k);
+for (const k of ["R", "1", "1", BALL_SPEED, "C", "Y"]) await typeKeys(s, k);
 await s.runUntilAddress(L.menu_first, 120);
 let phase = "load", marks = {}, done = false;
 const P = startProfile(s, { own: [runs, 0xc000] });

@@ -96,15 +96,19 @@ export async function runUntilFill(s, maxFrames = 6000) {
     if (!hit) throw new Error("runUntilFill: no filled triangle");
 }
 
+// The improved game's front end asks the ball's speed after the course: the harness answers 5, the fastest, as the shots then
+// take the least time (where the ball goes doesn't depend on it). The original has no such question.
+export const BALL_SPEED = "5";
+
 // Boot the disc and answer the BASIC front end's questions: stroke play, 1 player, the default name, right handed,
 // beginner, then (on a Model B) the course, colour, options OK. On a Master the course is picked from the game's
-// own menu instead (key 1 or 2). Returns once hole 1 starts drawing.
+// own menu instead (key 1 or 2). The improved game, on any machine: master false and course 1-6. Returns once hole 1 starts drawing.
 export async function startHole1(s, { master = false, course = master ? "1" : "C" } = {}) {
     await s.autoboot();
     await s.runFrames(master ? 900 : 600);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250); // "I'LL CALL YOU JOHN"
-    for (const k of master ? ["R", "1", "C", "Y"] : ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
+    for (const k of master ? ["R", "1", "C", "Y"] : /^[1-6]$/.test(course) ? ["R", "1", course, BALL_SPEED, "C", "Y"] : ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
     if (master) {
         for (let f = 0; vduv(s) >= 0x8000; f += 10) {
             if (f > 3000) throw new Error("startHole1: the game didn't start");
