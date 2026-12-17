@@ -105,8 +105,9 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
   after it too (swr1 loads every hole over the network). The 32K B (C.CD) draws hole 1, then hangs loading hole 2: its span tables are NFS's &0E00-&0FFF.
   As planned, Econet is for sideways RAM (C.CB) only. The scripts are in `build/work/net` (not kept: `net.mjs`, the set-up, and `netround.mjs`, a copy of
   `round.mjs` booted by it): to keep the check, `round.mjs` would need a network option, which puts `recordings/` out of date (about 100 minutes to record again).
-- Not handled: a 32K B on the network hangs at hole 2 instead of saying it can't run there. The front end could check the filing system (OSARGS 0, 0:
-  5 is NFS) when it finds no sideways RAM, and say so.
+- A 32K B on the network hangs at hole 2: the docs warn about it, the game doesn't check (Tom, 2026-12-17). For the README (Tom's), suggested: "Econet:
+  the game runs from a file server on a Model B, B+ or Master with at least one bank of sideways RAM free. Without one (a 32K Model B) it will load,
+  but hang when it loads the second hole: use a disc instead. A Master on Econet with every sideways RAM bank taken by ROM images isn't supported either."
 - To watch: the code from &1100 is in a B's private pages (&1000-&11FF, or &1900-&1AFF with a DFS too). The logged loads didn't need them, but moving the code up a page
   would want 256 bytes of main RAM, and C.CB has 27 now.
 
