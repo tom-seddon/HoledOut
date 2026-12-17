@@ -64,7 +64,8 @@ TREE_HALF = 60          # L2970: a tree is hit within 60 units in x and z (CMP #
 # tools/club_distances.mjs (docs/clubs.md has the same table). On index.html.
 CLUBS = [('1 wood', 176, 259), ('3 wood', 162, 232), ('5 wood', 157, 223), ('1 iron', 152, 214), ('2 iron', 143, 197),
          ('3 iron', 138, 189), ('4 iron', 133, 180), ('5 iron', 128, 172), ('6 iron', 124, 164), ('7 iron', 119, 156),
-         ('8 iron', 105, 133), ('9 iron', 90, 112), ('wedge', 71, 84)]
+         ('8 iron', 105, 133), ('9 iron', 90, 112), ('wedge', 71, 84),
+         ('putter, on the green', '-', 44), ('putter, off the green', 58, '103 (85-110)')]
 THUMB = 0.5             # index.html's maps, at this fraction of their size: all to the same scale
 SLOPE_BASE, SLOPE_SCALE = 120, 28  # the slope's arrow: this long and this more a step of slope (15 to 24 yards)
 TEE_MARGIN = 160        # the map's bottom edge, beyond the tee box's end (10 yards)
@@ -354,7 +355,10 @@ def main():
              ' docs/course_format.md describes the data.</p>',
              '<h2>Clubs</h2><p>How far each club hits the ball at full power (the meter at 100%), with no wind, on the'
              ' fairway, in yards: carry to the first bounce, total to where it stops. Less power goes as far in'
-             ' proportion: 50% half as far. The rough stops the ball sooner, and the wind is yours to judge.</p>',
+             ' proportion: 50% half as far. The rough stops the ball sooner, and the wind is yours to judge.'
+             ' On the green (within 25 yards of the cup) the putter rolls the ball, with no slope here; the slope'
+             ' is yours to judge. Off the green its roll is bumped at random: 103 yards is the median, half'
+             ' between 85 and 110.</p>',
              '<table><tr><th>club</th><th>carry</th><th>total</th></tr>' +
              ''.join(f'<tr><td>{c}</td><td>{a}</td><td>{t}</td></tr>' for c, a, t in CLUBS) + '</table>']
     for disc, courses in DISCS.items():
