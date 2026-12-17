@@ -2,7 +2,8 @@
 """The improved game's code, packed (ZX02): each file is one stream, loaded where its .inf says.
 
 The game, C.CD or C.CB, is everything the start needs (src/layout.6502, START_PANEL on): the game from &1100, its course
-menu, the status panel, the start-up, the panel's characters, spt and DRIVER. It unpacks in place to &1100, over the
+menu, the status panel, the start-up, the panel's characters, spt and DRIVER. C.CB has spt's last 224 bytes (two sprites)
+in its code instead, at spt_b, out of Econet's &0B00-&0CFF, and the start-up copies the rest. It unpacks in place to &1100, over the
 screen too, as the display is off. The renderer for sideways RAM, C.SW2, is loaded where the title picture goes afterwards
 (BANK_LOAD) and unpacks into its bank. FFEE's unpack_file and load_bank (src/ffee.6502) load each at its own address and
 unpack it; src/boot.6502 calls those.
@@ -22,6 +23,15 @@ def main():
     s = symbols(os.path.join(asm, 'symbols.json'))
     read = lambda *path: open(os.path.join(*path), 'rb').read()
     raw = read(asm, name)
+    if name == 'C.CB':
+        sprites = read(spt)[0x200:]
+        at = s['spt_b'] - 0x1100
+        if len(sprites) != 0xE0 or raw[at:at + len(sprites)] != bytes(len(sprites)):
+            sys.exit(f'{name}: spt_b is not the 224 bytes spt has from &0B00')
+        raw = raw[:at] + sprites + raw[at + len(sprites):]
+        spt_size = 0x200  # the rest isn't copied
+    else:
+        spt_size = None
     if name.startswith('C.SW'):
         packed = dfs.compress(raw, exe=zx02, name=name)
         load = s['BANK_LOAD']
@@ -37,7 +47,7 @@ def main():
                 ('PANEL', s['START_PANEL'], read(parts, 'PANEL'), s['START_CODE']),
                 ('START', s['START_CODE'], read(asm, 'START'), s['START_CHARS']),
                 ('CHARS', s['START_CHARS'], read(parts, 'CHARS'), s['START_SPT']),
-                ('spt', s['START_SPT'], read(spt), s['START_DRIVER']),
+                ('spt', s['START_SPT'], read(spt)[:spt_size], s['START_DRIVER']),
                 ('DRIVER', s['START_DRIVER'], read(asm, 'DRIVER'), s['START_DRIVER'] + s['DRIVER_SIZE'])):
             if at + len(data) > limit:
                 sys.exit(f'{name}: {what}, {len(data)} bytes at &{at:04X}, goes past &{limit:04X}')

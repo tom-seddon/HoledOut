@@ -30,6 +30,17 @@ water_at = &2E
 water_seen = &1F
 ENDIF
 VIEW_V = 10128
+\ The span tables (each row's min and max x), the players' details (from the front end), and two of the golfer's sprites
+\ (spt's from &0B00): C.CB's are elsewhere, out of Econet's workspace (layout.6502's BANK_SPAN; spt_b).
+IF ORIGINAL = 0 AND MASTER = 1
+SPAN_MIN = BANK_SPAN
+PLAYERS = BANK_PLAYERS
+ELSE
+SPAN_MIN = &0E00
+PLAYERS = &0BE0
+ENDIF
+SPAN_MAX = SPAN_MIN + &100
+ASSERT LO(SPAN_MIN) = 0
 \ The ball's new place on the screen while a step of its flight works out the shadow's (ORIGINAL = 0), 4 bytes.
 flight_ball = &AB
 
@@ -1209,7 +1220,7 @@ ENDIF
     DEX                              \ 12FE/12DF CA
     BNE L12F7                        \ 12FF/12E0 D0 F6
     ORA &72                          \ 1301/12E2 05 72
-    STA &0E00,Y                      \ 1303/12E4 99 00 0E
+    STA SPAN_MIN,Y                   \ 1303/12E4 99 00 0E
     DEY                              \ 1306/12E7 88
     BPL L12EB                        \ 1307/12E8 10 E2
     LDX &78                          \ 1309/12EA A6 78
@@ -1223,7 +1234,7 @@ ENDIF
     JSR L1324                        \ 1316/12F7 20 24 13
     LDY &79                          \ 1319/12FA A4 79
 .L131B
-    LDA &0F00,Y                      \ 131B/12FC B9 00 0F
+    LDA SPAN_MAX,Y                   \ 131B/12FC B9 00 0F
     STA (&73),Y                      \ 131E/12FF 91 73
     DEY                              \ 1320/1301 88
     BPL L131B                        \ 1321/1302 10 F8
@@ -1240,13 +1251,13 @@ ENDIF
     STA L1340+1                      \ 1336/1317 8D 41 13
     INX                              \ 1339/131A E8
 .L133A
-    LDA &0E00,Y                      \ 133A/131B B9 00 0E
+    LDA SPAN_MIN,Y                   \ 133A/131B B9 00 0E
 .L133D
-    STA &0F00,Y                      \ 133D/131E 99 00 0F
+    STA SPAN_MAX,Y                   \ 133D/131E 99 00 0F
 .L1340
-    LDA &0E00,Y                      \ 1340/1321 B9 00 0E
+    LDA SPAN_MIN,Y                   \ 1340/1321 B9 00 0E
 .L1343
-    STA &0F00,Y                      \ 1343/1324 99 00 0F
+    STA SPAN_MAX,Y                   \ 1343/1324 99 00 0F
     DEY                              \ 1346/1327 88
     BPL L133A                        \ 1347/1328 10 F1
     PLA                              \ 1349/132A 68
@@ -1382,10 +1393,10 @@ ENDIF
     ASL A                            \ 1441/1422 0A
     ADC #&07                         \ 1442/1423 69 07
     TAX                              \ 1444/1425 AA
-    LDA &0BE0,X                      \ 1445/1426 BD E0 0B
+    LDA PLAYERS,X                    \ 1445/1426 BD E0 0B
     STA &82                          \ 1448/1429 85 82
     DEX                              \ 144A/142B CA
-    LDA &0BE0,X                      \ 144B/142C BD E0 0B
+    LDA PLAYERS,X                    \ 144B/142C BD E0 0B
     STA L1526                        \ 144E/142F 8D 26 15
     LDX L1220                        \ 1451/1432 AE 20 12
     LDA L1225,X                      \ 1454/1435 BD 25 12
@@ -1431,12 +1442,12 @@ ENDIF
     TAY                              \ 1498/1479 A8
     LDX #&08                         \ 1499/147A A2 08
 .L149B
-    LDA &0BE0,Y                      \ 149B/147C B9 E0 0B
+    LDA PLAYERS,Y                    \ 149B/147C B9 E0 0B
     PHA                              \ 149E/147F 48
-    LDA &0BE8,Y                      \ 149F/1480 B9 E8 0B
-    STA &0BE0,Y                      \ 14A2/1483 99 E0 0B
+    LDA PLAYERS + 8,Y                \ 149F/1480 B9 E8 0B
+    STA PLAYERS,Y                    \ 14A2/1483 99 E0 0B
     PLA                              \ 14A5/1486 68
-    STA &0BE8,Y                      \ 14A6/1487 99 E8 0B
+    STA PLAYERS + 8,Y                \ 14A6/1487 99 E8 0B
     INY                              \ 14A9/148A C8
     DEX                              \ 14AA/148B CA
     BNE L149B                        \ 14AB/148C D0 EE
@@ -1488,7 +1499,7 @@ ENDIF
 .L14F6
     TYA                              \ 14F6/14D7 98
     PHA                              \ 14F7/14D8 48
-    LDA &0BE0,Y                      \ 14F8/14D9 B9 E0 0B
+    LDA PLAYERS,Y                    \ 14F8/14D9 B9 E0 0B
     JSR L0646                        \ 14FB/14DC 20 46 06
     PLA                              \ 14FE/14DF 68
     TAY                              \ 14FF/14E0 A8
@@ -6295,9 +6306,9 @@ ENDIF
     TAY                              \ 3092/307F A8
     INY                              \ 3093/3080 C8
     LDA &0320                        \ 3094/3081 AD 20 03
-    CMP &0E00,Y                      \ 3097/3084 D9 00 0E
+    CMP SPAN_MIN,Y                   \ 3097/3084 D9 00 0E
     BCC L3043                        \ 309A/3087 90 A7
-    CMP &0F00,Y                      \ 309C/3089 D9 00 0F
+    CMP SPAN_MAX,Y                   \ 309C/3089 D9 00 0F
     BEQ L30A3                        \ 309F/308C F0 02
     BCS L3043                        \ 30A1/308E B0 A0
 .L30A3
@@ -6689,9 +6700,9 @@ ENDIF
     STA &74                          \ 3633/3620 85 74
     LDX #&02                         \ 3635/3622 A2 02
     STX &75                          \ 3637/3624 86 75
-    LDA #&D8                         \ 3639/3626 A9 D8
+    LDA #LO(PLAYERS - 8)             \ 3639/3626 A9 D8  the players' names, 8 bytes apart
     STA &76                          \ 363B/3628 85 76
-    LDA #&0B                         \ 363D/362A A9 0B
+    LDA #HI(PLAYERS - 8)             \ 363D/362A A9 0B
     STA &77                          \ 363F/362C 85 77
     JSR L3730                        \ 3641/362E 20 30 37
     LDA #&00                         \ 3644/3631 A9 00
@@ -7391,8 +7402,13 @@ ENDIF
 .L3BE3
     EQUB &00,&00,&03,&00,&03,&00,&02,&00                                        \ 3BE3/3BD0 ........
 .L3BEB
+IF ORIGINAL = 0 AND MASTER = 1
+    EQUW spt_b                       \ (spt's &0B00 and &0B80 are in C.CB's code)
+    EQUW spt_b + &80
+ELSE
     EQUW &0B00                       \ 3BEB/3BD8 00 0B
     EQUW &0B80                       \ 3BED/3BDA 80 0B
+ENDIF
     EQUW L3DB2                       \ 3BEF/3BDC B2 3D
     EQUW L3E12                       \ 3BF1/3BDE 12 3E
     EQUW L3E72                       \ 3BF3/3BE0 72 3E
@@ -7566,6 +7582,10 @@ ENDIF
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 40B7/409D ................
     EQUB &00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00,&00        \ 40C7/40AD ................
     EQUB &00,&00                                                                \ 40D7/40BD ..
+IF ORIGINAL = 0 AND MASTER = 1
+.spt_b                               \ spt's last 224 bytes, its two sprites at &0B00 and &0B80 (L3BEB), here, out of
+    SKIP SPT_SIZE - &200             \ Econet's &0B00-&0CFF: tools/mkcode.py puts them in
+ENDIF
 IF ORIGINAL = 0
     ASSERT P% <= &4100, "C.CD reaches the hole data at &4100"
 ENDIF
@@ -7589,8 +7609,10 @@ IF ORIGINAL = 0
     STA SPT,X
     LDA START_SPT + &100,X
     STA SPT + &100,X
+IF MASTER = 0
     LDA START_SPT + SPT_SIZE - &100,X
     STA SPT + SPT_SIZE - &100,X
+ENDIF
     LDA START_DRIVER,X
     STA DRIVER_START,X
     LDA START_DRIVER + &100,X
@@ -7983,6 +8005,14 @@ IF ORIGINAL = 0
     STA &FE01
     BNE menu_go                      \ always
 .menu_first                          \ the first round: the front end has asked, menu_course is the course and the display is off
+IF MASTER
+    LDX #&1F                         \ the players' details, from where the front end left them (&0BE0)
+.menu_players
+    LDA &0BE0,X
+    STA PLAYERS,X
+    DEX
+    BPL menu_players
+ENDIF
     LDA #LO(VIEW_V)                  \ (the start-up's work, which has no room for it; not the front end's, as BASIC uses &3C)
     STA view_v
     LDA #HI(VIEW_V)

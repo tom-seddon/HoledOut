@@ -1,15 +1,18 @@
 // The renderer against the original game's on the same random triangles: each is drawn by L1A9F (VDUV's handler) in
 // both, in a random colour, with and without outlines (L1A65), one after another on the same screen, and after each the
-// screen and the span tables (&0E00 and &0F00, a row's first and last pixel) must be the same. The points are the MOS's
+// screen and the span tables (&0E00 and &0F00, a row's first and last pixel; SPAN_MIN and SPAN_MAX, in C.CB's bank) must be the same. The points are the MOS's
 // internal ones, in pixels from the bottom left: mostly on and around the screen, some far off it, a few as far as a
 // point can be (8,000 pixels, as the green's outline is near the hole), with flat, upright and repeated points among them. Max rows 0 and 1 are left out (see L1A8F). The original is C.CD on a 32K B; the
 // improved game's machine is one of beeb.mjs's MACHINES. SEED (env) starts the random numbers elsewhere. Prints the mean
 // cycles of each. Exits 1 at the first difference. Needs make disc and make check first.
 // usage: node tools/triangle_check.mjs [MACHINE [TRIANGLES [BUILD]]]     (default swr1, 2000, build)
 import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
+import { readFileSync } from "node:fs";
+// beeb.mjs's symbols() has the labels; these are assignments (zero page and the like), from the same file
+const assigned = (path, name) => { for (const a of JSON.parse(readFileSync(path, "utf8")).assemblies) for (const sec of a.sections) { const v = sec.assignments?.[name]; if (v) return v.value; } };
 const [which = "swr1", count = "2000", build = "build"] = process.argv.slice(2);
 async function machine(name, disc, symPath, improved) {
-    const L = symbols(symPath), s = await openMachine(name, { disc });
+    const L = { ...symbols(symPath), SPAN_MIN: assigned(symPath, "SPAN_MIN") ?? 0xe00 }, s = await openMachine(name, { disc });
     await s.autoboot();
     await s.runFrames(name === "master" ? 900 : 600);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
@@ -64,8 +67,8 @@ for (let i = 0; i < +count; i++) {
         await call(M, M.L.L1A9F, 0xf5);
     }
     const wrong = [];
-    for (const [what, at, n, skip] of [["min", 0xe00, 256, 0], ["max", 0xf00, 256, 2], ["points", 0x314, 4, 0], ["points", 0x324, 4, 0], ["screen", 0x4400, 0x3c00, 0]]) {
-        const a = A.s.readMemory(at, n), b = B.s.readMemory(at, n);
+    for (const [what, at, n, skip, name] of [["min", 0xe00, 256, 0, 0], ["max", 0xf00, 256, 2, 0x100], ["points", 0x314, 4, 0], ["points", 0x324, 4, 0], ["screen", 0x4400, 0x3c00, 0]]) {
+        const a = A.s.readMemory(at, n), b = B.s.readMemory(name === undefined ? at : B.L.SPAN_MIN + name, n); // (C.CB's span tables are in its bank)
         for (let k = skip; k < n; k++) if (a[k] !== b[k]) { wrong.push(`${what} &${(at + k).toString(16)}: ${a[k]} in the original, ${b[k]}`); break; }
     }
     if (wrong.length) {

@@ -11,7 +11,7 @@ T_LC = &8400                        \ the next byte's column times 4, + 1
 T_RC = &8500                        \ by the span's last: the byte's column times 4 (256 as 255, in T_RL, which starts at &40)
 T_RL = &8600                        \ by row (&40 up): its address
 T_RH = &8700
-T_ORM = &8800                       \ by a row's max (&0F00), outlined: the byte's pixels up to max + 1 (but not 256)
+T_ORM = &8800                       \ by a row's max (SPAN_MAX), outlined: the byte's pixels up to max + 1 (but not 256)
 T_OO = &8900                        \ by pixel: the outline's, colour 3, so its other bits needn't be cleared first
 \ f(n) = n * n DIV 4, so that a * b = f(a + b) - f(a - b): f(n) and f(n - 255), n 0-511
 T_SUML = &8A00
@@ -22,6 +22,7 @@ T_DIFH = &9000
 \ from offset 256 - 4 * n, then off the end of the page into the last byte's code. From n = 32 the pointer is &72,
 \ a page on. Each run's end is in the next's page, whose first 8 bytes aren't used.
 RUN_WIDE = BANK_CODE - &700        \ RTS at its end
+ASSERT BANK_SPAN + &200 <= RUN_WIDE, "the span tables reach the runs (layout.6502)"
 RUN_TREE_EVEN = BANK_CODE - &600   \ JMP to tree_even_right (tree2.6502)
 RUN_TREE_ODD = BANK_CODE - &500    \ JMP to tree_odd_right
 RUN_OUT_EVEN = BANK_CODE - &400    \ JMP to out_even_right
@@ -49,8 +50,8 @@ ENDMACRO
 
 \ Row X's span: its first byte, then (by way of run) its whole bytes and, from FILL_RIGHT, its last. next has X = the row.
 MACRO FILL_ROW c, run, next
-    LDY &0E00,X
-    LDA &0F00,X
+    LDY SPAN_MIN,X
+    LDA SPAN_MAX,X
     STA fill_max
     CPY fill_max
     BCS none                         \ no pixel after the first (or no span: min &FF, or max 0)
@@ -282,8 +283,8 @@ MACRO OUT_SPAN c, run, next
     JMP next
 ENDMACRO
 MACRO OUT_ROW c, run, next
-    LDY &0E00,X
-    LDA &0F00,X
+    LDY SPAN_MIN,X
+    LDA SPAN_MAX,X
     STA fill_max
     CPY fill_max
     BCC some

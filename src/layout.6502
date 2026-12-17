@@ -55,9 +55,13 @@ LOAD_ZP = &B0                       \ 8 bytes
 \ With one, each hole comes off the disc, as on a B (1-bank). The files are the same for both: the main code tells by
 \ its two banks, course_bank and code_bank, being the same one.
 BANK_LOAD = &3000
-BANK_PAGES = 35
+BANK_PAGES = 33
 BANK_CODE = &C000 - BANK_PAGES * 256
 ASSERT LO(BANK_CODE) = 0, "load_bank unpacks to a page"
+\ Below the runs of code bank_init makes (bank2.6502's RUN_WIDE on, 7 pages under BANK_CODE): the span tables, out of
+\ &0E00-&0FFF, which are Econet's on a B; and the players' details, 32 bytes, out of &0BE0, which is Econet's on a Master.
+BANK_SPAN = BANK_CODE - &900        \ 2 pages: each row's min, then its max
+BANK_PLAYERS = BANK_SPAN - &20
 \ -D MAX_BANKS=1: use one bank even where there are two (a Master, say), to try the one-bank game there.
 IF DEFINED(MAX_BANKS)
 max_banks = MAX_BANKS

@@ -41,7 +41,7 @@ The ball's flight is 20 to 100 ms a step, as the player chooses ("The ball's spe
 sideways RAM only: the 32K B has nowhere to put the span tables. "Econet", below, has what it uses and the steps.
 
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
-sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", and the
+sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", "Econet" on its branch, and the
 last full check's means) and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
 
 **Open ends:** jsbeeb 3.4.0 is out and 3.2.0 is pinned: changing it means recording everything
@@ -56,7 +56,7 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
 |---|---|---|---|
 | Zero page | &97-&9F | &97-&9F | &90-&93, &95 (not Econet's in use) |
 | NMI | &A0-&A7, &0D00-&0D67 | &A0-&A7, &0D00-&0D72 | none now |
-| Shared workspace | &0E00-&0FFF | &0B00-&0CFF | the span tables, &0E00-&0FFF; spt's end and the players, &0B00-&0BFF |
+| Shared workspace | &0E00-&0FFF | &0B00-&0CFF | none in C.CB now (C.CD: the span tables, &0E00-&0FFF; spt's end and the players, &0B00-&0BFF) |
 | Private workspace | &1000-&11FF (&1900-&1AFF with a DFS) | HAZEL | the code, from &1100 |
 
 - &90-&96 are Econet's by allocation, but no Acorn ROM uses them, so the game's &90-&93 and &95 can stay. The acornaeology disassemblies of all 14 versions
@@ -72,9 +72,21 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
   dirty range &9D-&9E to &4D-&4E; the course (`menu_course`) &9F to &83, which the front end sets (R% leaves &70 up as they are). No operand named these and nine
   rounds' first four holes never touched them, on any machine. Still free below &90: &03, &64. The original's names are the same, at the old places.
 - The start-up's `guard` was &5300, but the panel's strip in row 4 (&5280-&52FF) is drawn over it: it's `START_STRIP` now. C.CB's start-up had 6 bytes to spare.
-- To do: the span tables and then &0B00-&0BFF into the renderer's bank: 768 bytes of its 870 or so. The ball's check against a tree (`L3076` on) reads the tables from main RAM.
+- **Done: C.CB uses neither &0E00-&0FFF nor &0B00-&0BFF.** The span tables (`SPAN_MIN`, `SPAN_MAX`; &0E00 and &0F00 in C.CD) are at &9600-&97FF in the bank,
+  `BANK_SPAN`, below the runs of code `bank_init` makes: `C.SW2` is 33 pages now, not 35, so the runs and the code are 2 pages higher. The main code's
+  uses (the sprite flipping, `L30A6`'s water check) read them there, as the bank is paged in whenever the main code runs. The players' details (`PLAYERS`)
+  are at &95E0, copied from &0BE0 by `menu_first`; the score card reaches them through a pointer it sets to &0BD8 (`L3621`, two immediates, now
+  `PLAYERS - 8`), which only `make rounds` caught: its names stayed in the front end's order while the scores were sorted. spt's last 224 bytes, its two sprites at &0B00 and &0B80, are in C.CB's main code (`spt_b`, which
+  `tools/mkcode.py` fills from spt), and the start-up copies only spt's first two pages. Room left: the bank 167 bytes above its code and 160 below the
+  players (&9540-&95DF); C.CB's main code 27; its start-up 12.
+- `tools/triangle_check.mjs` and `point_check.mjs` read `SPAN_MIN` and `view_v` from the symbols' assignments: `beeb.mjs`'s `symbols()` has only the labels,
+  so `point_check` had been writing V nowhere (fixed: 5,000 points the same on b, swr2 and master, V random). Left to do: `views.mjs`'s `SPAN_CHECK=1`
+  reads &0E00 and &0F00, so on C.CB it would stop at once; changing it means recording `recordings/` again.
+- To do: the front end uses &0B00-&0BFF too (the players at &0BE0 as it asks, and FFEE from &0900 may reach &0B00), and BASIC's own workspace and PAGE on a
+  network machine haven't been looked at.
 - To do: the game's files on the emulated server, and a round played from it; the front end's use of memory hasn't been looked at.
-- To watch: the code from &1100 is in a B's private pages. Moving it up a page wants 256 bytes of main RAM; 251 are free.
+- To watch: the code from &1100 is in a B's private pages (&1000-&11FF, or &1900-&1AFF with a DFS too). The logged loads didn't need them, but moving the code up a page
+  would want 256 bytes of main RAM, and C.CB has 27 now.
 
 ## The goal
 
@@ -443,7 +455,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-17, after the ball's speed): C.CD 61 bytes, DRIVER 12, C.CB's main code 251. About 870 bytes of the bank: 679 before
+- **Room now** (2026-12-17, after the ball's speed; the `econet` branch has less: "Econet", above): C.CD 61 bytes, DRIVER 12, C.CB's main code 251. About 870 bytes of the bank: 679 before
   its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 134 (C.CB's; C.CD's 156). The disc 33 sectors (363 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture

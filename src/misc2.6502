@@ -55,6 +55,7 @@ sort_order = &9200
 sort_next = &9280
 sort_values = {L3127, L3187, L31E7, L3247, L32A7, L3307}
 sort_copy = &9300                    \ the values in order: 6 of &60
+ASSERT sort_copy + 6 * &60 <= BANK_PLAYERS, "the trees' sort reaches the players (layout.6502)"
 MACRO SORT_DIGIT key, high
     LDX #&0F
     LDA #&00
