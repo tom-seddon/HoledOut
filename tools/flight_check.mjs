@@ -1,7 +1,8 @@
 // The ball's flight (L24B8's loop) against the original's: two lists of shots on hole 1, drives to putts that drop, played
 // the same in both; the screen after every step, the number of steps and where the ball stops must be the same. And for
 // both, the time of a step, and how many of the frames shown have the ball or its shadow missing: it's rubbed out and
-// drawn again every step, and blinks if the beam passes it in between. Run it after changing the flight or its pace
+// drawn again every step, and blinks if the beam passes it in between. The count has some false alarms, 11 or 12 in the full
+// drive: the ball landing, over its shadow or on its own colour, where fewer pixels show. Run it after changing the flight or its pace
 // (FLIGHT_FRAMES).
 // usage: node tools/flight_check.mjs b|swr1|swr2|master     (make check and make disc first); DIR (env, default build):
 //        where the improved build is
