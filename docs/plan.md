@@ -17,21 +17,18 @@ Tom has played 1-bank and 2-bank on his real Master (2026-12-16): they look good
 ("Fixes from play", below). He has played those too, and they look good; HOLE IN ONE's flash is the one he hasn't seen, as he
 didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
-**Next:** nothing is waiting. Tom (2026-12-17): the speed feels fine as it is, so what's left is **for later**, none of it built:
+**Next:** Tom to play the ball's flight at 20 ms a step, on every machine (branch `flight-20ms`; "The ball's flight at 20 ms", below), and say whether it's
+better than 40. Otherwise Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
 
 - **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
 - **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
 - **The score card's text**, 0.51 s a player on a B with every hole filled in, 0.31 on a Master ("The score card", below).
-- **The ball moved every 20 ms** (Tom, 2026-12-17: 40 is a nice improvement on the original; perhaps faster would be better still). Two ways, to be tried by playing:
-  the same steps at a frame each, so the flight takes half as long (a full drive 3 s, not 6); or the same flight in twice as many places, the ball drawn
-  halfway between steps too, smoother at today's pace. The steps themselves must stay as they are, or the ball would land elsewhere than in the original.
-  A step's work has to fit in a frame: on a B it was some 24-28 ms ("The ball's flight", below), the golfer redrawn each step about 7 of it, so that
-  perhaps only where the ball is over the golfer. The pace of play must be the same on every
-  machine (Tom; only the drawing of the course may differ), so the faster flight is for all of them, the 32K B too, or none. `flight_frames` must be 2 or more as the loop stands.
+- **The ball's flight smoother, not faster**: if 20 ms a step (below) is too quick to play, the same flight at 40 ms in twice as many places, the ball
+  drawn halfway between steps too. The pace of play must be the same on every machine (Tom; only the drawing of the course may differ).
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
-The ball's flight is done, 40 ms a step (Tom, having played it and 60 ms), and merged.
+The ball's flight on `main` is 40 ms a step (Tom, having played it and 60 ms).
 
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
 sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", and the
@@ -408,7 +405,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-17, after the ball's blinking): C.CD 241 bytes, DRIVER 12, C.CB's main code 408. About 870 bytes of the bank: 679 before
+- **Room now** (2026-12-17, after the ball's flight at 20 ms): C.CD 68 bytes, DRIVER 12, C.CB's main code 258. About 870 bytes of the bank: 679 before
   its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 139. The disc 35 sectors (361 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
@@ -514,6 +511,23 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   right. Means after a shot, at 80 / 60 / 40 ms: b 15.85 / 14.10 / 12.33 s, swr2 11.38 / 9.61 / 7.83, master
   11.38 / 9.61 / 7.84; from the tee as before.
 - Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so **C.CD has none free now**.
+
+### The ball's flight at 20 ms (Tom, 2026-12-17; branch `flight-20ms`; every build)
+
+- `FLIGHT_FRAMES` is 1 by default now: a step waits for one vsync (`L2C51`'s). 2 is the 40 ms of before, 3 60 ms. The steps are the
+  original's still, so a full drive takes 2-3 s, not 4-6; putts and the roll are twice as quick too.
+- A step's work has to fit in a frame. Timed over 4 shots on all 108 holes (37,924 steps): with sideways RAM it did already, 17.6 ms at worst, but a B needed
+  21-22 as a rule and up to 26. What was cut, the results the same:
+  - The golfer, redrawn every step: `golfer_again` uses the tables `L1659` left, and goes a row at a time: 2.1 ms, not 7.2. Drawing them only when the
+    ball or its shadow had touched them was tried and dropped: a straight drive is over them most of the way.
+  - The shadow's place (C.CD): it differs from the ball's only in height, so `shadow_point`, the end of `L2007`, will do: some 3 ms less.
+  - The divide (C.CD): 8 more steps at a byte's cost when the divisor is 256 or more: 0.25 ms each, three a step, and for the drawing too.
+  - The trees, which are searched at every step the ball is over a tree's colour (up to 96 of them, twice): a quick look at a high byte first, 1.2 ms less or so.
+- The longest step now: 19.6 ms on a B (100 of the 37,924 over 19, most on three holes with many trees), 16.0 with sideways RAM, and none took two
+  frames. There's little to spare on a B, so run `make flight_times` (new) after changing anything the loop runs.
+- `tools/flight_check.mjs`: the 1,122 steps' screens the same on all four machines, right-handed and left-handed (a copy of it), the ball or shadow missing from no
+  frame. The maths, point and tree checks right.
+- Room: C.CD 68 bytes, C.CB's main code 258, DRIVER 12.
 
 ### Loading, timed again (2026-12-16, merged)
 

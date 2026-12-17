@@ -23,14 +23,14 @@ flight_ball = &AB
 
 INCLUDE "os.6502"
 
-\ The ball's flight (L24B8; ORIGINAL = 0): frames a step, -D FLIGHT_FRAMES=n. One step's work fits in 2 on every machine;
+\ The ball's flight (L24B8; ORIGINAL = 0): frames a step, -D FLIGHT_FRAMES=n. One step's work fits in 1 on every machine;
 \ the original took 5, waiting for 4 and spilling into another. Where the ball goes doesn't depend on it.
 IF DEFINED(FLIGHT_FRAMES)
 flight_frames = FLIGHT_FRAMES
 ELSE
-flight_frames = 2
+flight_frames = 1
 ENDIF
-ASSERT flight_frames >= 2, "FLIGHT_FRAMES: a step waits for two vsyncs at least"
+ASSERT flight_frames >= 1, "FLIGHT_FRAMES: a step waits for a vsync at least"
 
 \ The fill's variables: in its code, but for C.CB, whose renderer is in the bank (layout.6502)
 IF ORIGINAL = 0 AND MASTER = 1
@@ -1687,7 +1687,73 @@ ENDIF
     EQUB &67,&68                                                                \ 1655/1636 gh
 .L1657
     EQUB &EA,&02                                                                \ 1657/1638 ..
+IF ORIGINAL = 0
+\ The golfer in the pose L1659 drew last, again, what's behind them kept as with its A = 0: L1659's tables (L3367, L33E9) are
+\ still there. For the poses 16 pixels by 32 (0-4) and not on the green. A row at a time: &74 + Y is its first byte on the screen, X its
+\ place from the end of each column in the tables (the first column's is the last there).
+.golfer_again
+    LDX L1526
+    LDA L1653,X
+    AND #&F8
+    STA &74
+    LDA L1651,X
+    STA &75
+    LDY #&04                         \ both start on a character's fifth line
+    LDX #&1F
+    CLC
+.golfer_row
+    LDA (&74),Y
+    STA L346B + &60,X
+    AND L33E9 + &60,X
+    ORA L3367 + &60,X
+    STA (&74),Y
+    TYA
+    ADC #&08
+    TAY
+    LDA (&74),Y
+    STA L346B + &40,X
+    AND L33E9 + &40,X
+    ORA L3367 + &40,X
+    STA (&74),Y
+    TYA
+    ADC #&08
+    TAY
+    LDA (&74),Y
+    STA L346B + &20,X
+    AND L33E9 + &20,X
+    ORA L3367 + &20,X
+    STA (&74),Y
+    TYA
+    ADC #&08
+    TAY
+    LDA (&74),Y
+    STA L346B,X
+    AND L33E9,X
+    ORA L3367,X
+    STA (&74),Y
+    TYA
+    SBC #&18 - 2                     \ back 24 and on a line (C = 0)
+    TAY
+    CMP #&08
+    BCC golfer_next
+    LDA &74                          \ the next character row, 640 bytes on (C = 1)
+    ADC #&7F
+    STA &74
+    LDA &75
+    ADC #&02
+    STA &75
+    LDY #&00
+.golfer_next
+    DEX
+    BPL golfer_row
+    RTS
+.golfer_pose                         \ the pose L1659 drew last
+    EQUB &FF
+ENDIF
 .L1659
+IF ORIGINAL = 0
+    STX golfer_pose
+ENDIF
     STA &79                          \ 1659/163A 85 79
     LDA L3C07,X                      \ 165B/163C BD 07 3C
     STA &74                          \ 165E/163F 85 74
@@ -3308,6 +3374,7 @@ ENDIF
     INX                              \ 20C7/20A8 E8
     DEY                              \ 20C8/20A9 88
     BNE L20BE                        \ 20C9/20AA D0 F3
+.shadow_point                        \ the last point again at another height (&46-&48)
     LDX #&02                         \ 20CB/20AC A2 02
 .L20CD
     LDA &0400,X                      \ 20CD/20AE BD 00 04
@@ -3631,26 +3698,29 @@ ELSE
     LDX #&03                         \ 2263/2244 A2 03
     JSR L22C4                        \ 2265/2246 20 C4 22
 IF ORIGINAL = 0
-    \ A dividend's top byte is usually 0 (most are 20-23 bits): its first 8 steps would only shift it up a byte, the
-    \ remainder staying 0, so do that and 24 steps.
+    \ The first steps can be done a byte at a time while the quotient's bits must be 0: 8 if the dividend's top byte is 0
+    \ (most are 20-23 bits), as the remainder stays 0, and 8 if the divisor is 256 or more (a ball's or a tree's distance), as the
+    \ remainder is then the dividend's top byte.
     LDX #&20
     LDA &53
-    BNE div_steps
-    LDY &52
-    STY &53
-    LDY &51
-    STY &52
-    LDY &50
-    STY &51
-    STA &50
-    LDX #&18
-.div_steps
-ENDIF
+    BNE div_divisor
+    JSR div_byte
+.div_divisor
+    LDA &56
+    ORA &57
+    ORA &58
+    BEQ div_steps
+    JSR div_byte
+.div_steps                           \ A is the remainder's low byte
+    LDY #&00
+    STY &A8
+    STY &A9
+    STY &AA
+ELSE
     LDA #&00                         \ 2268/2249 A9 00
     STA &A8                          \ 226A/224B 85 A8
     STA &A9                          \ 226C/224D 85 A9
     STA &AA                          \ 226E/224F 85 AA
-IF ORIGINAL
     LDX #&20                         \ 2270/2251 A2 20
 ENDIF
 ENDIF
@@ -3702,6 +3772,24 @@ ENDIF
     BNE L22B6                        \ 22C1/22A2 D0 F3
 .L22C3
     RTS                              \ 22C3/22A4 60
+IF ORIGINAL = 0 AND MASTER = 0
+.div_byte                            \ &50-&53 up a byte, the top one to A, and X 8 less
+    LDY &53
+    LDA &52
+    STA &53
+    LDA &51
+    STA &52
+    LDA &50
+    STA &51
+    LDA #&00
+    STA &50
+    TXA
+    SEC
+    SBC #&08
+    TAX
+    TYA
+    RTS
+ENDIF
 .L22C4
     STX &A8                          \ 22C4/22A5 86 A8
     LDA #&00                         \ 22C6/22A7 A9 00
@@ -4096,7 +4184,11 @@ ELSE
     DEX
     BPL flight_keep
     JSR L261F                        \ the shadow's: the same on the ground
-    JSR L23E6
+IF MASTER
+    JSR L23E6                        \ (the bank keeps the last point's x and z itself)
+ELSE
+    JSR shadow_point                 \ the same x and z, so only the height to do: &40 and &038C are the ball's still
+ENDIF
     JSR L2C51
     JSR L27F4                        \ rub out the ball, then the shadow
     JSR L2845
@@ -4120,14 +4212,26 @@ ENDIF
     BNE L2530                        \ 2527/2508 D0 07
     LDA #&00                         \ 2529/250A A9 00
     LDX #&04                         \ 252B/250C A2 04
+IF ORIGINAL
     JSR L1659                        \ 252D/250E 20 59 16
+ELSE
+    CPX golfer_pose                  \ the golfer looks the same all through the flight, so golfer_again will do, 2 ms, not 7:
+    BEQ flight_golfer                \ the swing usually ends in this pose too
+    JSR L1659
+    BMI L2530                        \ (always: X is &FF)
+.flight_golfer
+    JSR golfer_again
+ENDIF
 .L2530
 IF ORIGINAL
     LDX #&03                         \ 2530/2511 A2 03
-ELSE
-    LDX #flight_frames - 1           \ (the other frame is L2C51's, above)
-ENDIF
     JSR L2CFA                        \ 2532/2513 20 FA 2C
+ELSE
+IF flight_frames > 1
+    LDX #flight_frames - 1           \ (the other frame is L2C51's, above)
+    JSR L2CFA
+ENDIF
+ENDIF
     LDA &91                          \ 2535/2516 A5 91
     BEQ L2543                        \ 2537/2518 F0 0A
     LDA &92                          \ 2539/251A A5 92
@@ -4760,6 +4864,7 @@ ENDIF
     DEC L2302                        \ 2938/2919 CE 02 23
     JMP L29CA                        \ 293B/291C 4C CA 29
 .L293E
+IF ORIGINAL
     LDA #&41                         \ 293E/291F A9 41
     STA &38                          \ 2940/2921 85 38
     LDA #&01                         \ 2942/2923 A9 01
@@ -4786,6 +4891,54 @@ ENDIF
     DEX                              \ 2964/2945 CA
     BNE L2948                        \ 2965/2946 D0 E1
     JMP L29CA                        \ 2967/2948 4C CA 29
+ELSE
+\ The trees (&4101, 4 bytes each: x, z) near the ball. A quick look first at x's high byte, which has to be within 1 of the ball's for
+\ the rest to pass: a hole has up to 96 trees. &37 + Y is x's high byte; Y stays 1 more than a multiple of 4.
+tree_x = &5A                         \ the ball's x's high byte, less 1
+tree_y = &5B
+    LDA #&41
+    STA &38
+    LDY #&01
+    STY &37
+    LDX &4A
+    DEX
+    STX tree_x
+    LDX &3B
+    SEC
+.tree_quick
+    LDA (&37),Y
+    SBC tree_x                       \ (C = 1)
+    CMP #&03
+    BCC tree_near
+.tree_on
+    INY
+    INY
+    INY
+    BEQ tree_page
+.tree_same_page
+    INY
+    DEX
+    BNE tree_quick
+    JMP L29CA
+.tree_page
+    INC &38
+    BNE tree_same_page               \ (always)
+.tree_near
+    STY tree_y
+    DEY
+    LDA (&37),Y
+    CMP &49
+    INY
+    LDA (&37),Y
+    SBC &4A
+    BEQ L2970
+    CMP #&FF
+    BEQ L2970
+.L2959
+    LDY tree_y
+    SEC
+    BCS tree_on                      \ (always)
+ENDIF
 IF ORIGINAL                          \ (code nothing reaches: LDA #1 : STA &0398 : RTS)
     EQUB &A9,&01,&8D,&98,&03,&60                                                \ 296A/294B .....`
 ENDIF
@@ -4855,6 +5008,14 @@ ENDIF
     SBC #&00                         \ 29D5/29B6 E9 00
     STA &71                          \ 29D7/29B8 85 71
     LDX &3B                          \ 29D9/29BA A6 3B
+IF ORIGINAL = 0
+    SEC
+.tree_drawn                          \ a quick look at its place across's high byte: L29DB can pass it only at &71 or 1 more
+    LDA L3307,X
+    SBC &71                          \ (C = 1)
+    CMP #&02
+    BCS tree_further
+ENDIF
 .L29DB
     LDA L31E7,X                      \ 29DB/29BC BD E7 31
     ORA L3247,X                      \ 29DE/29BF 1D 47 32
@@ -4878,8 +5039,15 @@ ENDIF
     STA &0398                        \ 2A09/29EA 8D 98 03
     RTS                              \ 2A0C/29ED 60
 .L2A0D
+IF ORIGINAL
     DEX                              \ 2A0D/29EE CA
     BNE L29DB                        \ 2A0E/29EF D0 CB
+ELSE
+    SEC
+.tree_further
+    DEX
+    BNE tree_drawn
+ENDIF
     RTS                              \ 2A10/29F1 60
 .L2A11
     LDX #LO(L3BBB)                   \ 2A11/29F2 A2 BB
@@ -4905,7 +5073,11 @@ ENDIF
     JSR L29C4                        \ 2A33/2A14 20 C4 29
     LDX #LO(L3BE3)                   \ 2A36/2A17 A2 E3
     LDY #HI(L3BE3)                   \ 2A38/2A19 A0 3B
+IF ORIGINAL
     BNE L29C4                        \ 2A3A/2A1B D0 88
+ELSE
+    JMP L29C4                        \ (out of a branch's reach)
+ENDIF
 .L2A3C
     LDY #&0A                         \ 2A3C/2A1D A0 0A
 .L2A3E

@@ -84,6 +84,9 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
 - `make load_times` (`tools/loadtime.mjs`): where the waiting goes, boot to the first question, the last answer to hole 1 and
   each of `LOAD_HOLES` (default 1-3), the original disc and the improved one on each machine. About two minutes.
+- `make flight_times` (`tools/flight_time.sh`, `flight_time.mjs`): the work in each step of the ball's flight, 4 shots on every
+  hole, which has to fit in 20 ms (`FLIGHT_FRAMES`); a B has 0.4 ms to spare. Run it after changing anything the flight
+  runs: the pace must be the same on every machine. About a minute a machine on 16 cores.
 - `tools/view_profile.mjs`: the improved game's hole 1 profiled by routine, for the load, the set-up and the drawing,
   on a 32K B or with sideways RAM. `tools/routine_check.mjs`: a maths routine against the original's on random inputs.
   `tools/point_check.mjs`: a point to the screen (L2007) against the original's, on random views and points.
@@ -91,7 +94,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `tools/pace.mjs`: the pace of the club menu, the aim, the ball's flight and the flashing messages, which must not follow the drawing's speed
   (`node tools/pace.mjs new swr2`; `orig b` to compare). Run it after making anything faster: no other check sees the pace.
   `tools/flight_check.mjs`: the ball's flight against the original's on one machine, every step's screen, and how often the ball
-  blinks. Run it after changing the flight or its pace (`FLIGHT_FRAMES`, make: frames a step, default 2).
+  blinks. Run it after changing the flight or its pace (`FLIGHT_FRAMES`, make: frames a step, default 1).
   `tools/screen_png.mjs`: a saved screen (`*.bin`) as a picture, and where another differs from it.
 - `tools/ledger.mjs`: what each of C.CB's speed-ups saves (but the fill), on its own and left out (the ledger in
   `docs/plan.md`), about a minute. A new speed-up needs a line in it, saying how to turn it off.
