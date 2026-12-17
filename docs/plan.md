@@ -17,16 +17,17 @@ Tom has played 1-bank and 2-bank on his real Master (2026-12-16): they look good
 ("Fixes from play", below). He has played those too, and they look good; HOLE IN ONE's flash is the one he hasn't seen, as he
 didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
-**Next, in order** (Tom, 2026-12-16):
+**Next:** nothing is waiting. Tom (2026-12-17): the speed feels fine as it is, so what's left is **for later**, none of it built:
 
-1. Candidates, to be chosen: the club menu's first wait (0.28 s a shot) and the panel's bottom row ("For later", below), the score card's text ("The
-   score card", below). What 2-bank could do with its second bank's spare room (2.5K) looks like less than any of these.
-2. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
-   the bank. Tom: a possible thing for later.
+- **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
+- **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
+- **The score card's text**, 0.51 s a player on a B with every hole filled in, 0.31 on a Master ("The score card", below).
+- **The rest of the ball's blinking**, some 20 steps at the top of a full drive, by plotting the ball and its shadow directly ("The ball's
+  flight", below). C.CD had no room for it when that was written, and has 266 bytes since the score card and the new start. Perhaps first, as it is
+  cheaper: rub out and draw the ball, then the shadow, so that each is gone for less time; what is under them where they overlap needs care.
+- **The wait for the game to load**, on 2-bank: load it into the course's bank while the questions are asked ("The start, in one go", below).
 
 The ball's flight is done, 40 ms a step (Tom, having played it and 60 ms), and merged.
-
-What's left in the set-up and drawing ("For later") is noted, not to be done for now.
 
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
 sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", and the
