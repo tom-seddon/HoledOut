@@ -354,11 +354,9 @@ def main():
              '<h1>Holed Out: hole maps</h1><p>From the original course files by tools/holemap.py;'
              ' docs/course_format.md describes the data.</p>',
              '<h2>Clubs</h2><p>How far each club hits the ball at full power (the meter at 100%), with no wind, on the'
-             ' fairway, in yards: carry to the first bounce, total to where it stops. Less power goes as far in'
-             ' proportion: 50% half as far. The rough stops the ball sooner, and the wind is yours to judge.'
-             ' On the green (within 25 yards of the cup) the putter rolls the ball, with no slope here; the slope'
-             ' is yours to judge. Off the green its roll is bumped at random: 103 yards is the median, half'
-             ' between 85 and 110.</p>',
+             ' fairway, in yards: carry to the first bounce, total to where it stops. On the green, the'
+             ' putter\'s is with no slope. Off the green the putter\'s roll varies from shot to shot: 103 yards is'
+             ' the median, half of them between 85 and 110.</p>',
              '<table><tr><th>club</th><th>carry</th><th>total</th></tr>' +
              ''.join(f'<tr><td>{c}</td><td>{a}</td><td>{t}</td></tr>' for c, a, t in CLUBS) + '</table>']
     for disc, courses in DISCS.items():
