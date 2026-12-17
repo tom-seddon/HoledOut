@@ -8,7 +8,7 @@
 import { MachineSession } from "../node_modules/jsbeeb/src/machine-session.js";
 import { symbols } from "./beeb.mjs";
 import { writeFileSync } from "node:fs";
-const L = symbols(process.argv[3]), first = +(process.argv[7] || 1), FRAMES = +process.env.FRAMES || 1, LATE = (FRAMES * 20 + (+process.env.SLACK || 10)) * 2000;
+const L = symbols(process.argv[3]), first = +(process.argv[7] || 1), FRAMES = +process.env.FRAMES || 1, LATE = (FRAMES * 20 + 10) * 2000;
 const rows = [], autoboot = MachineSession.prototype.autoboot;
 let hole = first - 1, shot = 0, n = 0, step = null, inStep = false, waited = false, before = 0;
 const stop = () => { step = null; inStep = waited = false; before = 0; };
