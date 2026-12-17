@@ -163,8 +163,8 @@ ELSE
 \ to the game in &9F (menu_course). 250 on: once the options are right everything loads in one go. The box goes and the
 \ title stays while the drive gets up to speed (&A57, FFEE's look_up); then MODE 1 with the display off (CRTC R8), the
 \ game's screen and its VDU settings, as the original's lines 260-320 left them, and R%. Those lines drew the status
-\ panel, 2.2 s of it; now the game's file has it drawn. 460-480: a box of an odd height (the courses' 9) has its
-\ last row at the bottom; the original's are all even, or rounded down to it.
+\ panel, 2.2 s of it; now the game's file has it drawn. 460-480: a box of an odd height (the courses' 9, the
+\ options' 6 and a row a player) has its last row at the bottom; the original's were rounded down to even.
 \ 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way it is one packed file, with
 \ spt, DRIVER and the rest in it (layout.6502), which R% loads (&A51 is FFEE's unpack_file, A the page it goes to, &1100) and enters at
 \ START_CODE. FNsw finds up to
@@ -195,7 +195,7 @@ BASIC
   170a$=FNinput:B$="IS "+a$+R$+" L"+G$+"EFT OR "+R$+"R"+G$+"IGHT HANDED ?":A$=a$+STRING$(6-LENa$," "):$P%=A$:PROCin(0,B$,2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=76ORA%=82:A%=-(A%=76):P%?6=A%
   180A$="WHAT IS "+a$+"'S SKILL LEVEL ?":PROCin(0,A$,8,0,0,0):FORI%=1TO4:PRINT'"  "R$;I%;G$"......";:PROCskil(I%):NEXT:REPEAT:A%=GETOR16:VDU7:UNTILA%>48ANDA%<53:P%?7=A%-49:P%=P%+8:NEXT
   190PROCin(0,"WHICH COURSE DO YOU WISH TO PLAY ?",9,0,0,0):RESTORE275:FORI%=1TO6:READA$:PRINT'"      "R$;I%;G$"......"A$;:NEXT:REPEATC%=GET-48:VDU7:UNTILC%>0ANDC%<7:RESTORE275:FORI%=1TOC%:READQ$:NEXT
-  200PROCin(0,"IS YOUR TV/MONITOR "+R$+"M"+G$+"ONO OR "+R$+"C"+G$+"OLOUR ?",2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=67ORA%=77:?&80=1-(A%=77)*2:PROCin(0,"ARE THE FOLLOWING OPTIONS OK ?"+R$+" Y/N",14AND7+Q,0,0,2):PRINT:P%=&BE0
+  200PROCin(0,"IS YOUR TV/MONITOR "+R$+"M"+G$+"ONO OR "+R$+"C"+G$+"OLOUR ?",2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=67ORA%=77:?&80=1-(A%=77)*2:PROCin(0,"ARE THE FOLLOWING OPTIONS OK ?"+R$+" Y/N",6+Q,0,0,2):PRINT:P%=&BE0
   210COLOUR0:PROCskil(12+?&95):PRINT"|- ";:PROCskil(Q+7):FORT%=0TOQ-1:A%=0:REPEATB%=A%?P%:A%=A%+1:IFB%<>32VDUB%:ELSEVDU17,0,46
   220UNTILB%=32ORA%=6:REPEATVDU46:UNTILPOS=9:PROCskil((P%?7)+1):REPEAT:VDU46:UNTILPOS=23:IF(P%?6)=0PRINT"R/HAND"ELSEPRINT"L/HAND"
   230P%=P%+8:NEXT:PRINT"PLAYING AT "Q$
