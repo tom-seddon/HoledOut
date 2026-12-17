@@ -609,7 +609,7 @@ Seconds from Y at the options to the first triangle, in jsbeeb (the waits only: 
 - **The panel** is drawn when the disc is built (`tools/mkpanel.py`, from the original's BASIC lines), and is the original's byte for byte.
 - **The start-up** (`holedout.6502`'s section start) runs in the screen, puts spt, DRIVER, the characters and the panel in their places, and goes
   into the menu's code just after the key (`menu_first`), the course being in &9F.
-- **The course question's box** is 10 rows (Tom: a blank line below the courses), so two are blank there, as below the skill levels.
+- **The course question's box** is 9 rows, with a blank line below the courses (Tom); `PROCin` grows a box of an odd height at the bottom.
 - **The course menu** comes only at later rounds, as before, so the players needn't be entered again.
 - **The display** comes on at a round's first view as it starts to draw (`display_on`); a later hole off the disc (a 32K B, 1-bank) as before, once it has loaded.
 - **DRIVER** is each build's own now, with its own addresses, so what it calls in the main code needn't be at the same place in both.
