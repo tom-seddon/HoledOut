@@ -146,7 +146,7 @@ Every hole follows the same plan:
 
 In the view of the green (`&31` = &FF, set at `L2256` when the ball is within 400 units, 25 yards, of the cup: the
 green's radius. `L218B` takes the square root of x² + z², and `L2231`-`L2255` find &96-&97 less it, which is &2600 or
-more for 400 or less: &96-&97 held &2790 when measured, and nothing in the code writes them. Measured in jsbeeb with
+more for 400 or less: &96-&97 are &2790 (10128), which the front end sets (the original's `!&96=10128`) and nothing in the game writes; the improved game has them at `view_v`, &3C, set by `menu_first`. Measured in jsbeeb with
 `tools/club_distances.mjs`: on at 25 yards, off at 27), `L184C`-`L1878` skip the areas before the first bunker or
 green, `L2391` takes the lie as green, and no trees are drawn.
 
