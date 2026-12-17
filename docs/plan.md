@@ -610,7 +610,7 @@ Seconds from Y at the options to the first triangle, in jsbeeb (the waits only: 
 - **The start-up** (`holedout.6502`'s section start) runs in the screen, puts spt, DRIVER, the characters and the panel in their places, and goes
   into the menu's code just after the key (`menu_first`), the course being in &9F.
 - **The course question's box** is 9 rows, with a blank line below the courses (Tom); `PROCin` grows a box of an odd height at the bottom. The options' box has one blank line too, whatever the number of
-  players (it had two for one or three).
+  players (it had two for one or three), and so has the skill levels' (the original's two).
 - **The course menu** comes only at later rounds, as before, so the players needn't be entered again.
 - **The display** comes on at a round's first view as it starts to draw (`display_on`); a later hole off the disc (a 32K B, 1-bank) as before, once it has loaded.
 - **DRIVER** is each build's own now, with its own addresses, so what it calls in the main code needn't be at the same place in both.
