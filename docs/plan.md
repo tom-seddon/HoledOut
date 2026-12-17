@@ -22,6 +22,11 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 - **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
 - **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
 - **The score card's text**, 0.51 s a player on a B with every hole filled in, 0.31 on a Master ("The score card", below).
+- **The ball moved every 20 ms** (Tom, 2026-12-17: 40 is a nice improvement on the original; perhaps faster would be better still). Two ways, to be tried by playing:
+  the same steps at a frame each, so the flight takes half as long (a full drive 3 s, not 6); or the same flight in twice as many places, the ball drawn
+  halfway between steps too, smoother at today's pace. The steps themselves must stay as they are, or the ball would land elsewhere than in the original.
+  A step's work has to fit in a frame: on a B it was some 24-28 ms ("The ball's flight", below), the golfer redrawn each step about 7 of it, so that
+  perhaps only where the ball is over the golfer. It may be only for machines with sideways RAM. `flight_frames` must be 2 or more as the loop stands.
 - **The rest of the ball's blinking**, at the top of a full drive: redraw the ball, all three of its PLOTs, before the shadow ("The ball's flight", below).
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
