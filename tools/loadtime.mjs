@@ -2,7 +2,7 @@
 // end's questions, and prints the time of every OSCLI and OSFILE (with its return), then each hole's load.
 //
 // The front end: KEYS (comma separated, RET for RETURN) are typed one at each GET the BASIC makes; the first GET is
-// "boot to first question". If MENU is given, it is pressed at the game's course menu, once the game has taken VDUV.
+// "boot to first question". If MENU is given, it is pressed at the original Master game's course menu, once the game has taken VDUV.
 // Hole 1 is timed from the last key (or MENU) to its first filled triangle.
 // Then each hole HOLES (e.g. 1-18) is loaded again from that state: the game's hole number (L2F09; M2EEA on a Master)
 // is pointed at it, the machine idles for IDLE seconds (default 5, so the drive's motor has stopped, as in play) by
@@ -76,10 +76,10 @@ for (const k of keys) {
 if (menu) {
     await until(() => vduv(s) < 0x8000, "the game");
     log("the game has started");
-    // the menu waits in its key poll: L2F44 in the original, poll in the improved game's menu file
-    await s.runUntilAddress(L.poll ?? L.L2F44, 60);
+    // the menu waits in its key poll
+    await s.runUntilAddress(L.L2F44, 60);
     log(`course menu: key ${menu}`);
-    // held until the load is reached, below, not typed: typing runs on past it, as the improved menu goes straight on
+    // held until the load is reached, below, not typed: typing runs on past it
     s.keyDownRaw(DIGITS[menu]);
     last = s.elapsedCycles;
 }

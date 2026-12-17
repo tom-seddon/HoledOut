@@ -5,7 +5,7 @@
 // code it replaced is gone.
 // usage: node tools/ledger.mjs [COURSE...]      COURSE as in the game's menu, default 1 4 6; a process for each
 //        DIR=build: where the build is (make disc)
-import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
+import { openMachine, typeKeys, symbols, cpu } from "./beeb.mjs";
 import { readFileSync } from "node:fs";
 import { execFile } from "node:child_process";
 import { fileURLToPath } from "node:url";
@@ -20,11 +20,7 @@ async function open(which, course) {
     await s.autoboot(); await s.runFrames(700);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250);
-    for (const k of ["R", "1", "C", "Y"]) await typeKeys(s, k);
-    for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
-    await s.runUntilAddress(L.poll, 60);
-    const bp = s.addBreakpoint("execute", L.L2F0B);
-    await typeKeys(s, course, 0); s.removeBreakpoint(bp);
+    for (const k of ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
     if (c.pc !== L.L2F0B) await s.runUntilAddress(L.L2F0B, 60);
     s.releaseAllKeys(); s.flushKeyboardBuffer();
     if (s.readMemory(L.BANK_JUMPS, 1)[0] !== 0x4c) throw new Error("the bank isn't paged in");

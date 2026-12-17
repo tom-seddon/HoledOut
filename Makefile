@@ -73,7 +73,7 @@ $(BUILD)/dis/cb.lst: $(BUILD)/orig/main/.stamp tools/trace6502.py tools/dis6502.
 # `make asm` builds the improved game into $(BUILD)/asm/main/b and, for any machine with sideways RAM,
 # $(BUILD)/asm/main/master (the same for every DISC, the course names being in its menu), the course files' code into $(BUILD)/asm/courses, and the packed files
 # into $(BUILD)/asm/packed: the course files, COURSE_SPLIT a course (src/layout.6502), SCREEN, and
-# the code (C.CD, C.CB, C.SW2).
+# the code (C.CD, C.CB, C.SW2), the first two with all else the game starts with (the panel drawn by tools/mkpanel.py, in $(BUILD)/asm/parts).
 # `make check` builds the original into $(BUILD)/check/DISC/b and .../master and compares every file with the
 # original disc's, byte for byte. Each build directory gets the files, their .inf, a listing (asm.lst) and Baron's
 # symbol dump (symbols.json).
@@ -105,9 +105,10 @@ asm: baron zx02 orig
 	$(BARON) -D COURSE_SPLIT=$(COURSE_SPLIT) -p $(ASM)/courses --inf --symbols $(ASM)/courses/symbols.json -v src/course.6502 > $(ASM)/courses/asm.lst
 	$(PYTHON3) tools/mkcourses.py $(ZX02) $(ASM)/courses/COURSE $(ASM)/courses/symbols.json $(BUILD)/orig $(ASM)/packed
 	$(PYTHON3) tools/mkscreen.py $(ZX02) $(BUILD)/orig/main/SCREEN $(ASM)/packed
-	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/b/C.CD C.CD $(ASM)/packed
-	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.CB C.CB $(ASM)/packed
-	$(PYTHON3) tools/mkcode.py $(ZX02) $(ASM)/main/master/C.SW2 C.SW2 $(ASM)/packed
+	$(PYTHON3) tools/mkpanel.py src/boot.6502 $(BUILD)/orig/main/FFEE $(ASM)/parts
+	$(PYTHON3) tools/mkcode.py $(ZX02) C.CD $(ASM)/main/b $(ASM)/parts $(BUILD)/orig/main/spt $(ASM)/packed
+	$(PYTHON3) tools/mkcode.py $(ZX02) C.CB $(ASM)/main/master $(ASM)/parts $(BUILD)/orig/main/spt $(ASM)/packed
+	$(PYTHON3) tools/mkcode.py $(ZX02) C.SW2 $(ASM)/main/master $(ASM)/parts $(BUILD)/orig/main/spt $(ASM)/packed
 
 # $(call COMPARE,DISC)
 define COMPARE
@@ -127,12 +128,12 @@ check: baron orig
 	@echo "C.CD, C.CB, DRIVER, DRIVER2, FFEE and !BOOT are identical to the originals on all three discs"
 
 # the improved game, all six courses, on one disc (tools/mkdisc.sh, with submodules/beeb's ssd_create.py):
-# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 359 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
+# $(BUILD)/disc/holedout.ssd, DISC_TRACKS (40 or 80) tracks: 363 of 40 tracks' 400 sectors so far, the catalogue's 2 with them
 DISC_TRACKS?=40
 .PHONY:disc
 disc: asm orig
 	mkdir -p $(BUILD)/disc
-	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(BUILD)/orig/main $(ASM)/main/b $(ASM)/main/master $(ASM)/packed
+	PYTHON3=$(PYTHON3) tools/mkdisc.sh $(BUILD)/disc/holedout.ssd $(DISC_TRACKS) $(ASM)/main/b $(ASM)/main/master $(ASM)/packed
 
 # the views of every hole of all six courses, from the tee and after each of VIEW_SHOTS shots, on a Model B (b), a
 # Model B with one and two banks of sideways RAM (swr1, swr2: C.CB) and a Master, improved game against the original discs (tools/view_check.sh);
@@ -227,10 +228,10 @@ LOAD_HOLES?=1-3
 load_times: check disc node_modules/.package-lock.json
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/b/symbols.json b S,1,RET,R,1,C,C,Y "" $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,1,C,Y "" $(LOAD_HOLES)
 
 .PHONY:profile
 profile: $(BUILD)/dis/cd.lst node_modules/.package-lock.json

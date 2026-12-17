@@ -85,3 +85,22 @@ BANK_COLOUR = BANK_JUMPS + 34       \ the colour's pixels, 4 bytes for even rows
 \ hole goes: free until L2F0B copies hole 1 there, once the menu is done with.
 MENU_CODE = &4100
 MENU_SIZE = HOLE_PAGES * 256
+
+\ The game's file (C.CD or C.CB, tools/mkcode.py) is one ZX02 stream of everything the start needs, unpacked in place
+\ from &1100 with the display off (ffee.6502's unpack_file). Up to &4100 it is the game where it runs; the rest is:
+\   MENU_CODE            the course menu, where it runs: the first round's course is given, so only its end is used
+\   START_PANEL          the status panel, drawn (tools/mkpanel.py): its 128 bytes of each row, one after another
+\   START_CODE           the start-up (holedout.6502's section start), entered by the front end: puts the rest where
+\                        they go. It's in the view of rows 4 and 5, so drawing the panel doesn't overwrite it, and it is
+\                        done with by the time a course file loads over it.
+\   START_CHARS          the definitions of characters 128 to 158, then spt (&900) and DRIVER (&426)
+START_PANEL = &4400
+START_CODE = &5080
+START_CHARS = &5300
+CHARS_SIZE = 31 * 8
+START_SPT = START_CHARS + CHARS_SIZE
+SPT = &0900
+SPT_SIZE = &2E0
+START_DRIVER = START_SPT + SPT_SIZE
+DRIVER_START = &0426
+DRIVER_SIZE = &0800 - DRIVER_START  \ (as much as it can be; its file may be shorter)

@@ -21,7 +21,7 @@
 // SYMBOLS is the Baron symbol dump of the build on DISC. The machine is one of beeb.mjs's MACHINES: b (a Model B with
 // 32K and DFS 1.2, no sideways RAM), swr1 or swr2 (the same with one or two banks of it) or master. COURSE is the course's key: for the original game, its
 // letter in the front end on a Model B, or 1 or 2 in the game's menu on a Master; for the improved game (all six
-// courses on one disc, always chosen from the game's menu), 1 to 6.
+// courses on one disc, chosen in the front end), 1 to 6.
 // With SPAN_CHECK=1 in the environment, on a build that keeps a dirty range for the span tables (span_dirty_min and
 // span_dirty_max), it also checks at every clear (L1A8F) that the rows outside the range are clear, and stops at the
 // first that isn't. Rows 0 and 1 of the max table are left out: the clear clears them every time (see L1A8F).
@@ -34,27 +34,26 @@ const master = which === "master";
 const L = symbols(symPath);
 const s = await openMachine(which, { disc });
 const c = cpu(s);
-// the improved game has its course menu (a file of its own, H.MENUB or H.MENUS) on every machine; C.CB (the Master's
+// the improved game has a course menu of its own (a file, H.MENUB or H.MENUS), for later rounds; C.CB (the Master's
 // original, any machine with sideways RAM now) keeps the course in a bank
 const improved = L.menu !== undefined, bank = L.M2EEA !== undefined;
 
-// the front end: stroke play, 1 player, the default name, right handed, beginner, (the original on a Model B) the
-// course, colour, options OK; otherwise the course comes from the game's own menu
+// the front end: stroke play, 1 player, the default name, right handed, beginner, the course (but the original on a
+// Master), colour, options OK; on a Master the original's course comes from the game's own menu
 await s.autoboot();
 await s.runFrames(master ? 900 : 600);
 for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
 await s.runFrames(250);
-const menu = improved || master;
+const menu = master && !improved;
 for (const k of menu ? ["R", "1", "C", "Y"] : ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
 if (menu) {
     for (let f = 0; vduv(s) >= 0x8000; f += 10) {
         if (f > 3000) throw new Error("the game didn't start");
         await s.runFrames(10);
     }
-    if (improved) await s.runUntilAddress(L.poll, 60); // the menu waiting for a key, once it has loaded
-    else await s.runFrames(200);
-    // The course key (and the RETURN type() adds). The hole may start to load before the typing is done (a fast
-    // menu): a breakpoint stops it there, and the keys still to come are dropped.
+    await s.runFrames(200);
+    // The course key (and the RETURN type() adds). The hole may start to load before the typing is done: a breakpoint
+    // stops it there, and the keys still to come are dropped.
     const bp = s.addBreakpoint("execute", L.L2F0B);
     await typeKeys(s, course, 0);
     s.removeBreakpoint(bp);

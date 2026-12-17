@@ -14,12 +14,8 @@ async function machine(name, disc, symPath, improved) {
     await s.runFrames(name === "master" ? 900 : 600);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250);
-    for (const k of improved ? ["R", "1", "C", "Y"] : ["R", "1", "C", "C", "Y"]) await typeKeys(s, k);
+    for (const k of ["R", "1", improved ? "1" : "C", "C", "Y"]) await typeKeys(s, k);
     for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
-    if (improved) {
-        await s.runUntilAddress(L.poll, 120);
-        await typeKeys(s, "1", 0);
-    }
     await s.runUntilAddress(L.L04E8, 200); // the club menu: hole 1 is drawn
     s.releaseAllKeys();
     s.writeMemory(0x3ba, [0x4c, 0xba, 0x03]); // where the calls return to: JMP to itself

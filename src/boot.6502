@@ -159,16 +159,23 @@ ENDBASIC
 ELSE
 \ The improved front end (ORIGINAL = 0): the original's lines but for these. No line 20: BASIC starts with PAGE=&1100
 \ and the file is already there (the start sets OSHWM to &11 for that). 80, 90: FFEE is loaded once (PROCcode does
-\ it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 180, 230: no course question, and no
-\ course in the options, as the Master version was (U% TRUE): the game's menu asks at the start of each round, with
-\ all six courses on the disc. 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way R% loads it (packed:
-\ &A51 is FFEE's unpack_file, A the page it goes to, &1100, while FFEE is still at &900), then spt and DRIVER directly, without the original B's course loader and DRIVER2, or the Master's four *SRLOADs. FNsw finds up to
+\ it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 190: all six courses, on any machine: it goes
+\ to the game in &9F (menu_course). 250 on: once the options are right everything loads in one go. The box goes and the
+\ title stays while the drive gets up to speed (&A57, FFEE's look_up); then MODE 1 with the display off (CRTC R8), the
+\ game's screen and its VDU settings, as the original's lines 260-320 left them, and R%. Those lines drew the status
+\ panel, 2.2 s of it; now the game's file has it drawn. 460-480: a box of an odd height (the skill levels' 7, the
+\ courses' 9, the options' 6 and a row a player) has its last row at the bottom; the original's were rounded down to even.
+\ 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way it is one packed file, with
+\ spt, DRIVER and the rest in it (layout.6502), which R% loads (&A51 is FFEE's unpack_file, A the page it goes to, &1100) and enters at
+\ START_CODE. FNsw finds up to
 \ two banks of it, from 15 down: no ROM in the MOS's table or by its copyright string, and &BFFF can be changed. A
 \ second bank must also be other RAM than the first, as a B with no ROM board ignores the top two bits of the bank's
 \ number, so that each of its sockets is in four banks: changing the second's &BFFF must leave the first's as it was.
 \ It gives Y * 256 + X, Y the first bank (&FF: none) and X the second (the first again if there is only one), and 590
 \ on pass them in &8F, the first in the low four bits and the second in the high, for FFEE's load_bank (&A54), which loads the
 \ renderer into the first bank where the title picture then goes, and which R% copies to &6F for C.CB's start-up. &88 is the first bank and &89 what was in its &BFFF (line 100 sets them after).
+INCLUDE "layout.6502"
+ASSERT START_CODE = &5080, "line 600 jumps there"
 BASIC
    10*FX200,2
    30REM HOLED OUT
@@ -186,20 +193,25 @@ BASIC
   150?&81=Q-1:P%=&BE0:FORT%=1TOQ:IFQ<>1READB$:ELSEB$=""
   160A$="ENTER THE"+B$+" PLAYERS NAME":PROCin(0,A$,4,0,0,0)
   170a$=FNinput:B$="IS "+a$+R$+" L"+G$+"EFT OR "+R$+"R"+G$+"IGHT HANDED ?":A$=a$+STRING$(6-LENa$," "):$P%=A$:PROCin(0,B$,2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=76ORA%=82:A%=-(A%=76):P%?6=A%
-  180A$="WHAT IS "+a$+"'S SKILL LEVEL ?":PROCin(0,A$,8,0,0,0):FORI%=1TO4:PRINT'"  "R$;I%;G$"......";:PROCskil(I%):NEXT:REPEAT:A%=GETOR16:VDU7:UNTILA%>48ANDA%<53:P%?7=A%-49:P%=P%+8:NEXT:Q$=" "
-  200PROCin(0,"IS YOUR TV/MONITOR "+R$+"M"+G$+"ONO OR "+R$+"C"+G$+"OLOUR ?",2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=67ORA%=77:?&80=1-(A%=77)*2:PROCin(0,"ARE THE FOLLOWING OPTIONS OK ?"+R$+" Y/N",7+Q+U%,0,0,2):PRINT:P%=&BE0
+  180A$="WHAT IS "+a$+"'S SKILL LEVEL ?":PROCin(0,A$,7,0,0,0):FORI%=1TO4:PRINT'"  "R$;I%;G$"......";:PROCskil(I%):NEXT:REPEAT:A%=GETOR16:VDU7:UNTILA%>48ANDA%<53:P%?7=A%-49:P%=P%+8:NEXT
+  190PROCin(0,"WHICH COURSE DO YOU WISH TO PLAY ?",9,0,0,0):RESTORE275:FORI%=1TO6:READA$:PRINT'"      "R$;I%;G$"......"A$;:NEXT:REPEATC%=GET-48:VDU7:UNTILC%>0ANDC%<7:RESTORE275:FORI%=1TOC%:READQ$:NEXT
+  200PROCin(0,"IS YOUR TV/MONITOR "+R$+"M"+G$+"ONO OR "+R$+"C"+G$+"OLOUR ?",2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=67ORA%=77:?&80=1-(A%=77)*2:PROCin(0,"ARE THE FOLLOWING OPTIONS OK ?"+R$+" Y/N",6+Q,0,0,2):PRINT:P%=&BE0
   210COLOUR0:PROCskil(12+?&95):PRINT"|- ";:PROCskil(Q+7):FORT%=0TOQ-1:A%=0:REPEATB%=A%?P%:A%=A%+1:IFB%<>32VDUB%:ELSEVDU17,0,46
   220UNTILB%=32ORA%=6:REPEATVDU46:UNTILPOS=9:PROCskil((P%?7)+1):REPEAT:VDU46:UNTILPOS=23:IF(P%?6)=0PRINT"R/HAND"ELSEPRINT"L/HAND"
-  230P%=P%+8:NEXT
+  230P%=P%+8:NEXT:PRINT"PLAYING AT "Q$
   240PRINT"USING A ";:PROCskil(?&80+4):PRINT" TV/MONITOR":REPEAT:Q=GETAND223:UNTILQ=89ORQ=78:IFQ=78THEN120
-  250*TV252,1
-  260MODE1:VDU23;8202;0;0;0;0;19,2,2;0;19,3,6;0;:PROCin(8,"PLEASE WAIT LOADING",7,1,1,0)
+  250VDU7:COLOUR128:VDU26,28,0,31,39,19,12:X%=V%:Y%=V%DIV256:CALL&A57
+  255*TV252,1
+  260MODE1:VDU23;8202;0;0;0;0;23,0,8,&30,0;0;0;19,2,2;0;19,3,6;0;26,5,23,0,6,24,0;0;0;23,0,12,8,0;0;0;23,0,13,&80,0;0;0;28,0,31,31,4
+  265?&77=0:A%=31:CALLQ%:?&36D=2:COLOUR130:COLOUR1:!&96=10128:?&9F=C%-1:CALLR%
   270DATAJOHN,GEORGE,PAUL,RINGO," FIRST"," SECOND"," THIRD"," FOURTH"
-  280VDU26,5:PROCch1:VDU23,0,6,24,0,0,0,0,0,0,23,0,12,8,0,0,0,0,0,0,23,0,13,&80,0,0,0,0,0,0,28,0,31,31,4:GCOL0,1:FORT=0TO1:O=T*4:MOVE1023+O,O:DRAW1023+O,765-O:DRAW1279-O,765-O:DRAW1279-O,O:DRAW1023+O,O:NEXT:A%=&2B63F:Y%=721
-  290FORT%=0TO17:IF(A%AND2^T%)MOVE1031,Y%:DRAW1268,Y%
-  300Y%=Y%-40:NEXT:O%=118:X%=1023:o=66:GCOL0,3:FORT%=1TO4:X%=X%+O%:MOVEX%,36:DRAWX%,32:MOVEX%,8:DRAWX%,12:O%=O%-o:o=o*.22:NEXT:VDU5
-  310?&77=0:A%=31:CALLQ%:a$=CHR$0:b$=CHR$1:GCOL0,129:GCOL0,2:VDU24,1027;721;1279;765;5:CLG:MOVE1039,757:FORT%=128TO135:VDUT%:NEXT:GCOL3,131:VDU24,1031;725;1271;761;5:CLG:PROCchars:?&36D=3
-  320PROCp(a$+CHR$3+Q$):PROCp(a$+CHR$4+"HOLE"):PROCp(a$+CHR$5+"PAR"):PROCp(a$+CHR$6+"LENGTH"):PROCp(a$+CHR$15+"RANGE"):PROCp(a$+CHR$18+"CLUB POWERMETER"):?&36D=2:PROCp(CHR$8+CHR$19+"O;"):COLOUR130:COLOUR1:D%=0:Q%=1:!&96=10128:CALLR%
+  275DATA{
+    EQUS COURSE_NAMES[0] },{
+    EQUS COURSE_NAMES[1] },{
+    EQUS COURSE_NAMES[2] },{
+    EQUS COURSE_NAMES[3] },{
+    EQUS COURSE_NAMES[4] },{
+    EQUS COURSE_NAMES[5] }
   330DEFPROCskil(A%):ONA%GOTO340,350,360,370,380,390,390,400,410,420,430,440,450
   340PRINT"BEGINNER";:ENDPROC
   350PRINT"ENTHUSIAST";:ENDPROC
@@ -214,32 +226,22 @@ BASIC
   440PRINT"STROKE PLAY";:ENDPROC
   450PRINT"MATCH PLAY ";:ENDPROC
   460DEFPROCin(O%,A$,H%,T%,c%,o%)
-  470LOCALC%,A%,a%:A%=LENA$-o%:C%=(640-(A%)*16-8)-T%*256:a%=A%MOD2:H%=H%DIV2:COLOUR128:VDU26,28,0,31,39,19,12:FORT%=0TO8STEP4:VDU24,C%+T%-4+a%*16;184+T%-H%*32+O%*32;C%-T%+A%*32+16+a%*16;230-T%+H%*32+O%*32;:GCOL0,129+T%DIV4:CLG:NEXT:COLOUR131:COLOURc%
-  480C%=(C%+16)DIV32:C%=C%+a%:VDU28,C%,25+H%-O%,C%+A%-1,26-H%-O%:CLS:PRINTA$;:ENDPROC
+  470LOCALC%,A%,a%:A%=LENA$-o%:C%=(640-(A%)*16-8)-T%*256:a%=A%MOD2:h%=H%AND1:H%=H%DIV2:COLOUR128:VDU26,28,0,31,39,19,12:FORT%=0TO8STEP4:VDU24,C%+T%-4+a%*16;184+T%-(H%+h%)*32+O%*32;C%-T%+A%*32+16+a%*16;230-T%+H%*32+O%*32;:GCOL0,129+T%DIV4:CLG:NEXT:COLOUR131:COLOURc%
+  480C%=(C%+16)DIV32:C%=C%+a%:VDU28,C%,25+H%+h%-O%,C%+A%-1,26-H%-O%:CLS:PRINTA$;:ENDPROC
   490DEFFNinput:COLOUR1:A%=6-(Q<>1)*3:A$="":PRINTTAB(A%,2)"*        *":PRINTTAB(A%+2,2);:REPEAT:A%=GET:IFA%=13THENUNTIL1:GOTO530
   500IFA%=127ANDLENA$>0A$=LEFT$(A$,LENA$-1):VDU127
   510A%=A%AND223:IFA%>64ANDA%<91ANDLENA$<6 VDUA%:A$=A$+CHR$A%
   520VDU7:UNTIL0
   530IFA$=""A$=N$(N%):N%=N%+1:B$="I'LL CALL YOU "+A$+" FOR THIS GAME":PROCin(0,B$,2,0,0,0):VDU7:A%=INKEY(300)
   540=A$
-  550DEFPROCp(A$):LOCALT%
-  560FORT%=1TOLENA$:A%=ASC(MID$(A$,T%,1)):CALLQ%:NEXT
-  570ENDPROC
   580DEFPROCcode:*L.FFEE 900
-  590U%=TRUE:S%=FNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.R%:LDA#0:LDX#&1F:.mp2l:STA&380,X:DEX:BPLmp2l:LDX#&6F:.mp3l:STA0,X:DEX:BPLmp3l:LDX#15:.mp1l:LDA&80,X:STA&60,X:DEX:BPLmp1l:LDX#cb MOD256:LDY#cb DIV256:LDA#17:JSR&A51:LDX#spt MOD256:LDY#spt DIV256:JSR&FFF7
-  600LDX#dri MOD256:LDY#dri DIV256:JMP&FFF7:.cb:EQUS"C.CD":EQUB13:.spt:EQUS"L. spt":EQUB13:.dri:EQUS"/ DRIVER":EQUB13:]:NEXT:IFS%<&1000THEN?&8F=(S%AND15)*16+S%DIV256:cb?3=66:CALL&A54
+  590S%=FNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.R%:LDA#0:LDX#&1F:.mp2l:STA&380,X:DEX:BPLmp2l:LDX#&6F:.mp3l:STA0,X:DEX:BPLmp3l:LDX#15:.mp1l:LDA&80,X:STA&60,X:DEX:BPLmp1l:LDX#cb MOD256:LDY#cb DIV256:LDA#17:JSR&A51
+  600JMP&5080:.cb:EQUS"C.CD":EQUB13:]:NEXT:V%=cb:IFS%<&1000THEN?&8F=(S%AND15)*16+S%DIV256:cb?3=66:CALL&A54
   610ENDPROC
   620DEFFNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.sw:SEI:LDA&F4:PHA:LDA#&FF:STA&88:LDX#15:.swl:LDA&2A1,X:BNEswn:STX&F4:STX&FE30:LDY&8007:LDA&8001,Y:CMP#40:BEQswn
   630LDA&BFFF:TAY:EOR#&FF:STA&BFFF:CMP&BFFF:BNEswr:BIT&88:BMIsw1:LDA&88:STA&F4:STA&FE30:LDA&BFFF:STX&F4:STX&FE30:STY&BFFF:CMP&89:BEQsw2:BNEswn
   640.sw1:STX&88:STY&89:.swr:STY&BFFF:.swn:DEX:BPLswl:LDX&88
   650.sw2:LDY&88:PLA:STA&F4:STA&FE30:CLI:RTS:]:NEXT:=(USRsw AND&FFFF00)DIV256
-  710DEFPROCch1:VDU23,128,204,205,205,253,253,205,205,204,23,129,243,251,155,155,155,155,251,243,23,130,7,7,6,7,7,6,247,247,23,131,239,239,12,140,140,12,239,239,23,132,131,199,198,198,198,198,199,131,23,133,204,236,108,108,108,108,239,199
-  720VDU23,134,223,223,198,198,198,198,198,134,23,135,128,128,0,0,0,0,0,0:ENDPROC
-  730DEFPROCchars:VDU23,128,112,136,136,248,136,136,136,0,23,129,240,136,136,240,136,136,240,0,23,130,112,136,128,128,128,136,112,0,23,131,224,144,136,136,136,144,224,0,23,132,248,128,128,240,128,128,248,0,23,133,248,128,128,240,128,128,128,0
-  740VDU23,134,120,128,128,152,136,136,120,0,23,135,136,136,136,248,136,136,136,0,23,136,112,32,32,32,32,32,112,0,23,137,120,16,16,16,16,144,96,0,23,138,136,144,160,192,160,144,136,0,23,139,128,128,128,128,128,128,248,0
-  750VDU23,140,136,216,168,168,136,136,136,0,23,141,136,136,200,168,152,136,136,0,23,142,112,136,136,136,136,136,112,0,23,143,240,136,136,240,128,128,128,0,23,144,112,136,136,136,168,144,104,0,23,145,240,136,136,240,160,144,136,0
-  760VDU23,146,120,128,128,112,8,8,240,0,23,147,248,32,32,32,32,32,32,0,23,148,136,136,136,136,136,136,112,0,23,149,136,136,136,136,136,80,32,0,23,150,136,136,136,168,168,168,80,0,23,151,136,136,80,32,80,136,136,0
-  770VDU23,152,136,136,136,80,32,32,32,0,23,153,248,8,16,32,64,128,248,0,23,154,32,96,32,32,32,32,112,0,23,155,112,136,8,16,32,64,248,0,23,156,248,16,32,16,8,136,112,0,23,157,16,48,80,144,248,16,16,0,23,158,248,128,240,8,8,136,112,0:ENDPROC
 ENDBASIC
 .boot_start
     LDA #&16 : JSR OSWRCH                   \ MODE 135

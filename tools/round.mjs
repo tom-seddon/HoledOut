@@ -13,8 +13,8 @@
 // FRONT: the front end's answers before the course, comma separated, RET for RETURN (each RETURN ends a player's
 // name, and the front end then pauses to show it): S,1,RET,R,1 is stroke play, one player (the default name), right
 // handed, beginner; M,RET,R,1,RET,L,4 is match play (always two players), the second left handed and a professional.
-// The rest is as views.mjs: the course (the original on a Model B: its letter, before C and Y; otherwise the game's
-// menu key, after), colour, options OK.
+// The rest is as views.mjs: the course (before C and Y: the original's on a Model B its letter, the improved game's 1 to 6;
+// the original's on a Master the game's menu key, after), colour, options OK.
 // The shots chosen by trial are written to OUTDIR/shots.json, by hole, player and shot. PLAN (env), a shots.json from
 // another run (the original's), plays those shots instead of trying any.
 // usage: node tools/round.mjs DISC SYMBOLS b|swr1|swr2|master COURSE FRONT OUTDIR
@@ -37,9 +37,9 @@ for (const k of front.split(",")) {
         await s.runFrames(250);
     } else await typeKeys(s, k);
 }
-const menu = improved || master;
+const menu = master && !improved;
 for (const k of menu ? ["C", "Y"] : [course, "C", "Y"]) await typeKeys(s, k);
-// The course key, from the menu (and the RETURN type() adds, which the round's end takes from the keyboard buffer).
+// The course key, from the game's menu, which comes after each round and starts the original's on a Master (and the RETURN type() adds, which the round's end takes from the keyboard buffer).
 // With a fast menu the hole starts to load while it's being typed: the hook below sees it there.
 let choosing = !menu; // whether the hook below takes L2F0B's loads: from the course key on (not the menu's own)
 async function chooseCourse(key) {
@@ -138,7 +138,7 @@ s.onExecute((pc) => {
         }
     }
 });
-// the course, from the game's menu (the hook above has to see its first L2F0B)
+// the original's course on a Master, from the game's menu (the hook above has to see its first L2F0B)
 if (menu) {
     for (let f = 0; vduv(s) >= 0x8000; f += 10) {
         if (f > 3000) throw new Error("the game didn't start");

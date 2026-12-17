@@ -1,38 +1,54 @@
 #!/usr/bin/env python3
-"""The improved game's code, each file packed as one ZX02 stream. The main code, C.CD or C.CB, is loaded so as to end where
-the game's screen starts (&4400), from which it unpacks in place to &1100. The renderer for sideways RAM, C.SW2,
-is loaded where the title picture goes afterwards (&3000, src/layout.6502's BANK_LOAD) and unpacks into its bank. FFEE's
-unpack_file and load_bank (src/ffee.6502) load each at its own address and unpack it; src/boot.6502 calls those.
+"""The improved game's code, packed (ZX02): each file is one stream, loaded where its .inf says.
 
-usage: mkcode.py ZX02 CODE NAME OUTDIR   (CODE: the assembled file; NAME: C.CD, C.CB or C.SW2; OUTDIR gets C_CD and
-C_CD.inf, or the same for the others)"""
-import importlib, os, sys, types
+The game, C.CD or C.CB, is everything the start needs (src/layout.6502, START_PANEL on): the game from &1100, its course
+menu, the status panel, the start-up, the panel's characters, spt and DRIVER. It unpacks in place to &1100, over the
+screen too, as the display is off. The renderer for sideways RAM, C.SW2, is loaded where the title picture goes afterwards
+(BANK_LOAD) and unpacks into its bank. FFEE's unpack_file and load_bank (src/ffee.6502) load each at its own address and
+unpack it; src/boot.6502 calls those.
 
-KIT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'submodules', 'beeb-port-kit', 'py', 'beeb_port_kit')
-sys.modules['beeb_port_kit'] = types.ModuleType('beeb_port_kit')
-sys.modules['beeb_port_kit'].__path__ = [KIT]
-dfs = importlib.import_module('beeb_port_kit.dfs')
-
-START, END = 0x1100, 0x4400
-BANK_LOAD, PICTURE = 0x3000, 19 * 640
+usage: mkcode.py ZX02 NAME ASMDIR PARTSDIR SPT OUTDIR
+  NAME      C.CD, C.CB or C.SW2
+  ASMDIR    the build it's from: NAME, its menu (H.MENUB or H.MENUS), START, DRIVER and symbols.json
+  PARTSDIR  has PANEL and CHARS (tools/mkpanel.py)
+  SPT       the original disc's spt
+  OUTDIR    gets C_CD and C_CD.inf, or the same for the others"""
+import os, sys
+from mkcourses import dfs, symbols
 
 
 def main():
-    zx02, code, name, out = sys.argv[1:]
-    raw = open(code, 'rb').read()
-    packed = dfs.compress(raw, exe=zx02, name=name)
+    zx02, name, asm, parts, spt, out = sys.argv[1:]
+    s = symbols(os.path.join(asm, 'symbols.json'))
+    read = lambda *path: open(os.path.join(*path), 'rb').read()
+    raw = read(asm, name)
     if name.startswith('C.SW'):
-        load = BANK_LOAD
-        spare = PICTURE - len(packed)
+        packed = dfs.compress(raw, exe=zx02, name=name)
+        load = s['BANK_LOAD']
+        spare = 19 * 640 - len(packed)
         if spare < 0:
             sys.exit(f'{name}: the stream is {-spare} bytes longer than the picture that must cover it')
     else:
-        if START + len(raw) > END:
-            sys.exit(f'{name}: {len(raw)} bytes reach the screen')
-        load = END - len(packed)
-        spare = load - (START + dfs.in_place_delta(packed, raw))
-        if spare < 0:
-            sys.exit(f'{name}: the stream needs {-spare} more bytes to unpack in place')
+        start = 0x1100
+        image = bytearray()
+        for what, at, data, limit in (
+                (name, start, raw, s['MENU_CODE']),
+                ('the menu', s['MENU_CODE'], read(asm, 'H.MENUB' if name == 'C.CD' else 'H.MENUS'), s['START_PANEL']),
+                ('PANEL', s['START_PANEL'], read(parts, 'PANEL'), s['START_CODE']),
+                ('START', s['START_CODE'], read(asm, 'START'), s['START_CHARS']),
+                ('CHARS', s['START_CHARS'], read(parts, 'CHARS'), s['START_SPT']),
+                ('spt', s['START_SPT'], read(spt), s['START_DRIVER']),
+                ('DRIVER', s['START_DRIVER'], read(asm, 'DRIVER'), s['START_DRIVER'] + s['DRIVER_SIZE'])):
+            if at + len(data) > limit:
+                sys.exit(f'{name}: {what}, {len(data)} bytes at &{at:04X}, goes past &{limit:04X}')
+            image += bytes(at - start - len(image)) + data
+        raw = bytes(image)
+        packed = dfs.compress(raw, exe=zx02, name=name)
+        end = start + dfs.in_place_delta(packed, raw) + len(packed)  # the least it can end at, to unpack in place
+        load = end - len(packed)
+        if end > 0x8000:
+            sys.exit(f'{name}: the stream ends at &{end:04X}')
+        spare = 0x8000 - end
     os.makedirs(out, exist_ok=True)
     file = os.path.join(out, name.replace('.', '_'))
     open(file, 'wb').write(packed)

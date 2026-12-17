@@ -44,7 +44,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   under `ORIGINAL = 0`, so `make check` keeps proving the original.
 - `make disc`: `build/disc/holedout.ssd`, the improved game with all six courses, `DISC_TRACKS` (default 40) tracks.
   C.CD, C.CB and C.SW2 are packed on it (`tools/mkcode.py`); FFEE (`unpack_file`, `load_bank`) unpacks them for
-  the front end.
+  the front end. C.CD and C.CB there are all the game starts with, in one file (`layout.6502`, START_PANEL on): the code, the course menu, the
+  start-up, spt, DRIVER and the status panel (`tools/mkpanel.py` draws it).
 - C.CB is one build for any machine with sideways RAM. With one bank (**1-bank**) the bank has the renderer and each hole
   comes off the disc; with two (**2-bank**) the second has the course. `MAX_BANKS=1` (any target): use one bank even where there
   are more (a Master).
