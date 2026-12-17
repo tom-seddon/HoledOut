@@ -54,11 +54,14 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
 
 | | Model B (NFS 3.60) | Master (ANFS 4.25) | the game there |
 |---|---|---|---|
-| Zero page | &97, &98, &9A-&9F | &97-&9F | &90-&93, &95-&9F |
+| Zero page | &97-&9F | &97-&9F | &90-&93, &95-&9F |
 | NMI | &A0-&A7, &0D00-&0D67 | &A0-&A7, &0D00-&0D72 | none now |
 | Shared workspace | &0E00-&0FFF | &0B00-&0CFF | the span tables, &0E00-&0FFF; spt's end and the players, &0B00-&0BFF |
 | Private workspace | &1000-&11FF (&1900-&1AFF with a DFS) | HAZEL | the code, from &1100 |
 
+- &90-&96 are Econet's by allocation, but no Acorn ROM uses them, so the game's &90-&93 and &95 can stay. The acornaeology disassemblies of all 14 versions
+  (https://acornaeology.uk/acorn-nfs/: NFS 3.34-3.65, ANFS 4.08-4.26) name only &97-&9F (&9A-&9F before 3.60; not &99 in 4.08), with no indexed access that reaches lower, and the
+  bytes of NFS 3.60 and ANFS 4.25 agree. &99 is NFS 3.60's printer flags, which the logged operations never touched.
 - On a B, loads and saves need &0D00-&0D67 and parts of &0E00-&0E36 kept between calls; &0F00 is mostly a buffer. They never touched the private pages
   after start-up (changing filing system does).
 - **Done: the unpackers' zero page is &B0-&B7** (Tom's idea), not &A0-&A7, which Econet's NMI code may use at any time. &B0-&BF is filing system scratch: any
