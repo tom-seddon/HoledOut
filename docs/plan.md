@@ -18,8 +18,10 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. **What more 2-bank could do** with its second bank's spare room, to be decided.
-2. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
+1. Candidates, to be chosen: **the score card** ("The score card after each hole", below), and the club menu's first wait and the panel's
+   bottom row ("For later", below). What 2-bank could do with its second bank's spare room (2.5K) looks like less than any of these.
+2. **The start in one go** ("The start, in one go", below), after the score card.
+3. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
    the bank. Tom: a possible thing for later.
 
 The ball's flight is done, 40 ms a step (Tom, having played it and 60 ms), and merged.
@@ -567,6 +569,54 @@ Three things Tom saw on his Master:
   above besides: 2,160 views (`SPAN_CHECK=1`) and 3,040 round screens the same. Means from the tee / after a shot: b 8.87 / 12.53 s, swr1 3.04 / 8.79, swr2 1.98 / 8.78, master 1.99 / 8.78.
   After a shot is up from 7.83 on swr2 only because 114 of the 432 shots lose the ball, and the message is 4.4 s longer; the other 318 are
   0.31 s faster on average (the far edges), none slower.
+
+### The score card after each hole (Tom, 2026-12-16: on the performance list; measured, nothing built)
+
+`L35FE` draws it, all through the MOS, and nothing has touched it yet, so it takes what it did in the original. Seconds in jsbeeb, with all
+18 holes' scores filled in (39 lines in the grid; the fourth clear, not timed apart from the lines, taken to be as long as the others):
+
+| | 32K B (swr2 within 0.02) | Master |
+|---|---|---|
+| four clears | ~1.2 | ~0.9 |
+| the grid's lines | ~0.4 | ~0.15 |
+| each player's text | 0.49 | 0.30 |
+| the whole card, one player / two | 2.03 / 2.52 | 1.35 / 1.66 |
+
+- The clears are one inside another, each 1 pixel smaller a side, to leave the borders: black, red, black, cyan. So nearly every byte is
+  written four times, by the MOS's slow CLG. One direct fill with the borders done as edges should take under 0.1 s.
+- The lines are 474 bytes of VDU codes in a 536-byte table (`L3967`), and very regular: 15 across, every 10 pixels, and 5 down in each
+  of 4 blocks. Drawn by loops they need no table, so this should **free** memory, perhaps 200-300 bytes, in the 32K B's C.CD too (1 byte free).
+- The text is VDU 5 characters on 10-pixel rows, off the character grid, so the panel's fast text doesn't do as it is. Leave it at first.
+- Check: `make rounds` compares the card's screen at every hole.
+
+### The start, in one go (Tom, 2026-12-16: his suggestion; proposed, nothing built)
+
+Tom: the start feels fragmented. All the questions first, the course too, over the title picture; then one blank screen for every load,
+the panel drawn behind it; shown just before the first hole draws.
+
+Now, seconds from Y at the options, in jsbeeb (`build/work/flow/flow.mjs`), and what a one-go start might take (worked out from these, not built):
+
+| | 32K B | 1-bank (`swr1`) | 2-bank (`swr2`) | Master |
+|---|---|---|---|---|
+| PLEASE WAIT LOADING, the panel drawn by BASIC | 2.4 | 2.4 | 2.4 | 1.8 |
+| the game, spt and DRIVER, three loads | 4.6 | 4.6 | 4.6 | 4.0 |
+| the menu: its file, then its box | 1.9 | 1.9 | 1.9 | 1.6 |
+| from its key: the course or hole 1, and the set-up to the first triangle | 2.9 | 1.4 | 2.5 | 2.2 |
+| **all the waits** | **11.8** | **10.3** | **11.3** | **9.6** |
+| in one go, estimated | ~6 | ~5 | ~6 | ~5.5 |
+
+- **One file for the game**: C.CD or C.CB with spt, DRIVER, the panel ready drawn (3K) and its characters (&0C00's page): 17.5K, packed
+  ~10K (the parts but the game: 5,041 -> 1,883 bytes). Each separate file costs ~0.8 s; BASIC's panel 2.2 s. Only the course's name in the
+  panel depends on the answers. FFEE is at &900, where spt goes, and BASIC at &400-&7FF, where DRIVER goes, so the last copying is
+  from elsewhere (the game's start-up, at &4100 up, say).
+- **The course question**: 9 for PROCin's height does six courses and the heading; the options' box takes PLAYING AT with four players too. Mocked up and looked at.
+- **The drive's spin-up** (~1.3 s of it) can come before the blank: the catalogue read starts it with the title still up.
+- **The next round**: the in-game menu stays for that, so the players needn't be entered again; the first round skips it. (Its box is the score
+  card's four clears, 1.2-1.4 s: the score card's work speeds it up too, and it uses the same table, `L3967`.)
+- **The 32K B's later holes** load as now.
+- **The checks**: `views.mjs` and `round.mjs` (and the smaller tools) choose the course from the in-game menu, so both must change, and the recordings be made
+  again, ~100 minutes. Only the stamps should differ. Best after the score card, whose checks can use today's recordings.
+- Possible later: with two banks, load the game into the course's bank while the questions are asked.
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 

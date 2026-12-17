@@ -6448,6 +6448,10 @@ ENDIF
     BEQ L3606                        \ 3601/35EE F0 03
     JSR L3891                        \ 3603/35F0 20 91 38
 .L3606
+IF ORIGINAL = 0
+    LDA #&00                         \ with its lines
+    JSR card_box
+ELSE
     LDA #LO(L3967)                   \ 3606/35F3 A9 67
     STA &70                          \ 3608/35F5 85 70
     LDA #HI(L3967)                   \ 360A/35F7 A9 39
@@ -6462,6 +6466,7 @@ ENDIF
     BNE L3610                        \ 361B/3608 D0 F3
     INC &71                          \ 361D/360A E6 71
     BNE L3610                        \ 361F/360C D0 EF
+ENDIF
 .L3621
     LDA #&19                         \ 3621/360E A9 19
     STA &70                          \ 3623/3610 85 70
@@ -6928,6 +6933,180 @@ ENDIF
     EQUB &19,&00,&04,&00,&00,&00,&12,&00,&01                                    \ 395D/394A .........
 .L3966
     EQUB &00                                                                    \ 3966/3953 .
+IF ORIGINAL = 0
+\ The score card's box, and the course menu's (A = 0 with the card's lines, &80 without), straight to the screen. The
+\ original sent the MOS a table of 536 bytes: four VDU 24s and CLGs, one inside another, for the box and its borders, then
+\ 39 lines. A screen line of it is bytes 2 to 61 of the view's row: one colour across, the borders at its ends. Down from
+\ the 4th line of the view it is black, red, black (the borders), 16 rows of 10 lines, each a line of the grid and 9 of cyan,
+\ then the borders again. In the grid, 4 blocks of 4 rows, the first row of a block is the player's: the line above it
+\ is black (but the first block's, red), and it has no lines down.
+card_p0 = &70                        \ the screen line's byte 2, and its byte 30
+card_p1 = &72
+card_fill = &74                      \ the line's colour, and its borders' pixels at each end
+card_left = &75
+card_right = &76
+card_row = &77                       \ the row of the grid, and the line in it
+card_line = &78
+card_plain = &79
+CARD_FIRST = SCREEN_OUT + 2 * 8 + 3
+.card_box
+{
+    STA card_plain
+    LDX #&03
+.start
+    LDA place,X
+    STA card_p0,X
+    DEX
+    BPL start
+    INX                              \ (0)
+    STX card_left
+    STX card_right
+    STX card_row
+    TXA
+    JSR line                         \ black, right across
+    JSR red                          \ red, but the outside pixels
+    LDA #&08                         \ from here a red pixel and a black one inside those
+    STA card_left
+    LDA #&01
+    STA card_right
+    TXA                              \ (0)
+    JSR line
+.row
+    LDA #&FF                         \ the line above the row
+    BIT card_plain
+    BMI above
+    LDA #&0F
+    LDX card_row
+    BEQ above
+    TXA
+    AND #&03
+    BEQ above                        \ (black)
+    LDA #&0F
+.above
+    JSR line
+    LDA #&09
+    STA card_line
+.cyan
+    LDA #&FF
+    JSR line_down
+    DEC card_line
+    BNE cyan
+    INC card_row
+    LDA card_row
+    CMP #16
+    BNE row
+    LDA #&00
+    STA card_row                     \ (no lines down)
+    JSR line
+    JSR red
+    STX card_left                    \ (0)
+    STX card_right
+    TXA
+    JSR line
+    LDX #&00                         \ the VDU variables as the original left them: the origin, the window, VDU 5, the colours
+.vdu
+    LDA codes,X
+    JSR OSWRCH
+    INX
+    CPX #codes_end - codes
+    BNE vdu
+    RTS
+.red
+    LDA #&0F
+    STA card_left
+    STA card_right
+    JSR line
+    LDX #&00
+    RTS
+\ a line of cyan, with the grid's 5 lines down across it but in a player's row
+.line_down
+    BIT card_plain
+    BMI line
+    PHA
+    LDA card_row
+    AND #&03
+    TAX
+    PLA
+    CPX #&00
+    BEQ line
+    JSR fill
+    LDY #8 * (13 - 2)
+    LDA #&7F                         \ the byte's first pixel red, not cyan
+    STA (card_p0),Y
+    LDA #&DF                         \ and its third
+    STA (card_p1),Y                  \ (byte 41)
+    LDY #8 * (22 - 2)
+    STA (card_p0),Y
+    LDA #&7F
+    LDY #8 * (32 - 30)
+    STA (card_p1),Y
+    LDY #8 * (51 - 30)
+    STA (card_p1),Y
+    BNE next                         \ always
+\ a line of colour A, and on to the next
+.line
+    JSR fill
+.next
+    LDX #&02
+.next1
+    LDA card_p0,X
+    AND #&07
+    CMP #&07
+    BEQ next_row
+    INC card_p0,X
+    BNE next2                        \ always
+.next_row
+    LDA card_p0,X                    \ (C set)
+    ADC #LO(SCREEN_ROW - 7) - 1
+    STA card_p0,X
+    LDA card_p0 + 1,X
+    ADC #HI(SCREEN_ROW - 7)
+    STA card_p0 + 1,X
+.next2
+    DEX
+    DEX
+    BPL next1
+    RTS
+.fill
+    STA card_fill
+    LDY #&00
+    LDA (card_p0),Y
+    AND #&EE
+    STA (card_p0),Y
+    LDY #8
+    LDA card_fill
+    AND #&33
+    ORA card_left
+    STA (card_p0),Y
+    LDY #16
+    CLC
+.fill1
+    LDA card_fill
+    STA (card_p0),Y
+    STA (card_p1),Y
+    TYA
+    ADC #8
+    TAY
+    CPY #240
+    BCC fill1
+    LDA card_fill
+    AND #&CC
+    ORA card_right
+    STA (card_p1),Y
+    LDY #248
+    LDA (card_p1),Y
+    AND #&77
+    STA (card_p1),Y
+    RTS
+.place
+    EQUW CARD_FIRST, CARD_FIRST + 28 * 8
+.codes
+    EQUB 29 : EQUW 0, 0
+    EQUB 24 : EQUW 56, 106, 967, 740
+    EQUB 5, 18, 0, 0, 18, 0, &80
+.codes_end
+}
+ELSE
 .L3967
     EQUB &1D,&00,&00,&00,&00,&12,&00,&80,&18,&2C,&00,&5E,&00,&D3,&03,&F0        \ 3967/3954 .........,.^....
     EQUB &02,&10,&12,&00,&81,&18,&30,&00,&62,&00,&CF,&03,&EC,&02,&10,&12        \ 3977/3964 ......0.b.......
@@ -6963,6 +7142,7 @@ ENDIF
     EQUB &19,&04,&38,&00,&44,&02,&19,&05,&C7,&03,&44,&02,&19,&04,&38,&00        \ 3B57/3B44 ..8.D.....D...8.
     EQUB &A4,&01,&19,&05,&C7,&03,&A4,&01,&19,&04,&38,&00,&04,&01,&19,&05        \ 3B67/3B54 ..........8.....
     EQUB &C7,&03,&04,&01,&12,&00,&80,&FF                                        \ 3B77/3B64 ........
+ENDIF
 IF ORIGINAL
 .L3B7F
     EQUB &02,&64,&00,&19,&05,&98,&02,&DC,&00,&19,&04,&30,&03,&64,&00,&19        \ 3B7F/3B6C .d.........0.d..
@@ -7478,13 +7658,8 @@ ENDIF
     STA L1537,X
     DEX
     BPL clear3
-    LDX #&00                         \ the box
-.box
-    LDA L3967,X
-    JSR OSWRCH
-    INX
-    CPX #&39
-    BNE box
+    LDA #&80                         \ the box
+    JSR card_box
     LDX #menu_head - menu_text       \ the text: its heading, then a line a course
     JSR menu_print
     LDY #0
