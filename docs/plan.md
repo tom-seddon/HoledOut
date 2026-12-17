@@ -26,7 +26,8 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
   the same steps at a frame each, so the flight takes half as long (a full drive 3 s, not 6); or the same flight in twice as many places, the ball drawn
   halfway between steps too, smoother at today's pace. The steps themselves must stay as they are, or the ball would land elsewhere than in the original.
   A step's work has to fit in a frame: on a B it was some 24-28 ms ("The ball's flight", below), the golfer redrawn each step about 7 of it, so that
-  perhaps only where the ball is over the golfer. It may be only for machines with sideways RAM. `flight_frames` must be 2 or more as the loop stands.
+  perhaps only where the ball is over the golfer. The pace of play must be the same on every
+  machine (Tom; only the drawing of the course may differ), so the faster flight is for all of them, the 32K B too, or none. `flight_frames` must be 2 or more as the loop stands.
 - **The rest of the ball's blinking**, at the top of a full drive: redraw the ball, all three of its PLOTs, before the shadow ("The ball's flight", below).
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
