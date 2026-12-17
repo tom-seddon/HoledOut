@@ -1,13 +1,14 @@
 // The work in each step of the ball's flight (L24B8's loop), from the vsync it waits for to its next wait: it has to fit in
-// FLIGHT_FRAMES frames, 20 ms each, or the step takes a frame more and the ball's pace falters. Loaded into views.mjs, which plays
+// the frames a step has, 20 ms each, or the step takes a frame more and the ball's pace falters. Played at FRAMES frames a step (env,
+// default 1, the top speed, whose steps have the least time). Loaded into views.mjs, which plays
 // the shots, so it sees every hole's. Prints to TIMES (a file): ms, hole-shot, step, and the ms of its drawing, its sums for
-// the ball's movement (with the trees' tests) and for its places on the screen; and the steps that took over FRAMES (1) frames.
+// the ball's movement (with the trees' tests) and for its places on the screen; and the steps that took more frames.
 // Run by flight_time.sh, the improved game only.
 // usage: TIMES=out.txt SHOTS=4 node --import ./tools/flight_time.mjs tools/views.mjs DISC SYMBOLS MACHINE COURSE OUTDIR [FIRST [LAST]]
 import { MachineSession } from "../node_modules/jsbeeb/src/machine-session.js";
 import { symbols } from "./beeb.mjs";
 import { writeFileSync } from "node:fs";
-const L = symbols(process.argv[3]), first = +(process.argv[7] || 1), LATE = ((+process.env.FRAMES || 1) * 20 + 10) * 2000;
+const L = symbols(process.argv[3]), first = +(process.argv[7] || 1), FRAMES = +process.env.FRAMES || 1, LATE = (FRAMES * 20 + (+process.env.SLACK || 10)) * 2000;
 const rows = [], autoboot = MachineSession.prototype.autoboot;
 let hole = first - 1, shot = 0, n = 0, step = null, inStep = false, waited = false, before = 0;
 const stop = () => { step = null; inStep = waited = false; before = 0; };
@@ -27,7 +28,7 @@ MachineSession.prototype.autoboot = function () {
             before = t;
         } else if (pc === L.L2530 && step) step.drawn = t;
         else if (pc === L.L2464) { shot++; n = 0; stop(); } // the swing is over: a shot's flight next
-        else if (pc === L.L2F0B) { hole = this.readMemory(L.L2F09, 1)[0]; hole = L.M2EEA === undefined ? hole - 0x40 : (hole - 0x80) / 3 + 1; shot = 0; stop(); }
+        else if (pc === L.L2F0B) { hole = this.readMemory(L.L2F09, 1)[0]; hole = L.M2EEA === undefined ? hole - 0x40 : (hole - 0x80) / 3 + 1; shot = 0; stop(); this.writeMemory(L.flight_wait + 1, [FRAMES - 1]); }
         else if (pc === L.L2D30) stop(); // a view
     });
     return autoboot.call(this);

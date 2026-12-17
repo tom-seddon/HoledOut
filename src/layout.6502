@@ -104,3 +104,13 @@ SPT_SIZE = &2E0
 START_DRIVER = START_SPT + SPT_SIZE
 DRIVER_START = &0426
 DRIVER_SIZE = &0800 - DRIVER_START  \ (as much as it can be; its file may be shorter)
+
+\ The ball's flight (L24B8; ORIGINAL = 0): frames a step, 1-5, that the front end offers first (-D FLIGHT_FRAMES=n); the player can
+\ change it there (boot.6502, line 242), and the start-up puts it in flight_wait. 5 is the original's pace: it waited for 4 and
+\ spilled into another. One step's work fits in 1 on every machine. Where the ball goes doesn't depend on it.
+IF DEFINED(FLIGHT_FRAMES)
+flight_frames = FLIGHT_FRAMES
+ELSE
+flight_frames = 5
+ENDIF
+ASSERT flight_frames >= 1 AND flight_frames <= 5, "FLIGHT_FRAMES: 1 to 5"

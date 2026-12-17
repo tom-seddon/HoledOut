@@ -84,8 +84,8 @@ DISC_NUMBER_main:=0
 DISC_NUMBER_extra1:=1
 DISC_NUMBER_extra2:=2
 COURSE_SPLIT?=2
-# frames a step of the ball's flight in the improved game, 1 (fastest) up; the original's were 5
-FLIGHT_FRAMES?=1
+# the ball's speed the front end offers first, in frames a step of its flight: 5 (the original's, its speed 1) to 1 (speed 5)
+FLIGHT_FRAMES?=5
 # 1: one bank of sideways RAM used even where there are two, so each hole comes off the disc (src/layout.6502)
 MAX_BANKS?=2
 
@@ -152,10 +152,10 @@ views: disc check node_modules/.package-lock.json
 views_short: disc
 	NODE=$(NODE) tools/views_short.sh $(BUILD) "$(VIEW_MODELS)"
 
-# each step of the ball's flight has to fit in FLIGHT_FRAMES frames: the work in it, on every hole (tools/flight_time.sh)
+# each step of the ball's flight has to fit in a frame, for its top speed: the work in it, on every hole (tools/flight_time.sh)
 .PHONY: flight_times
 flight_times: disc
-	NODE=$(NODE) FRAMES=$(FLIGHT_FRAMES) tools/flight_time.sh $(BUILD) "$(VIEW_MODELS)"
+	NODE=$(NODE) tools/flight_time.sh $(BUILD) "$(VIEW_MODELS)"
 
 # the renderer against the original game's on TRIANGLES random triangles on each of VIEW_MODELS: the span tables and the
 # screen after each (tools/triangle_check.mjs)

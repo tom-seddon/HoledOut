@@ -1,6 +1,6 @@
 #!/bin/sh
 # The work in each step of the ball's flight, in 4 shots on every hole of every course, on each of MODELS (default "b swr1 swr2 master"):
-# the longest, how many are over 20 ms and over 19, and how many took a frame more than FRAMES (default 1: FLIGHT_FRAMES). About 1
+# the longest, how many are over 20 ms and over 19, and how many took a frame more than FRAMES (default 1, the ball's top speed). About 1
 # minute a machine on 16 cores. Exits 1 if any step took more. Needs make disc. See flight_time.mjs.
 # usage: flight_time.sh BUILD [MODELS]   (make flight_times)
 T=$(cd "$(dirname "$0")" && pwd)

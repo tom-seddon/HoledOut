@@ -23,15 +23,6 @@ flight_ball = &AB
 
 INCLUDE "os.6502"
 
-\ The ball's flight (L24B8; ORIGINAL = 0): frames a step, -D FLIGHT_FRAMES=n. One step's work fits in 1 on every machine;
-\ the original took 5, waiting for 4 and spilling into another. Where the ball goes doesn't depend on it.
-IF DEFINED(FLIGHT_FRAMES)
-flight_frames = FLIGHT_FRAMES
-ELSE
-flight_frames = 1
-ENDIF
-ASSERT flight_frames >= 1, "FLIGHT_FRAMES: a step waits for a vsync at least"
-
 \ The fill's variables: in its code, but for C.CB, whose renderer is in the bank (layout.6502)
 IF ORIGINAL = 0 AND MASTER = 1
 view_hi = BANK_VIEW
@@ -4227,10 +4218,11 @@ IF ORIGINAL
     LDX #&03                         \ 2530/2511 A2 03
     JSR L2CFA                        \ 2532/2513 20 FA 2C
 ELSE
-IF flight_frames > 1
-    LDX #flight_frames - 1           \ (the other frame is L2C51's, above)
+.flight_wait
+    LDX #flight_frames - 1           \ the start-up's: frames a step, less 1 (which is L2C51's, above)
+    BEQ flight_waited
     JSR L2CFA
-ENDIF
+.flight_waited
 ENDIF
     LDA &91                          \ 2535/2516 A5 91
     BEQ L2543                        \ 2537/2518 F0 0A
@@ -7573,6 +7565,8 @@ ENDSECTION
 SECTION start, org = START_CODE, guard = START_CHARS, filename = "START"
 IF ORIGINAL = 0
 .startup
+    LDA &62                          \ the ball's speed (the front end's &82, copied by R%)
+    STA flight_wait + 1
     LDX #&FF                         \ nothing goes back to BASIC
     TXS
     INX

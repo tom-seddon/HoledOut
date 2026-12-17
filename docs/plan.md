@@ -17,14 +17,14 @@ Tom has played 1-bank and 2-bank on his real Master (2026-12-16): they look good
 ("Fixes from play", below). He has played those too, and they look good; HOLE IN ONE's flash is the one he hasn't seen, as he
 didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
-**Next:** Tom to play the ball's flight at 20 ms a step, on every machine (branch `flight-20ms`; "The ball's flight at 20 ms", below), and say whether it's
-better than 40. Otherwise Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
+**Next:** Tom to try the ball's speed as one of the front end's options, 1 (the original's) to 5 (branch `ball-speed`, from `flight-20ms`; "The ball's
+speed, the player's choice", below), and say which should be offered first. Otherwise Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
 
 - **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
 - **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
 - **The score card's text**, 0.51 s a player on a B with every hole filled in, 0.31 on a Master ("The score card", below).
-- **The ball's flight smoother, not faster**: if 20 ms a step (below) is too quick to play, the same flight at 40 ms in twice as many places, the ball
-  drawn halfway between steps too. The pace of play must be the same on every machine (Tom; only the drawing of the course may differ).
+- **The ball's flight smoother, not faster**: at the slower speeds, the same flight in more places, the ball drawn between steps too. The pace of play
+  must be the same on every machine (Tom; only the drawing of the course may differ).
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
@@ -405,7 +405,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-17, after the ball's flight at 20 ms): C.CD 68 bytes, DRIVER 12, C.CB's main code 258. About 870 bytes of the bank: 679 before
+- **Room now** (2026-12-17, after the ball's speed): C.CD 61 bytes, DRIVER 12, C.CB's main code 251. About 870 bytes of the bank: 679 before
   its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 139. The disc 35 sectors (361 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
@@ -514,7 +514,7 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
 
 ### The ball's flight at 20 ms (Tom, 2026-12-17; branch `flight-20ms`; every build)
 
-- `FLIGHT_FRAMES` is 1 by default now: a step waits for one vsync (`L2C51`'s). 2 is the 40 ms of before, 3 60 ms. The steps are the
+- A step waits for one vsync (`L2C51`'s), `FLIGHT_FRAMES` 1 (since then one of the player's choices: next section). The steps are the
   original's still, so a full drive takes 2-3 s, not 4-6; putts and the roll are twice as quick too.
 - A step's work has to fit in a frame. Timed over 4 shots on all 108 holes (37,924 steps): with sideways RAM it did already, 17.6 ms at worst, but a B needed
   21-22 as a rule and up to 26. What was cut, the results the same:
@@ -527,7 +527,20 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   frames. There's little to spare on a B, so run `make flight_times` (new) after changing anything the loop runs.
 - `tools/flight_check.mjs`: the 1,122 steps' screens the same on all four machines, right-handed and left-handed (a copy of it), the ball or shadow missing from no
   frame. The maths, point and tree checks right.
-- Room: C.CD 68 bytes, C.CB's main code 258, DRIVER 12.
+- The full check passed: 2,160 views and 3,040 round screens the same.
+
+### The ball's speed, the player's choice (Tom, 2026-12-17; branch `ball-speed`, from `flight-20ms`; every build)
+
+- Tom: 20 ms feels good, but may be a bit fast for some. So the front end's options box has a line more, BALL SPEED {1 to 5}: 1 is the original's 100 ms
+  a step (10 Hz; 99.8 measured, on a B and a Master), 2 80, 3 60, 4 40, 5 20 (50 Hz). Its number changes it, there and then; it
+  isn't a question of its own, so whoever is happy with it just presses Y as before. After N it keeps what was chosen.
+- It starts at 1, the original's: make's `FLIGHT_FRAMES` (5 frames a step, down to 1), in `layout.6502`.
+- `boot.6502` line 242 has it in D% and passes it in &82 (&62 after R%) to the start-up, which puts it in `flight_wait`. It holds until the disc is booted
+  again. 7 bytes in each game's code.
+- Four players' box has no blank line under the question: at 11 rows it would reach the title picture and leave a line there.
+- Checked: each speed on each of the four machines (`FRAMES=n node tools/pace.mjs new b`): 99.8, 79.9, 59.9, 39.9 and 20.0 ms; the flight's 1,122 screens the same as the
+  original's at 1 and 5; the keys in the box, for 1-4 players and match play. The front end's keys are the same as before, so the recordings hold.
+- Room: C.CD 61 bytes, C.CB's main code 251, DRIVER 12.
 
 ### Loading, timed again (2026-12-16, merged)
 

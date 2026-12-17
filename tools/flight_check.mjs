@@ -3,7 +3,7 @@
 // both, the time of a step, and how many of the frames shown have the ball or its shadow missing: it's rubbed out and
 // drawn again every step, and blinks if the beam passes it in between. The count has some false alarms, 11 or 12 in the full
 // drive: the ball landing, over its shadow or on its own colour, where fewer pixels show. Run it after changing the flight or its pace
-// (FLIGHT_FRAMES).
+// (flight_wait). The improved game plays at FRAMES frames a step (env, default 1: the top speed, where a step has the least time).
 // usage: node tools/flight_check.mjs b|swr1|swr2|master     (make check and make disc first); DIR (env, default build):
 //        where the improved build is
 import { cpu, openMachine, MACHINES, startHole1, symbols } from "./beeb.mjs";
@@ -62,6 +62,7 @@ async function play(improved, powers) {
     };
     const tap = async (n) => { s.keyDownRaw(RET); await s.runFrames(n); s.keyUpRaw(RET); };
     await startHole1(s, improved ? { course: "1" } : { master });
+    if (improved) s.writeMemory(L.flight_wait + 1, [(+process.env.FRAMES || 1) - 1]);
     const video = cpu(s).video, paint = video.paint_ext;
     video.paint_ext = (...a) => {
         if (frames && starts.length) frames.push({ step: starts.length, pixels: Uint32Array.from(video.fb32) });
