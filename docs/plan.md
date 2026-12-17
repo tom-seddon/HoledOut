@@ -4,12 +4,12 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-17):** everything is merged into `main`, the latest the faster score card (`score-card`) and the start in one go
-(`one-start`), which Tom has looked at and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+**Where things stand (2026-12-17):** `main` has everything, up to the faster score card (`score-card`), the start in one go (`one-start`) and the
+ball no longer blinking at the top of a drive (`ball-blink`), all of which Tom has tried and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at d43b596 (2026-12-16): 2,160 views and 3,040 round screens the same, in
-15 minutes on 16 cores. The code's only change since is the size of the front end's question boxes, on which `make check`, `make views_short` and a start on each machine passed. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
+**The full check** last passed at 7f13d3b, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
+15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
@@ -17,16 +17,21 @@ Tom has played 1-bank and 2-bank on his real Master (2026-12-16): they look good
 ("Fixes from play", below). He has played those too, and they look good; HOLE IN ONE's flash is the one he hasn't seen, as he
 didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
-**Next, in order** (Tom, 2026-12-16):
+**Next:** nothing is waiting. Tom (2026-12-17): the speed feels fine as it is, so what's left is **for later**, none of it built:
 
-1. Candidates, to be chosen: the club menu's first wait (0.28 s a shot) and the panel's bottom row ("For later", below), the score card's text ("The
-   score card", below). What 2-bank could do with its second bank's spare room (2.5K) looks like less than any of these.
-2. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
-   the bank. Tom: a possible thing for later.
+- **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
+- **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
+- **The score card's text**, 0.51 s a player on a B with every hole filled in, 0.31 on a Master ("The score card", below).
+- **The ball moved every 20 ms** (Tom, 2026-12-17: 40 is a nice improvement on the original; perhaps faster would be better still). Two ways, to be tried by playing:
+  the same steps at a frame each, so the flight takes half as long (a full drive 3 s, not 6); or the same flight in twice as many places, the ball drawn
+  halfway between steps too, smoother at today's pace. The steps themselves must stay as they are, or the ball would land elsewhere than in the original.
+  A step's work has to fit in a frame: on a B it was some 24-28 ms ("The ball's flight", below), the golfer redrawn each step about 7 of it, so that
+  perhaps only where the ball is over the golfer. The pace of play must be the same on every
+  machine (Tom; only the drawing of the course may differ), so the faster flight is for all of them, the 32K B too, or none. `flight_frames` must be 2 or more as the loop stands.
+
+Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
 The ball's flight is done, 40 ms a step (Tom, having played it and 60 ms), and merged.
-
-What's left in the set-up and drawing ("For later") is noted, not to be done for now.
 
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
 sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", and the
@@ -403,7 +408,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-16, after "The start, in one go"): C.CD 266 bytes, DRIVER 12, C.CB's main code 438. About 870 bytes of the bank: 679 before
+- **Room now** (2026-12-17, after the ball's blinking): C.CD 241 bytes, DRIVER 12, C.CB's main code 408. About 870 bytes of the bank: 679 before
   its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 139. The disc 35 sectors (361 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
@@ -491,9 +496,14 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   | b | 21 / 23% | 11 / 15% | 2% / - | 2 / 5% | 2 / 6% |
   | swr2 | 21 / 23% | 1 / 9% | 1% / - | 1 / 9% | 1 / 12% |
 
-- What blinking is left is a full drive at the very top of the view, some 20 steps: the beam is there before the redraw ends, 3.6 ms
-  after the vsync on a B, 4.1-4.3 with C.CB. That's four PLOTs (ball and shadow, rubbed out and drawn) of 0.9 ms through OSWRCH,
-  and C.CB's filter in front of it is why it is no better. Plotting them directly would end it; C.CD has no room for that, C.CB might.
+- What blinking was left was a full drive at the very top of the view, some 7 steps on a B and 24 with sideways RAM (the tool counts 11-12 more that
+  aren't: see its first lines). **Ended on 2026-12-17 (branch `ball-blink`, merged)** in every build; Tom has tried it and it looks good. Timed against the beam (lines of the view, 0 its top; the drive's
+  highest ball is at line 14): a step makes six PLOTs, the ball rubbed out, the shadow rubbed out, what's under the shadow kept, under the ball kept, the shadow
+  drawn, the ball drawn. Through OSWRCH each took 0.85-0.95 ms: the ball went at line -60 and was back at 18 on a B, 30-35 with C.CB. `L284A` now
+  works out the pixels and calls `L34ED` directly (Tom's suggestion), about 0.6 ms, and all six end between lines -12 and 0.
+- Tried first, and dropped: the ball's PLOTs all before the shadow's, at the old speed. The game reads what the redraw leaves: `L3083` tests the last
+  point plotted for the water, and above the view what the ball is "on" (&BE) is left from the shadow's. `make views` found it (Pine Isles 13, Glen Aigre 15),
+  where `tools/flight_check.mjs`, all on hole 1, didn't. So keep the order.
 - There is no sound in the flight but a tree's, a splash's and the hole's, each sent once, so the pace doesn't touch it. (`L1659`, called
   each step, isn't a sound as these notes had it: it draws the golfer again.)
 - The work of a step on a B ends 12.5 ms after the vsync at worst, then takes 11-16 ms before the next one waited for, so 40 ms fits
@@ -619,7 +629,8 @@ Seconds from Y at the options to the first triangle, in jsbeeb (the waits only: 
 - The full check: passed on d43b596: `make check`, 2,160 views and 3,040 round screens the same, and every other tool's check (shift, banks, triangles, points,
   trees, sort, routines, pace, flight, BRK). Means, tee / after a shot: 32K B 9.00 / 12.52 s, 1-bank 3.27 / 8.78, 2-bank 1.98 / 8.77, Master 1.99 / 8.77.
 - Not tried on real hardware yet, where the drive's spin-up may differ from jsbeeb's.
-- Possible later: with two banks, load the game into the course's bank while the questions are asked.
+- Considered, and not to be done (Tom, 2026-12-17: the loading is fine as it is): with two banks, keeping the packed game in the course's bank from
+  before the title picture, to be unpacked after Y. It would move part of the wait to before the first question, for 1-1.5 s less blank (a guess).
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 

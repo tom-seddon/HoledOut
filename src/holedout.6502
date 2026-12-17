@@ -4578,16 +4578,12 @@ ENDIF
     JSR L2823                        \ 2845/2826 20 23 28
 .L2848
     LDX #&F6                         \ 2848/2829 A2 F6
-.L284A
 IF ORIGINAL
+.L284A
     LDA #&19                         \ 284A/282B A9 19
     JSR OSWRCH                       \ 284C/282D 20 EE FF
     TXA                              \ 284F/2830 8A
     JSR OSWRCH                       \ 2850/2831 20 EE FF
-ELSE
-    TXA
-    JSR plot_code
-ENDIF
     LDX #&00                         \ 2853/2834 A2 00
 .L2855
     LDA L2861,X                      \ 2855/2836 BD 61 28
@@ -4596,6 +4592,38 @@ ENDIF
     CPX #&04                         \ 285C/283D E0 04
     BNE L2855                        \ 285E/283F D0 F5
     RTS                              \ 2860/2841 60
+ELSE
+\ PLOT X (&F6 or &F7, the ball's and the shadow's own) at L2861, straight to L34ED: the point in pixels, (it + the origin) DIV 4, where
+\ the MOS leaves it. Through OSWRCH each took 0.9 ms, and a step of the flight makes six: the ball was back too late
+\ for the beam at the top of the view.
+.L284A
+    TXA
+    PHA
+IF MASTER
+    LDA #&00                         \ as any byte through wrch_cb would
+    STA wrch_quiet
+ENDIF
+    LDX #&02                         \ y, then x
+.ball_pixels
+    LDA L2861,X
+    CLC
+    ADC &030C,X
+    STA &0320,X
+    LDA L2861 + 1,X
+    ADC &030D,X
+    CMP #&80
+    ROR A
+    ROR &0320,X
+    CMP #&80
+    ROR A
+    ROR &0320,X
+    STA &0321,X
+    DEX
+    DEX
+    BPL ball_pixels
+    PLA
+    JMP L34ED
+ENDIF
 .L2861
     EQUB &00,&00,&00,&00                                                        \ 2861/2842 ....
 .L2865
