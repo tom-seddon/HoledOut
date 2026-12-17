@@ -144,9 +144,11 @@ Every hole follows the same plan:
   it was played from, `&041E`, a stroke added, `L121F`, and a sound, `L2A20`).
 - Fairways, paths, bunkers and more rough in any order, as the designer layered them.
 
-In the view of the green (`&31` = &FF, set at `L2256` by a comparison at `L2231`-`L2255`, apparently of the ball's
-distance to the cup; not traced), `L184C`-`L1878` skip the areas before the first bunker or green, `L2391` takes the
-lie as green, and no trees are drawn.
+In the view of the green (`&31` = &FF, set at `L2256` when the ball is within 400 units, 25 yards, of the cup: the
+green's radius. `L218B` takes the square root of x² + z², and `L2231`-`L2255` find &96-&97 less it, which is &2600 or
+more for 400 or less: &96-&97 held &2790 when measured, and nothing in the code writes them. Measured in jsbeeb with
+`tools/club_distances.mjs`: on at 25 yards, off at 27), `L184C`-`L1878` skip the areas before the first bunker or
+green, `L2391` takes the lie as green, and no trees are drawn.
 
 ## The other fields
 
@@ -200,7 +202,15 @@ the measurements showed the distance going with the meter's %, and the surface l
 80% to 99% the game adds 0 to 3 to the meter at random (`L2B7D`-`L2B8D`); 100% gets nothing. The wind is random at each
 shot (`L1547`), and none when `&82` is below 2 (`L1592`); `&82` is the level chosen in the front end less 1 (checked in
 jsbeeb). The lie a shot is played from cuts the power, when `&82` isn't 0, in rough or a bunker, by `L2A4C`, by club
-(`L2BA7`-`L2BD7`). The putter off the green (its top bit: the low upward speed) is a low shot with a long roll.
+(`L2BA7`-`L2BD7`). The putter off the green (its top bit: the low upward speed) is a low shot with a long roll, and
+the roll is bumpy: at each step on the ground (height below 2) there's a 1 in 5 chance (`L24A0`-`L24B5`) that
+`L28FE`, the cup's knock-out, turns it aside (`&84`: at random, -9 to 8, if it's going straight, else twice as far
+aside as it was), throws it up by a quarter of its speed and halves the speed. On the green the putter (&28, top bit
+clear) is never bumped, and the shot starts with no upward speed (`L2458`): it only rolls. The aim (`&84`-`&86`, set
+by Z and X, `L2AB0`-`L2AE5`) doesn't turn the shot: it's a sideways speed, a quarter of the aim's count
+(`L2AF3`-`L2B01`), as the wind is, kept no faster than the forward speed (`L2470`-`L249B`), so it fades as the ball
+slows. Measured in jsbeeb: a full putt aimed 31 steps left moved 7 units sideways a step, its progress toward the cup
+the same as aimed straight.
 
 ## The maps
 

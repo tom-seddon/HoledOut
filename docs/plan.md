@@ -743,7 +743,8 @@ Seconds from Y at the options to the first triangle, in jsbeeb (the waits only: 
 - `tools/hole_view.mjs`: the original game drawing any hole, its reading of the trees and areas compared with
   `docs/course_format.md`'s; the same, and the views matching the maps, for seven holes across the six courses.
 - How far each club goes, at full power, no wind, on fairway: `docs/clubs.md`, measured in the original game by
-  `tools/club_distances.mjs`; the table is on the maps' page too.
+  `tools/club_distances.mjs`; the table is on the maps' page too. The putter too: on the green (within 25 yards of
+  the cup) with no slope, and off it, where its roll is bumped at random, so many tries (`TRIES`) give a spread.
 
 ## Background: the first two pieces of work
 
