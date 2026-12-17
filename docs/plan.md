@@ -25,7 +25,8 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 - **The rest of the ball's blinking**, some 20 steps at the top of a full drive, by plotting the ball and its shadow directly ("The ball's
   flight", below). C.CD had no room for it when that was written, and has 266 bytes since the score card and the new start. Perhaps first, as it is
   cheaper: rub out and draw the ball, then the shadow, so that each is gone for less time; what is under them where they overlap needs care.
-- **The wait for the game to load**, on 2-bank: load it into the course's bank while the questions are asked ("The start, in one go", below).
+
+Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
 The ball's flight is done, 40 ms a step (Tom, having played it and 60 ms), and merged.
 
@@ -620,7 +621,8 @@ Seconds from Y at the options to the first triangle, in jsbeeb (the waits only: 
 - The full check: passed on d43b596: `make check`, 2,160 views and 3,040 round screens the same, and every other tool's check (shift, banks, triangles, points,
   trees, sort, routines, pace, flight, BRK). Means, tee / after a shot: 32K B 9.00 / 12.52 s, 1-bank 3.27 / 8.78, 2-bank 1.98 / 8.77, Master 1.99 / 8.77.
 - Not tried on real hardware yet, where the drive's spin-up may differ from jsbeeb's.
-- Possible later: with two banks, load the game into the course's bank while the questions are asked.
+- Considered, and not to be done (Tom, 2026-12-17: the loading is fine as it is): with two banks, keeping the packed game in the course's bank from
+  before the title picture, to be unpacked after Y. It would move part of the wait to before the first question, for 1-1.5 s less blank (a guess).
 
 ## Done on `course-maps` (merged into `main`): the course data, and maps
 
