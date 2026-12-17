@@ -4,12 +4,12 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-16):** `main` has everything up to the fixes from Tom's play on his Master (`play-fixes`). The faster score card (`score-card`) and the new
-start (`one-start`, on top of it) are done and checked, waiting for Tom to try them and agree to merge. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+**Where things stand (2026-12-17):** everything is merged into `main`, the latest the faster score card (`score-card`) and the start in one go
+(`one-start`), which Tom has looked at and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at d43b596 on `one-start`, the last change to the code (2026-12-16): 2,160 views and 3,040 round screens the same, in
-15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
+**The full check** last passed at d43b596 (2026-12-16): 2,160 views and 3,040 round screens the same, in
+15 minutes on 16 cores. The code's only change since is the size of the front end's question boxes, on which `make check`, `make views_short` and a start on each machine passed. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
@@ -19,10 +19,9 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
 **Next, in order** (Tom, 2026-12-16):
 
-1. **Tom tries** the score card (`score-card`) and the new start (`one-start`, which has both), then merge them.
-2. Candidates, to be chosen: the club menu's first wait (0.28 s a shot) and the panel's bottom row ("For later", below), the score card's text ("The
+1. Candidates, to be chosen: the club menu's first wait (0.28 s a shot) and the panel's bottom row ("For later", below), the score card's text ("The
    score card", below). What 2-bank could do with its second bank's spare room (2.5K) looks like less than any of these.
-3. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
+2. Perhaps **the rest of the ball's blinking** (the top of a full drive: "The ball's flight", below), by plotting the ball directly from
    the bank. Tom: a possible thing for later.
 
 The ball's flight is done, 40 ms a step (Tom, having played it and 60 ms), and merged.
@@ -571,7 +570,7 @@ Three things Tom saw on his Master:
   After a shot is up from 7.83 on swr2 only because 114 of the 432 shots lose the ball, and the message is 4.4 s longer; the other 318 are
   0.31 s faster on average (the far edges), none slower.
 
-### The score card (2026-12-16, branch `score-card`; every build)
+### The score card (2026-12-16, branch `score-card`, merged; every build)
 
 Tom: the card after each hole takes ages. `L35FE` drew it all through the MOS, as in the original: four VDU 24s and CLGs one inside another
 for the box and its borders, then 39 lines, from a table of 536 bytes. `card_box` (`holedout.6502`) writes it straight to the screen, a line at
@@ -590,7 +589,7 @@ Seconds in jsbeeb, all 18 holes filled in, one player / two:
 - Checked: the card's screen and the VDU variables after it the same as before on every machine, one player and two; `make rounds` (3,040 screens, the
   card at every hole among them).
 
-### The start, in one go (Tom, 2026-12-16; branch `one-start`, from `score-card`; every build)
+### The start, in one go (Tom, 2026-12-16; branch `one-start`, from `score-card`, merged; every build)
 
 Tom: the start felt fragmented. Now every question comes first, the course too, over the title picture; then the box goes, the title staying while
 the drive gets up to speed; then one blank screen for every load, until the first view starts to draw, its panel complete.
