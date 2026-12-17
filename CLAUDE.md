@@ -94,7 +94,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `tools/pace.mjs`: the pace of the club menu, the aim, the ball's flight and the flashing messages, which must not follow the drawing's speed
   (`node tools/pace.mjs new swr2`; `orig b` to compare). Run it after making anything faster: no other check sees the pace.
   `tools/flight_check.mjs`: the ball's flight against the original's on one machine, every step's screen, and how often the ball
-  blinks. Run it after changing the flight or its pace (it and `pace.mjs` play at `FRAMES` frames a step, env, 1-5; make's `FLIGHT_FRAMES`, default 5, the original's, is the ball speed the front end offers first).
+  blinks. Run it after changing the flight or its pace (it and `pace.mjs` play at `FRAMES` frames a step, env, 1-5: the player's choice of ball speed, 5 to 1, default the fastest, 1).
   `tools/screen_png.mjs`: a saved screen (`*.bin`) as a picture, and where another differs from it.
 - `tools/ledger.mjs`: what each of C.CB's speed-ups saves (but the fill), on its own and left out (the ledger in
   `docs/plan.md`), about a minute. A new speed-up needs a line in it, saying how to turn it off.

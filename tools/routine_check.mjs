@@ -6,7 +6,7 @@
 // C.CD on a 32K B, BUILD=swr1 (default) or swr2 C.CB on a B with one or two banks of sideways RAM; the original is C.CD on a 32K B. Exits 1 if any
 // case differs. Needs make disc and make check first.
 // usage: ENTRY=L2259 node tools/routine_check.mjs [CASES]
-import { openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
 const N = +(process.argv[2] || 2000);
 const ENTRY = process.env.ENTRY || "L2303";
 async function machine(disc, symPath, improved, which) {
@@ -15,7 +15,7 @@ async function machine(disc, symPath, improved, which) {
     await s.autoboot(); await s.runFrames(600);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250);
-    for (const k of ["R", "1", improved ? "1" : "C", "C", "Y"]) await typeKeys(s, k);
+    for (const k of ["R", "1", ...(improved ? ["1", BALL_SPEED] : ["C"]), "C", "Y"]) await typeKeys(s, k);
     for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
     await s.runUntilAddress(L.L04E8, 200);
     s.writeMemory(0x3c0, [0x4c, 0xc0, 0x03]);

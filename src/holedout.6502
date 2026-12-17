@@ -4219,7 +4219,9 @@ IF ORIGINAL
     JSR L2CFA                        \ 2532/2513 20 FA 2C
 ELSE
 .flight_wait
-    LDX #flight_frames - 1           \ the start-up's: frames a step, less 1 (which is L2C51's, above)
+    LDX #5 - 1                       \ frames a step, less 1 (which is L2C51's, above): the start-up puts the player's choice here, 0-4 for 1-5
+                                     \ frames, 20-100 ms. 5 is the original's: it waited for 4 and spilled into another. A
+                                     \ step's work fits in 1 on every machine. Where the ball goes doesn't depend on it
     BEQ flight_waited
     JSR L2CFA
 .flight_waited

@@ -17,8 +17,8 @@ Tom has played 1-bank and 2-bank on his real Master (2026-12-16): they look good
 ("Fixes from play", below). He has played those too, and they look good; HOLE IN ONE's flash is the one he hasn't seen, as he
 didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
-**Next:** Tom to try the ball's speed as one of the front end's options, 1 (the original's) to 5 (branch `ball-speed`, from `flight-20ms`; "The ball's
-speed, the player's choice", below), and say which should be offered first. Otherwise Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
+**Next:** Tom to try the ball's speed, a question in the front end (branch `ball-speed`, from `flight-20ms`; "The ball's speed, the player's choice", below).
+Otherwise Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
 
 - **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
 - **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
@@ -481,7 +481,7 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
 
 - A step of the flight (`L24B8`'s loop) is a fixed slice of the flight's time, whatever its pace, so a quicker step changes only how
   long it takes to watch: 100 ms in the original, 80 once the drawing was faster, 40 now (Tom: "a lot less
-  floaty"). `FLIGHT_FRAMES` (make, 2 by default) is the frames a step: if players find it too quick, 3 makes it 60 ms. A full drive is 100-144 steps: at 60 ms 2-3 s shorter than at 80, at 40 ms 4-6 s shorter.
+  floaty"). (The frames a step are the player's choice since: "The ball's speed", below.) A full drive is 100-144 steps: at 60 ms 2-3 s shorter than at 80, at 40 ms 4-6 s shorter.
   Putts and the roll are the same loop, so quicker too; the golfer's swing (`L2422`, 80 ms a pose) is left as it was.
 - The ball used to blink: it was rubbed out, the shadow's place worked out (4 ms on a B), and only then both drawn, so the beam
   passed a high ball while it was gone, one frame a step; worse the shorter the step (at 40 ms, every other frame). Both places are
@@ -514,7 +514,7 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
 
 ### The ball's flight at 20 ms (Tom, 2026-12-17; branch `flight-20ms`; every build)
 
-- A step waits for one vsync (`L2C51`'s), `FLIGHT_FRAMES` 1 (since then one of the player's choices: next section). The steps are the
+- A step waits for one vsync (`L2C51`'s); since then that is one of the player's choices (next section). The steps are the
   original's still, so a full drive takes 2-3 s, not 4-6; putts and the roll are twice as quick too.
 - A step's work has to fit in a frame. Timed over 4 shots on all 108 holes (37,924 steps): with sideways RAM it did already, 17.6 ms at worst, but a B needed
   21-22 as a rule and up to 26. What was cut, the results the same:
@@ -531,15 +531,15 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
 
 ### The ball's speed, the player's choice (Tom, 2026-12-17; branch `ball-speed`, from `flight-20ms`; every build)
 
-- Tom: 20 ms feels good, but may be a bit fast for some. So the front end's options box has a line more, BALL SPEED {1 to 5}: 1 is the original's 100 ms
-  a step (10 Hz; 99.8 measured, on a B and a Master), 2 80, 3 60, 4 40, 5 20 (50 Hz). Its number changes it, there and then; it
-  isn't a question of its own, so whoever is happy with it just presses Y as before. After N it keeps what was chosen.
-- It starts at 1, the original's: make's `FLIGHT_FRAMES` (5 frames a step, down to 1), in `layout.6502`.
-- `boot.6502` line 242 has it in D% and passes it in &82 (&62 after R%) to the start-up, which puts it in `flight_wait`. It holds until the disc is booted
-  again. 7 bytes in each game's code.
-- Four players' box has no blank line under the question: at 11 rows it would reach the title picture and leave a line there.
+- Tom: 20 ms feels good, but may be a bit fast for some. So the front end asks HOW FAST SHOULD THE BALL MOVE ?, after the course and before the TV (Tom's
+  place for it): 1 SLOWEST {ORIGINAL}, 100 ms a step (10 Hz; 99.8 measured, on a B and a Master), 2 SLOW, 80, 3 MEDIUM, 60, 4 FAST, 40, 5 FASTEST, 20 (50 Hz).
+  The options box shows the choice. It was first a line in that box, changed there by its number; Tom preferred a question.
+- `boot.6502` line 195 has it in D% and passes it in &82 (&62 after R%) to the start-up, which puts it in `flight_wait`. It holds until the disc is booted
+  again. 7 bytes in each game's code. make's `FLIGHT_FRAMES` has gone.
+- Four players' options box has no blank line under the question: at 11 rows it would reach the title picture and leave a line there.
+- The harness answers 5 (`beeb.mjs`'s `BALL_SPEED`), so the recordings were made again.
 - Checked: each speed on each of the four machines (`FRAMES=n node tools/pace.mjs new b`): 99.8, 79.9, 59.9, 39.9 and 20.0 ms; the flight's 1,122 screens the same as the
-  original's at 1 and 5; the keys in the box, for 1-4 players and match play. The front end's keys are the same as before, so the recordings hold.
+  original's at 1 and 5; the question and the options box for 1-4 players and match play, and after N.
 - Room: C.CD 61 bytes, C.CB's main code 251, DRIVER 12.
 
 ### Loading, timed again (2026-12-16, merged)
