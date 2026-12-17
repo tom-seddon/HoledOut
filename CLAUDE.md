@@ -25,7 +25,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   source (in BeebASM syntax, since converted); edit `src/` by hand from now on rather than regenerating it.
 - `docs/`: notes.
 - `recordings/`: the original game's views and rounds as the checks recorded them, committed: see "Recordings" below.
-- `submodules/`: `baron` (Rich Talbot-Watkins's assembler, pinned at a release), `zx02` (Tom's fork) and `beeb`
+- `submodules/`: `baron` (Rich Talbot-Watkins's assembler, pinned two commits after v0.6.0), `zx02` (Tom's fork) and `beeb`
   (Tom's BBC tools, for `ssd_create.py`). `git submodule update --init --recursive` (Baron has one of its own).
 - `build/`: everything generated but `recordings/`, and nothing generated goes anywhere else. `build/work/` is a scratch area for one-off
   scripts and output; anything worth keeping moves into `tools/`.
@@ -165,6 +165,8 @@ What the skills look up, for this project:
 - Everything generated goes under `build/`; nothing generated anywhere else (scratch in `build/work/`). `recordings/` is
   the one exception (Tom, 2026-12-16).
 - Tools the build needs come as submodules built by `make` (Baron, zx02), not as binaries to install.
+- The pace of play (the flight, the aim, the menus, the messages) must be the same on every machine; only the drawing of the
+  course may differ (Tom, 2026-12-17).
 - Use the latest versions of tools when adding or refreshing them (jsbeeb, Baron), pinned exactly.
 - `orig/` is committed: these images have long been freely redistributed; deal with any complaint if one comes.
 - b2's debugger (label formats etc.) isn't a concern for now.
