@@ -82,8 +82,19 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
 - `tools/triangle_check.mjs` and `point_check.mjs` read `SPAN_MIN` and `view_v` from the symbols' assignments: `beeb.mjs`'s `symbols()` has only the labels,
   so `point_check` had been writing V nowhere (fixed: 5,000 points the same on b, swr2 and master, V random). Left to do: `views.mjs`'s `SPAN_CHECK=1`
   reads &0E00 and &0F00, so on C.CB it would stop at once; changing it means recording `recordings/` again.
-- To do: the front end uses &0B00-&0BFF too (the players at &0BE0 as it asks, and FFEE from &0900 may reach &0B00), and BASIC's own workspace and PAGE on a
-  network machine haven't been looked at.
+- **The front end's memory** (2026-12-17), logged from `!BOOT`'s start to the game's (&5080) on a B and a Master, by who wrote (BASIC, FFEE, R%, the MOS;
+  the DFS's own work left out, as a network machine has NFS in its place):
+  - Zero page: BASIC &00-&8F, and its pokes &95 (match play: &90-&96 are no ROM's) and &77, &80-&83, &88-&89, &8F; FFEE &79-&7F and the unpackers' &B0-&B7;
+    R% clears &00-&6F. Nothing in &97-&A7.
+  - Pages 3-8: the MOS's own (VDU, keyboard, sound, envelopes), R% at &780 and &0380-&039F, BASIC's workspace &0400-&07FF. None of it Econet's.
+  - **Clashes, Master (ANFS's &0B00-&0CFF):** FFEE is &0900-&0B8D, so 142 bytes of it (most of the ZX02 depacker) are in &0B00; BASIC writes the players'
+    details at &0BE0-&0BFF (8 a player), which C.CD reads there and C.CB's `menu_first` copies.
+  - A B (NFS's &0E00-&0FFF): nothing. Its private pages (&1000-&11FF, or &1900-&1AFF with a DFS) are under the BASIC program, which `!BOOT` puts at
+    &1100 (OSHWM), and later the game; NFS didn't read them after its start-up in the logged operations, so this is "to watch", as for the game.
+  - The fix suggested (not built): FFEE keeps only the loading (`look_up`, `screen`, `unpack_file`, `load_bank`, ZX02: 320 bytes, so &0900-&0A3F), and the text
+    printer (334 bytes, the original's &0900-&0A4D, BASIC's `CALL Q%`) goes in `!BOOT` after its BASIC, with `LOMEM` above it: nothing but BASIC calls it, and
+    nothing after R%. The players are kept in a `DIM`med block while BASIC asks, and line 265 copies them, after its MODE 1, into the view of the screen's
+    last row (&7D80), which neither the game's unpacking (to &5AA8) nor its start-up writes; `menu_first` copies them from there to `PLAYERS` (&0BE0 in C.CD).
 - To do: the game's files on the emulated server, and a round played from it; the front end's use of memory hasn't been looked at.
 - To watch: the code from &1100 is in a B's private pages (&1000-&11FF, or &1900-&1AFF with a DFS too). The logged loads didn't need them, but moving the code up a page
   would want 256 bytes of main RAM, and C.CB has 27 now.
