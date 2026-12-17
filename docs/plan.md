@@ -22,9 +22,7 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 - **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
 - **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
 - **The score card's text**, 0.51 s a player on a B with every hole filled in, 0.31 on a Master ("The score card", below).
-- **The rest of the ball's blinking**, some 20 steps at the top of a full drive, by plotting the ball and its shadow directly ("The ball's
-  flight", below). C.CD had no room for it when that was written, and has 266 bytes since the score card and the new start. Perhaps first, as it is
-  cheaper: rub out and draw the ball, then the shadow, so that each is gone for less time; what is under them where they overlap needs care.
+- **The rest of the ball's blinking**, at the top of a full drive: redraw the ball, all three of its PLOTs, before the shadow ("The ball's flight", below).
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
@@ -493,9 +491,15 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   | b | 21 / 23% | 11 / 15% | 2% / - | 2 / 5% | 2 / 6% |
   | swr2 | 21 / 23% | 1 / 9% | 1% / - | 1 / 9% | 1 / 12% |
 
-- What blinking is left is a full drive at the very top of the view, some 20 steps: the beam is there before the redraw ends, 3.6 ms
-  after the vsync on a B, 4.1-4.3 with C.CB. That's four PLOTs (ball and shadow, rubbed out and drawn) of 0.9 ms through OSWRCH,
-  and C.CB's filter in front of it is why it is no better. Plotting them directly would end it; C.CD has no room for that, C.CB might.
+- What blinking is left is a full drive at the very top of the view, one frame a step for some 20 steps on a B and 35 with sideways RAM. Timed against the
+  beam (2026-12-17; lines of the view, 0 its top; a full drive, whose highest ball is at line 14): a step makes six PLOTs (not four, as these notes had it) of
+  0.85-0.95 ms: the ball rubbed out, the shadow rubbed out, what's under the shadow saved, under the ball saved, the shadow drawn, the ball drawn.
+  The ball goes at line -60 and is back at about 18 on a B, 30-35 with C.CB, so the beam finds it missing above that. The shadow never gets above line 91,
+  so it has time to spare.
+- **The fix, not built:** the ball's three PLOTs first, then the shadow's. The ball would be back by about line -16, before the view starts, and the shadow by
+  line 35. Only the order in `L24B8`'s loop changes (`L27F4`, `L2845`, `L27F9`, `L280E`, `L27E8`), but where the two overlap (near the ground, the putts) it
+  must stay as it is, as each saves what's under it: a test of the two places, perhaps 40-60 bytes in each build. `tools/flight_check.mjs` proves it. Plotting
+  directly, past OSWRCH, would be quicker still but isn't needed for this.
 - There is no sound in the flight but a tree's, a splash's and the hole's, each sent once, so the pace doesn't touch it. (`L1659`, called
   each step, isn't a sound as these notes had it: it draws the golfer again.)
 - The work of a step on a B ends 12.5 ms after the vsync at worst, then takes 11-16 ms before the next one waited for, so 40 ms fits
