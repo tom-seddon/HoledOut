@@ -8,7 +8,7 @@ next steps, and should be kept current (cut what's done, add what's decided).
 ball no longer blinking at the top of a drive (`ball-blink`), all of which Tom has tried and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at 7f13d3b, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed at 8c5e045, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
@@ -540,6 +540,8 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
 - The harness answers 5 (`beeb.mjs`'s `BALL_SPEED`), so the recordings were made again.
 - Checked: each speed on each of the four machines (`FRAMES=n node tools/pace.mjs new b`): 99.8, 79.9, 59.9, 39.9 and 20.0 ms; the flight's 1,122 screens the same as the
   original's at 1 and 5; the question and the options box for 1-4 players and match play, and after N.
+- The full check passed on 8c5e045, the recordings made again for the harness's new answer (only their stamps changed): 2,160 views and 3,040 round
+  screens the same, and the flight's steps all within 20 ms at speed 5, the longest 19.60 on a B.
 - Room: C.CD 61 bytes, C.CB's main code 251, DRIVER 12.
 
 ### Loading, timed again (2026-12-16, merged)
