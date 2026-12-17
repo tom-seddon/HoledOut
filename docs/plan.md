@@ -54,7 +54,7 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
 
 | | Model B (NFS 3.60) | Master (ANFS 4.25) | the game there |
 |---|---|---|---|
-| Zero page | &97-&9F | &97-&9F | &90-&93, &95-&9F |
+| Zero page | &97-&9F | &97-&9F | &90-&93, &95 (not Econet's in use) |
 | NMI | &A0-&A7, &0D00-&0D67 | &A0-&A7, &0D00-&0D72 | none now |
 | Shared workspace | &0E00-&0FFF | &0B00-&0CFF | the span tables, &0E00-&0FFF; spt's end and the players, &0B00-&0BFF |
 | Private workspace | &1000-&11FF (&1900-&1AFF with a DFS) | HAZEL | the code, from &1100 |
@@ -67,8 +67,11 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
 - **Done: the unpackers' zero page is &B0-&B7** (Tom's idea), not &A0-&A7, which Econet's NMI code may use at any time. &B0-&BF is filing system scratch: any
   call may overwrite it, as may OSWRCH or OSRDCH with a `*SPOOL` or `*EXEC` file open, so nothing is kept there across one. Tried the other way about, rubbish in it before every
   call: DFS 1.20, the 1770 DFS, the Master's DFS, NFS and ANFS all still saved, loaded and read right.
-- To do, with sideways RAM: &96-&9F moved below &90. Free there in C.CB (no operand names them and nine rounds' first four holes never touched them): &03, &1F, &2E-&2F,
-  &3C-&3F, &4D-&4E, &64, &83, so 12 bytes, 10 wanted; &96-&99 is a constant the front end sets.
+- **Done: the game's &96-&9F moved below &90**, in both builds (`holedout.6502`'s first lines): V, the constant 10128 (`view_v`), &96-&99 to &3C-&3F, set by
+  `menu_first` (BASIC uses &3C-&3F, so not by the front end); the water's place (`water_at`, `water_seen`), &9A-&9C to &2E-&2F and &1F; the span tables'
+  dirty range &9D-&9E to &4D-&4E; the course (`menu_course`) &9F to &83, which the front end sets (R% leaves &70 up as they are). No operand named these and nine
+  rounds' first four holes never touched them, on any machine. Still free below &90: &03, &64. The original's names are the same, at the old places.
+- The start-up's `guard` was &5300, but the panel's strip in row 4 (&5280-&52FF) is drawn over it: it's `START_STRIP` now. C.CB's start-up had 6 bytes to spare.
 - To do: the span tables and then &0B00-&0BFF into the renderer's bank: 768 bytes of its 870 or so. The ball's check against a tree (`L3076` on) reads the tables from main RAM.
 - To do: the game's files on the emulated server, and a round played from it; the front end's use of memory hasn't been looked at.
 - To watch: the code from &1100 is in a B's private pages. Moving it up a page wants 256 bytes of main RAM; 251 are free.
@@ -111,7 +114,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   so after a shot they include the flight. The original's views are kept (in `recordings/views` now). One emulator per CPU:
   more emulators than CPUs bring it to a standstill.
 - `L1990`'s side lines end just below the screen: B 25.65 s -> 23.30 s a hole, Master unchanged (its MOS clips).
-- The span tables keep a dirty range (`span_dirty_min`/`_max`, &9D/&9E): the clear clears only the rows written
+- The span tables keep a dirty range (`span_dirty_min`/`_max`, &9D/&9E, &4D/&4E since `econet`): the clear clears only the rows written
   since the last one (and max rows 0 and 1, which `L1C20` can write at a stale row), each edge widens the range, the
   fill stops after its last row, and start-up, every shot (`L12AB`) and the B's hole load mark the whole table.
   B 23.30 s -> 19.80 s, Master 19.32 s -> 15.87 s (means over 108 holes; with `SPAN_CHECK=1` no row outside the
@@ -175,7 +178,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   hole now loads in ~2.3 s rather than ~4.1 s), master 19.40 s -> 11.94 s. After a shot, unchanged by
   the loader: b 20.81 s, master 21.09 s.
 - Room after this: C.CD 75 bytes free below &4100, C.CB 48. The loading code is in the game (below &4100), not the
-  stack page; the loading borrows zero page &A0-&A7 (the NMI workspace; &B0-&B7 since `econet`) and the menu &9F.
+  stack page; the loading borrows zero page &A0-&A7 (the NMI workspace; &B0-&B7 since `econet`) and the menu &9F (&83 since `econet`).
 
 ## More on `loader`, and the fixes after it (merged into `main`)
 
@@ -681,7 +684,7 @@ Seconds from Y at the options to the first triangle, in jsbeeb (the waits only: 
   separate file cost ~0.8 s, and BASIC's drawing of the panel 2.2.
 - **The panel** is drawn when the disc is built (`tools/mkpanel.py`, from the original's BASIC lines), and is the original's byte for byte.
 - **The start-up** (`holedout.6502`'s section start) runs in the screen, puts spt, DRIVER, the characters and the panel in their places, and goes
-  into the menu's code just after the key (`menu_first`), the course being in &9F.
+  into the menu's code just after the key (`menu_first`), the course being in &83 (&9F before `econet`).
 - **The course question's box** is 9 rows, with a blank line below the courses (Tom); `PROCin` grows a box of an odd height at the bottom. The options' box has one blank line too, whatever the number of
   players (it had two for one or three), and so has the skill levels' (the original's two).
 - **The course menu** comes only at later rounds, as before, so the players needn't be entered again.
@@ -795,7 +798,7 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   of spans. Master extras: draw into shadow RAM and flip.
 - Room: C.CD is nearly full (&4100 is the hole). Found so far: the start-up code after &4100; &03A1-&03DF (the
   cassette filing system's workspace; the game uses it up to &03A0); &0880-&08BF (the printer buffer, now DRIVER's);
-  zero page &9D-&9F (&9D-&9E hold the dirty range). Code in low memory has to be copied there at start-up by both
+  zero page &9D-&9F (since `econet` none: &96-&9F are Econet's, and the game's moved below &90). Code in low memory has to be copied there at start-up by both
   C.CD and C.CB, at the same address if DRIVER uses it. Measured in play (all views): the stack never goes below
   &01AF on a B, &01BB on a Master. Workspace in the file that could move: `L1353` (72 bytes, a score per player and
   hole), `L4057` (130 bytes, a copy of `L346B` kept for the whole hole). With sideways RAM allowed for speed-ups on the B,

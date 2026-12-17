@@ -138,7 +138,7 @@ Every hole follows the same plan:
   third area in every hole but Glen Aigre 10 (the second).
 - **Exactly one green**, a 12-sided figure of radius 400 (25 yards) with its apex on the cup (on the extra courses
   the diagonal points are a little in: 384 and 336 rather than 400 and 352). Its slope is the hole's, at &43F4.
-- **Exactly one water** area (type 6). `L1963` remembers where the first one is (`&9A`/`&9B`). When a shot is
+- **Exactly one water** area (type 6). `L1963` remembers where the first one is (`water_at`: `&9A`/`&9B` in the original, `&2E`/`&2F` improved). When a shot is
   played, `L30A6` draws that area's outline in the current view into the span tables (`PLOT &FD`), and where the
   ball comes down `L3083` checks the landing point against them; inside, the ball is lost (`L27AB`: back to where
   it was played from, `&041E`, a stroke added, `L121F`, and a sound, `L2A20`).

@@ -14,10 +14,22 @@ ENDIF
 
 \ The span tables' rows (&0E00 min x, &0F00 max x) written since they were last cleared: every other row is clear.
 \ ORIGINAL = 0 only, in zero page the game doesn't use.
-span_dirty_min = &9D
-span_dirty_max = &9E
-\ The course menu's (ORIGINAL = 0): the course under the key poll, then the page the next course file goes to.
-menu_course = &9F
+span_dirty_min = &4D
+span_dirty_max = &4E
+\ The course menu's (ORIGINAL = 0): the course under the key poll, then the page the next course file goes to. The front
+\ end sets it for the first round (R% leaves &70 up as they are).
+menu_course = &83
+\ The original's variables in &96-&9C, which are Econet's (NFS and ANFS use &97-&9F): elsewhere for ORIGINAL = 0.
+IF ORIGINAL
+view_v = &96                        \ 4 bytes, 10128: the view's V, a constant (the front end sets it)
+water_at = &9A                      \ 2 bytes: the hole's first water area, in its data
+water_seen = &9C                    \ not 0: water_at is set
+ELSE
+view_v = &3C                        \ (the start-up sets it)
+water_at = &2E
+water_seen = &1F
+ENDIF
+VIEW_V = 10128
 \ The ball's new place on the screen while a step of its flight works out the shadow's (ORIGINAL = 0), 4 bytes.
 flight_ball = &AB
 
@@ -1997,7 +2009,7 @@ ENDIF
     BPL L181E                        \ 1821/1802 10 FB
     JSR L1990                        \ 1823/1804 20 90 19
     LDY #&00                         \ 1826/1807 A0 00
-    STY &9C                          \ 1828/1809 84 9C
+    STY water_seen                   \ 1828/1809 84 9C
     LDA (&37),Y                      \ 182A/180B B1 37
     STA &39                          \ 182C/180D 85 39
     JSR L199F                        \ 182E/180F 20 9F 19
@@ -2163,13 +2175,13 @@ ENDIF
 .L1963
     CMP #&06                         \ 1963/1944 C9 06
     BNE L1977                        \ 1965/1946 D0 10
-    LDA &9C                          \ 1967/1948 A5 9C
+    LDA water_seen                   \ 1967/1948 A5 9C
     BNE L1975                        \ 1969/194A D0 0A
     LDA &37                          \ 196B/194C A5 37
-    STA &9A                          \ 196D/194E 85 9A
+    STA water_at                     \ 196D/194E 85 9A
     LDA &38                          \ 196F/1950 A5 38
-    STA &9B                          \ 1971/1952 85 9B
-    DEC &9C                          \ 1973/1954 C6 9C
+    STA water_at + 1                 \ 1971/1952 85 9B
+    DEC water_seen                   \ 1973/1954 C6 9C
 .L1975
     LDA #&06                         \ 1975/1956 A9 06
 .L1977
@@ -3330,7 +3342,7 @@ ENDIF
     BNE L207B                        \ 2085/2066 D0 F4
     JSR L2CF4                        \ 2087/2068 20 F4 2C
 .L208A
-    LDA &96,X                        \ 208A/206B B5 96
+    LDA view_v,X                     \ 208A/206B B5 96
     ADC &038C,X                      \ 208C/206D 7D 8C 03
     STA &038C,X                      \ 208F/2070 9D 8C 03
     INX                              \ 2092/2073 E8
@@ -3664,10 +3676,10 @@ ENDIF
     DEX                              \ 223B/221C CA
     BPL L2236                        \ 223C/221D 10 F8
     SEC                              \ 223E/221F 38
-    LDA &96                          \ 223F/2220 A5 96
+    LDA view_v                       \ 223F/2220 A5 96
     SBC &0404                        \ 2241/2222 ED 04 04
     STA &0400                        \ 2244/2225 8D 00 04
-    LDA &97                          \ 2247/2228 A5 97
+    LDA view_v + 1                   \ 2247/2228 A5 97
     SBC &0405                        \ 2249/222A ED 05 04
     STA &0401                        \ 224C/222D 8D 01 04
     LDX #&00                         \ 224F/2230 A2 00
@@ -5318,11 +5330,11 @@ ENDIF
     JSR L2303                        \ 2C06/2BE7 20 03 23
     LDA &5B                          \ 2C09/2BEA A5 5B
     STA &00                          \ 2C0B/2BEC 85 00
-    LDA &96                          \ 2C0D/2BEE A5 96
+    LDA view_v                       \ 2C0D/2BEE A5 96
     SEC                              \ 2C0F/2BF0 38
     SBC &0400                        \ 2C10/2BF1 ED 00 04
     STA &10                          \ 2C13/2BF4 85 10
-    LDA &97                          \ 2C15/2BF6 A5 97
+    LDA view_v + 1                   \ 2C15/2BF6 A5 97
     SBC &0401                        \ 2C17/2BF8 ED 01 04
     STA &11                          \ 2C1A/2BFB 85 11
     LDA #&00                         \ 2C1C/2BFD A9 00
@@ -5381,11 +5393,11 @@ ENDIF
     STA &1A                          \ 2C77/2C58 85 1A
     LDA #&00                         \ 2C79/2C5A A9 00
     STA &01                          \ 2C7B/2C5C 85 01
-    LDA &96                          \ 2C7D/2C5E A5 96
+    LDA view_v                       \ 2C7D/2C5E A5 96
     SEC                              \ 2C7F/2C60 38
     SBC &0400                        \ 2C80/2C61 ED 00 04
     STA &10                          \ 2C83/2C64 85 10
-    LDA &97                          \ 2C85/2C66 A5 97
+    LDA view_v + 1                   \ 2C85/2C66 A5 97
     SBC &0401                        \ 2C87/2C68 ED 01 04
     STA &11                          \ 2C8A/2C6B 85 11
     LDA #&00                         \ 2C8C/2C6D A9 00
@@ -6292,9 +6304,9 @@ ENDIF
     LDA #&00                         \ 30A3/3090 A9 00
     RTS                              \ 30A5/3092 60
 .L30A6
-    LDA &9A                          \ 30A6/3093 A5 9A
+    LDA water_at                     \ 30A6/3093 A5 9A
     STA &37                          \ 30A8/3095 85 37
-    LDA &9B                          \ 30AA/3097 A5 9B
+    LDA water_at + 1                 \ 30AA/3097 A5 9B
     STA &38                          \ 30AC/3099 85 38
 IF ORIGINAL = 0 AND MASTER = 1
     JSR BANK_CLEAR
@@ -7564,7 +7576,7 @@ ENDSECTION
 \ end's R% with the display off, the course in menu_course and the players' details at &0BE0. The original's front end
 \ loaded spt and DRIVER, which entered C.CD, and drew the panel itself. (A section can't be in an IF, so the original
 \ builds write it too, empty.)
-SECTION start, org = START_CODE, guard = START_CHARS, filename = "START"
+SECTION start, org = START_CODE, guard = START_STRIP, filename = "START"
 IF ORIGINAL = 0
 .startup
     LDA &62                          \ the ball's speed (the front end's &82, copied by R%)
@@ -7971,6 +7983,13 @@ IF ORIGINAL = 0
     STA &FE01
     BNE menu_go                      \ always
 .menu_first                          \ the first round: the front end has asked, menu_course is the course and the display is off
+    LDA #LO(VIEW_V)                  \ (the start-up's work, which has no room for it; not the front end's, as BASIC uses &3C)
+    STA view_v
+    LDA #HI(VIEW_V)
+    STA view_v + 1
+    LDA #0
+    STA view_v + 2
+    STA view_v + 3
     JSR menu_clear
 .menu_go
     LDX #&03                         \ as the original menu

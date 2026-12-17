@@ -3,7 +3,7 @@
 \ copying their numbers in and out:
 \     across = S * x / 256 + C * z / 256, depth = S * z / 256 - C * x / 256 + V
 \     x = -(K * across / depth), y = K * height / depth
-\ S (&04-&06) and C (&08-&0A, and -C at &0C-&0E), the view's direction, are -256 to 256; K is &0400-&0402 and V &96-&99.
+\ S (&04-&06) and C (&08-&0A, and -C at &0C-&0E), the view's direction, are -256 to 256; K is &0400-&0402 and V view_v.
 \ This does it in 16 bits, and the multiplies, whose other number is the view's, have their tables' places set when the view
 \ changes (point_view). Anything unusual goes to L2007's own code (point_main). A tree's top has its foot's x and z, so those
 \ of the last point are kept, with what came of them. What L2007 leaves elsewhere (&42, &45, &50-&5F, &0328, &0388-&038F) isn't
@@ -179,14 +179,14 @@ ENDMACRO
     STA point_v + 4
     LDA &0401
     STA point_v + 5
-    LDA &96
+    LDA view_v
     STA point_v + 6
-    LDA &97
+    LDA view_v + 1
     STA point_v + 7
     ORA &0401                        \ K and V positive, 15 bits
     BMI point_slow
-    LDA &98
-    ORA &99
+    LDA view_v + 2
+    ORA view_v + 3
     ORA &0402
     BNE point_slow
     LDX &04                          \ S
@@ -275,10 +275,10 @@ ENDMACRO
     LDA &0401
     CMP point_v + 5
     BNE point_new
-    LDA &96
+    LDA view_v
     CMP point_v + 6
     BNE point_new
-    LDA &97
+    LDA view_v + 1
     CMP point_v + 7
     BNE point_new
     LDA point_bad
@@ -348,10 +348,10 @@ ENDMACRO
 .point_depth_v
     LDA &55
     CLC
-    ADC &96
+    ADC view_v
     STA &55
     LDA &56
-    ADC &97
+    ADC view_v + 1
     BVS point_off1
     BMI point_off1
     BEQ point_off1                   \ &0100-&7FFF, for div2_by
@@ -455,7 +455,7 @@ ENDMACRO
     STA &44
     JMP point_done2
 
-.point_v                             \ the view's numbers: &04, &05, &08, &09, &0400, &0401, &96, &97
+.point_v                             \ the view's numbers: &04, &05, &08, &09, &0400, &0401, view_v
     EQUB 0, 0, 0, 0, 0, 0, 0, 0
 .point_bad                           \ not 0: they're not ones this does
     EQUB &80

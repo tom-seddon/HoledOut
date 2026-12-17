@@ -23,7 +23,7 @@ const le = (v, n) => { const out = []; for (let i = 0; i < n; i++) { out.push(v 
 const size = (bits) => { const v = rnd(2 ** (rnd(bits) + 1)); return rnd(2) ? v : -v; };
 async function call(M, writes) {
     const { s, L } = M, c = cpu(s), sp = c.s;
-    for (const [at, v] of writes) s.writeMemory(at, v);
+    for (const [at, v] of writes) s.writeMemory(at === "view_v" ? L.view_v : at, v); // (V's place differs)
     s.writeMemory(0x100 + sp, [0x03]); s.writeMemory(0x100 + ((sp - 1) & 0xff), [0xbf]);
     c.s = (sp - 2) & 0xff; c.p.i = true; c.pc = L.L2007;
     const t = s.elapsedCycles;
@@ -41,7 +41,7 @@ for (let i = 0; i < N; i++) {
         else if (kind < 9) { const a = rnd(6283) / 1000; S = Math.trunc(256 * Math.sin(a)); C = Math.trunc(256 * Math.cos(a)); }
         else { S = size(11); C = size(11); }
         const K = rnd(12) ? rnd(12000) : size(17), V = rnd(12) ? 10128 : size(17);
-        view = [[4, le(S, 4)], [8, le(C, 4)], [0xc, le(-C, 4)], [0x400, le(K, 4)], [0x96, le(V, 4)]];
+        view = [[4, le(S, 4)], [8, le(C, 4)], [0xc, le(-C, 4)], [0x400, le(K, 4)], ["view_v", le(V, 4)]];
     }
     if (rnd(3)) { x = rnd(15) ? size(13) : size(15); z = rnd(15) ? size(14) : size(15); }
     const h = rnd(15) ? -rnd(1500) : size(18);
