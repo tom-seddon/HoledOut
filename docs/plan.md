@@ -4,12 +4,12 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-17):** everything is merged into `main`, the latest the faster score card (`score-card`) and the start in one go
-(`one-start`), which Tom has looked at and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+**Where things stand (2026-12-17):** `main` has everything up to the faster score card (`score-card`) and the start in one go (`one-start`), which Tom has
+looked at and likes. On `ball-blink` (with `notes-later`'s notes), checked and for Tom to try: the ball no longer blinks at the top of a drive. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at d43b596 (2026-12-16): 2,160 views and 3,040 round screens the same, in
-15 minutes on 16 cores. The code's only change since is the size of the front end's question boxes, on which `make check`, `make views_short` and a start on each machine passed. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
+**The full check** last passed at 7f13d3b on `ball-blink`, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
+15 minutes on 16 cores. The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
@@ -28,7 +28,6 @@ didn't get one (it's the same code as LOST BALL's, and looked at in jsbeeb).
   A step's work has to fit in a frame: on a B it was some 24-28 ms ("The ball's flight", below), the golfer redrawn each step about 7 of it, so that
   perhaps only where the ball is over the golfer. The pace of play must be the same on every
   machine (Tom; only the drawing of the course may differ), so the faster flight is for all of them, the 32K B too, or none. `flight_frames` must be 2 or more as the loop stands.
-- **The rest of the ball's blinking**, at the top of a full drive: redraw the ball, all three of its PLOTs, before the shadow ("The ball's flight", below).
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
@@ -409,7 +408,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-16, after "The start, in one go"): C.CD 266 bytes, DRIVER 12, C.CB's main code 438. About 870 bytes of the bank: 679 before
+- **Room now** (2026-12-17, after the ball's blinking): C.CD 241 bytes, DRIVER 12, C.CB's main code 408. About 870 bytes of the bank: 679 before
   its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 139. The disc 35 sectors (361 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
@@ -497,15 +496,14 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
   | b | 21 / 23% | 11 / 15% | 2% / - | 2 / 5% | 2 / 6% |
   | swr2 | 21 / 23% | 1 / 9% | 1% / - | 1 / 9% | 1 / 12% |
 
-- What blinking is left is a full drive at the very top of the view, one frame a step for some 20 steps on a B and 35 with sideways RAM. Timed against the
-  beam (2026-12-17; lines of the view, 0 its top; a full drive, whose highest ball is at line 14): a step makes six PLOTs (not four, as these notes had it) of
-  0.85-0.95 ms: the ball rubbed out, the shadow rubbed out, what's under the shadow saved, under the ball saved, the shadow drawn, the ball drawn.
-  The ball goes at line -60 and is back at about 18 on a B, 30-35 with C.CB, so the beam finds it missing above that. The shadow never gets above line 91,
-  so it has time to spare.
-- **The fix, not built:** the ball's three PLOTs first, then the shadow's. The ball would be back by about line -16, before the view starts, and the shadow by
-  line 35. Only the order in `L24B8`'s loop changes (`L27F4`, `L2845`, `L27F9`, `L280E`, `L27E8`), but where the two overlap (near the ground, the putts) it
-  must stay as it is, as each saves what's under it: a test of the two places, perhaps 40-60 bytes in each build. `tools/flight_check.mjs` proves it. Plotting
-  directly, past OSWRCH, would be quicker still but isn't needed for this.
+- What blinking was left was a full drive at the very top of the view, some 7 steps on a B and 24 with sideways RAM (the tool counts 11-12 more that
+  aren't: see its first lines). **Ended on 2026-12-17 (branch `ball-blink`)** in every build. Timed against the beam (lines of the view, 0 its top; the drive's
+  highest ball is at line 14): a step makes six PLOTs, the ball rubbed out, the shadow rubbed out, what's under the shadow kept, under the ball kept, the shadow
+  drawn, the ball drawn. Through OSWRCH each took 0.85-0.95 ms: the ball went at line -60 and was back at 18 on a B, 30-35 with C.CB. `L284A` now
+  works out the pixels and calls `L34ED` directly (Tom's suggestion), about 0.6 ms, and all six end between lines -12 and 0.
+- Tried first, and dropped: the ball's PLOTs all before the shadow's, at the old speed. The game reads what the redraw leaves: `L3083` tests the last
+  point plotted for the water, and above the view what the ball is "on" (&BE) is left from the shadow's. `make views` found it (Pine Isles 13, Glen Aigre 15),
+  where `tools/flight_check.mjs`, all on hole 1, didn't. So keep the order.
 - There is no sound in the flight but a tree's, a splash's and the hole's, each sent once, so the pace doesn't touch it. (`L1659`, called
   each step, isn't a sound as these notes had it: it draws the golfer again.)
 - The work of a step on a B ends 12.5 ms after the vsync at worst, then takes 11-16 ms before the next one waited for, so 40 ms fits
