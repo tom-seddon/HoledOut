@@ -161,7 +161,7 @@ ELSE
 \ and the file is already there (the start sets OSHWM to &11 for that). 10, 120: the variables start above the text
 \ printer (FFEE's in the original, Q%), which is in this file after its BASIC (printer.6502; CLEAR puts LOMEM back to TOP,
 \ so 120 sets it again). 80, 90: FFEE, now only the loading (&0900-&0A3F, clear of ANFS's &0B00-&0CFF on a Master), is
-\ loaded once (PROCcode does it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 130: VERSION, a character in from the
+\ loaded once (PROCcode does it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 130: "Version: " and VERSION, a character in from the
 \ bottom right corner, with the first question only: the next one's PROCin clears it. 190: all six courses, on any machine: it goes
 \ to the game in &9F (menu_course). 250 on: once the options are right everything loads in one go. The box goes and the
 \ title stays while the drive gets up to speed (FFEE_LOOK_UP); then MODE 1 with the display off (CRTC R8), the
@@ -184,7 +184,7 @@ ELSE
 \ on pass them in &8F, the first in the low four bits and the second in the high, for FFEE's load_bank (FFEE_BANK), which loads the
 \ renderer into the first bank where the title picture then goes, and which R% copies to &6F for C.CB's start-up. &88 is the first bank and &89 what was in its &BFFF (line 100 sets them after).
 INCLUDE "layout.6502"
-VERSION = "1.0"                     \ the improved game's version, shown with the first question (line 130)
+VERSION = "?"                       \ the improved game's version, shown with the first question (line 130): a placeholder
 ASSERT START_CODE = &5080, "line 600 jumps there"
 BASIC
    10LOMEM=&{
@@ -203,7 +203,7 @@ BASIC
   120CLEAR:LOMEM=&{
     EQUS ~boot_end }:RESTORE:DIMN$(3):DIMW%31:FORT%=0TO3:READN$(T%):NEXT:N%=0:A$=STRING$(40," "):B$=A$
   130R$=CHR$17+CHR$1:G$=CHR$17+CHR$0:PROCin(0,R$+"M"+G$+"ATCH OR "+R$+"S"+G$+"TROKE PLAY ?",2,0,0,8):VDU26:COLOUR128:COLOUR2:PRINTTAB({
-    EQUS AS_STRING(38 - LEN(VERSION)) },30)"V{
+    EQUS AS_STRING(30 - LEN(VERSION)) },30)"Version: {
     EQUS VERSION }";:REPEATA%=GETAND223:VDU7:UNTILA%=77ORA%=83:?&95=-(A%=77)
   140IFA%=83PROCin(0,"HOW MANY PLAYERS ? {1 to 4}",2,0,0,0):REPEAT:Q=GETOR16:VDU7:UNTILQ>48ANDQ<53:Q=Q-48:ELSE:Q=2
   150?&81=Q-1:P%=W%:FORT%=1TOQ:IFQ<>1READB$:ELSEB$=""

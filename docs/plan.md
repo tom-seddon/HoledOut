@@ -29,7 +29,8 @@ of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
 **Version number** (Tom, 2026-12-17; branch `version-number`): the front end shows it at the bottom right with its first question, and it goes
-once that's answered. It is `VERSION` in `src/boot.6502`, "1.0" until Tom says otherwise. Checked with `make`, `make views_short`, `make bank_check`
+once that's answered. It is `VERSION` in `src/boot.6502`, shown as "Version: " and it: "?" for now, an obvious placeholder (Tom, 2026-12-18), the details
+to be settled when it is looked at again. Checked with `make`, `make views_short`, `make bank_check`
 and `make brk_check`, and looked at on all four machines; the full check hasn't been run since.
 
 **"I'LL CALL YOU JOHN"** (same branch): up for 2.55 s, `INKEY(255)`, not 3. About 1 in 20 of the original's `INKEY(300)`s on a B end after 0.44 s, a bug
