@@ -24,9 +24,10 @@
 // courses on one disc, chosen in the front end), 1 to 6.
 // With SPAN_CHECK=1 in the environment, on a build that keeps a dirty range for the span tables (span_dirty_min and
 // span_dirty_max), it also checks at every clear (L1A8F) that the rows outside the range are clear, and stops at the
-// first that isn't. Rows 0 and 1 of the max table are left out: the clear clears them every time (see L1A8F).
+// first that isn't. Rows 0 and 1 of the max table are left out: the clear clears them every time (see L1A8F). The
+// tables are at SPAN_MIN (&0E00 in C.CD, in the bank in C.CB).
 // usage: node tools/views.mjs DISC SYMBOLS b|swr1|swr2|master COURSE OUTDIR [FIRST [LAST]]
-import { BALL_SPEED, openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, shot, symbols, assigned, cpu } from "./beeb.mjs";
 import { mkdirSync, writeFileSync } from "node:fs";
 const [disc, symPath, which, course, outDir, first = "1", last = "18"] = process.argv.slice(2);
 const SHOTS = +(process.env.SHOTS || 0);
@@ -75,11 +76,12 @@ if (process.env.SPAN_CHECK && L.span_dirty_all !== undefined) {
     // span_dirty_min and _max are zero page addresses, assignments rather than labels: read them from the code that
     // uses them, the clear's first instruction (LDX zp) and its CPX zp
     const lo = s.readMemory(L.L1A8F + 1, 1)[0];
+    const spans = assigned(symPath, "SPAN_MIN") ?? 0xe00; // the mins, then the maxes a page on (C.CB's in its bank)
     let clears = 0;
     s.onExecute((pc) => {
         if (pc !== L.L1A8F) return;
         clears++;
-        const [dmin, dmax] = s.readMemory(lo, 2), mins = s.readMemory(0xe00, 256), maxs = s.readMemory(0xf00, 256);
+        const [dmin, dmax] = s.readMemory(lo, 2), mins = s.readMemory(spans, 256), maxs = s.readMemory(spans + 0x100, 256);
         for (let r = 0; r < 256; r++)
             if ((r < dmin || r > dmax) && (mins[r] !== 0xff || (r > 1 && maxs[r] !== 0)))
                 throw new Error(`span row ${r} not clear outside the dirty range ${dmin}-${dmax} (clear ${clears})`);

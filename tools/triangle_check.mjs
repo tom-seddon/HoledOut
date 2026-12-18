@@ -6,10 +6,8 @@
 // improved game's machine is one of beeb.mjs's MACHINES. SEED (env) starts the random numbers elsewhere. Prints the mean
 // cycles of each. Exits 1 at the first difference. Needs make disc and make check first.
 // usage: node tools/triangle_check.mjs [MACHINE [TRIANGLES [BUILD]]]     (default swr1, 2000, build)
-import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
-import { readFileSync } from "node:fs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu, assigned } from "./beeb.mjs";
 // beeb.mjs's symbols() has the labels; these are assignments (zero page and the like), from the same file
-const assigned = (path, name) => { for (const a of JSON.parse(readFileSync(path, "utf8")).assemblies) for (const sec of a.sections) { const v = sec.assignments?.[name]; if (v) return v.value; } };
 const [which = "swr1", count = "2000", build = "build"] = process.argv.slice(2);
 async function machine(name, disc, symPath, improved) {
     const L = { ...symbols(symPath), SPAN_MIN: assigned(symPath, "SPAN_MIN") ?? 0xe00 }, s = await openMachine(name, { disc });

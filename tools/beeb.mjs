@@ -147,3 +147,10 @@ export function symbols(path) {
         for (const sec of asm.sections) for (const [k, v] of Object.entries(sec.labels || {})) out[k] = v.value;
     return out;
 }
+
+// A name the source assigns (NAME = value) rather than a label, from the same symbols.json: a constant such as
+// SPAN_MIN, or a zero page address. undefined if the build has none.
+export function assigned(path, name) {
+    for (const asm of JSON.parse(readFileSync(path, "utf8")).assemblies)
+        for (const sec of asm.sections) { const v = sec.assignments?.[name]; if (v) return v.value; }
+}

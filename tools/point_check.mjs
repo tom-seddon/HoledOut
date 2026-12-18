@@ -2,10 +2,8 @@
 // random, mostly of the game's sizes, some not, many points a view and some at the last one's x and z. &40-&41 and &43-&44
 // must be the same after each; the mean cycles of each are printed. Exits 1 if any differs. Needs make disc and make check.
 // usage: BUILD=swr2 (or swr1, master, b) DIR=build node tools/point_check.mjs [POINTS]
-import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
-import { readFileSync } from "node:fs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu, assigned } from "./beeb.mjs";
 // beeb.mjs's symbols() has the labels; these are assignments (zero page and the like), from the same file
-const assigned = (path, name) => { for (const a of JSON.parse(readFileSync(path, "utf8")).assemblies) for (const sec of a.sections) { const v = sec.assignments?.[name]; if (v) return v.value; } };
 const N = +(process.argv[2] || 5000), which = process.env.BUILD || "swr2", dir = process.env.DIR || "build";
 async function machine(disc, symPath, improved, which) {
     const L = { ...symbols(symPath), view_v: assigned(symPath, "view_v") ?? 0x96 }, s = await openMachine(which, { disc });
