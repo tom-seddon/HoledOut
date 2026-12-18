@@ -20,7 +20,7 @@ Tom has played 1-bank and 2-bank on a real Master (2026-12-16): they look good, 
 ("Fixes from play", below). Tom has played those too, and they look good; HOLE IN ONE's flash is the one not seen in play, for want
 of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
-**Next:** Tom has some odds and ends from play for a new session. Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
+**Next:** the odds and ends from play are done (Tom, 2026-12-18: anything missed will show up again in play). Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
 
 - **The club menu's first wait**, 0.28 s a shot: `club_pace` need not run after the menu's first drawing ("For later", below).
 - **The panel's bottom row**, 0.08 s a view, and the smaller pieces of the set-up and drawing ("For later", below).
