@@ -174,7 +174,10 @@ bank_check: disc node_modules/.package-lock.json
 # are kept until the harness changes, those of recordings/rounds/list (the default) in recordings/rounds and any others in
 # $(BUILD)/rounds/orig; the improved game's replay them. One emulator per CPU at once, the longest rounds first. ROUNDS_ALL: each kind of round on every course (make rounds ROUNDS='$(ROUNDS_ALL)'). ROUND_HOLES ends
 # each round sooner, at that hole (kept apart, in build/rounds/holesN).
-ROUND_MODELS?=b swr1 swr2 master
+# The -net machines load the improved game from jsbeeb's emulated Econet file server (tools/net.mjs), C.CB only, and
+# play only the rounds in ROUND_NET.
+ROUND_MODELS?=b swr1 swr2 master swr1-net swr2-net master-net
+ROUND_NET?=stroke
 ROUND_HOLES?=18
 ROUND_stroke=S,1,RET,R,1
 ROUND_match=M,RET,R,1,RET,L,4
@@ -184,7 +187,7 @@ ROUND_COURSES=main:C main:P extra1:G extra1:E extra2:D extra2:O
 ROUNDS_ALL=$(foreach c,$(ROUND_COURSES),$(foreach k,stroke match four,$(k)$(lastword $(subst :, ,$(c)))=$(c):$(ROUND_$(k))))
 .PHONY:rounds
 rounds: disc check node_modules/.package-lock.json
-	NODE=$(NODE) HOLES=$(ROUND_HOLES) tools/round_check.sh $(BUILD) "$(ROUND_MODELS)" "$(ROUNDS)"
+	NODE=$(NODE) HOLES=$(ROUND_HOLES) NET_ROUNDS='$(ROUND_NET)' tools/round_check.sh $(BUILD) "$(ROUND_MODELS)" "$(ROUNDS)"
 
 # relocation test: the source assembled with SHIFT_PAD bytes inserted near the start, so nearly everything moves; hole 1
 # played on a Model B and a Master must give the same view as the original disc's

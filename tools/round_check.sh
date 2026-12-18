@@ -12,13 +12,16 @@
 # or the round's arguments have changed since (its stamp). Runs up to JOBS emulators
 # at once (default: the number of CPUs; each takes a slot, a directory in RD/slots), the longest rounds started first
 # (originals to play before kept ones, then by players, RETURNs in FRONT) so that they get the fast cores; exits 1 on
-# any difference.
+# any difference. A machine NAME-net (swr1-net, swr2-net, master-net) is the same machine loading the improved game from
+# jsbeeb's emulated Econet file server (round.mjs, tools/net.mjs), compared with the original on NAME's original
+# machine; it plays only the rounds named in NET_ROUNDS (env, default stroke).
 # usage: round_check.sh BUILD "MODELS" "NAME=ROUND ..."
 set -e
 T=$(cd "$(dirname "$0")" && pwd)
 . "$T/recordings.sh"
 # a slot for one emulator: wait for one of JOBS to be free
 acquire() {
+    [ -d "$RD/slots" ] || { echo "no $RD/slots" >&2; exit 1; }
     while :; do
         i=1
         while [ $i -le "$JOBS" ]; do
@@ -79,7 +82,9 @@ JOBS=${JOBS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}
 export JOBS
 rm -rf "$RD/slots"; mkdir -p "$RD/slots"
 FAIL=0
-origof() { case $1 in swr*) echo b;; *) echo "$1";; esac; }
+origof() { case $1 in *-net) origof "${1%-net}";; swr*) echo b;; *) echo "$1";; esac; }
+# plays MODEL NAME: whether MODEL plays the round NAME (a -net machine, only those in NET_ROUNDS)
+plays() { case $1 in *-net) case " ${NET_ROUNDS-stroke} " in *" $2 "*) return 0;; *) return 1;; esac;; esac; return 0; }
 # a group per round and original machine: the original's round, then the improved game's on each machine compared with
 # it. Longest first: a sort key (1 if the original is to be played, then the number of players), then the group's
 # arguments, a tab between each. Every group may start at once: the slots limit the emulators.
@@ -87,7 +92,8 @@ for R in $ROUNDS; do
     N=${R%%=*}; R=${R#*=}; D=${R%%:*}; R=${R#*:}; L=${R%%:*}; F=${R#*:}
     P=$(printf '%s' "$F" | tr ',' '\n' | grep -c '^RET$' || true)
     for OM in $(for M in $MODELS; do origof "$M"; done | sort -u); do
-        NEW=$(for M in $MODELS; do if [ "$(origof "$M")" = "$OM" ]; then printf '%s ' "$M"; fi; done)
+        NEW=$(for M in $MODELS; do if [ "$(origof "$M")" = "$OM" ] && plays "$M" "$N"; then printf '%s ' "$M"; fi; done)
+        [ -n "$NEW" ] || continue # none plays it (a -net machine's original, a round not in NET_ROUNDS): xargs drops an empty argument
         if is_stamped "$(kept "$N" "$D" "$L" "$F" "$OM")" "$(round_stamp "$D" "$L" "$F" "$OM")"; then K=0; else K=1; fi
         printf '%s%s\t%s\t%s\t%s\t%s\t%s\t%s\t%s\n' "$K" "$P" "$BUILD" "$N" "$D" "$L" "$F" "$OM" "${NEW% }"
     done
@@ -95,6 +101,7 @@ done | sort -t "$(printf '\t')" -k1,1nr | cut -f2- | tr '\t\n' '\0\0' | xargs -0
 SAME=0
 for M in $MODELS; do for R in $ROUNDS; do
     N=${R%%=*}; P=${R#*=}; D=${P%%:*}; P=${P#*:}; L=${P%%:*}; F=${P#*:}
+    plays "$M" "$N" || continue
     O=$(kept "$N" "$D" "$L" "$F" "$(origof "$M")"); W=$RD/new/$N-$M
     for F in "$O"/*.bin "$W"/*.bin; do
         B=$(basename "$F")

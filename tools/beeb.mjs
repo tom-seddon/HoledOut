@@ -11,9 +11,10 @@ const hex = (v) => "&" + v.toString(16).toUpperCase().padStart(4, "0");
 // swram: which of the model's sideways RAM banks it keeps. jsbeeb gives every DFS Model B banks 0-7 and the Master 4-7:
 // true (the default) keeps them all, false none (the plain 32K B), and a list of bank numbers just those. The others
 // then read as the empty sockets they would be (zeros) and ignore writes. tube: true fits the model's second processor
-// (jsbeeb's MachineSession option).
-export async function open({ model = "B-DFS1.2", disc = ORIGINAL_DISC, trapBrk = true, swram = true, tube = false } = {}) {
-    const s = new MachineSession(model, { tube });
+// (jsbeeb's MachineSession option). econet: fit Econet, with jsbeeb's emulated file server on the network (and on a Master
+// its ANFS); tools/net.mjs puts the game there.
+export async function open({ model = "B-DFS1.2", disc = ORIGINAL_DISC, trapBrk = true, swram = true, tube = false, econet = false } = {}) {
+    const s = new MachineSession(model, { tube, econet });
     await s.initialise();
     if (swram !== true) {
         const p = s._machine.processor, keep = swram || [];

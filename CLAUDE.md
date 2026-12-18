@@ -78,8 +78,10 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `tools/round.mjs`): each of `ROUNDS` (default: one player on Cone Links, match play on Pine Isles, four players on
   Glen Aigre) on each of `ROUND_MODELS` (as for `make views`) played to the 18th hole's scores (`ROUND_HOLES` ends
   them sooner), every view and the scores compared, and the next round's first view, the same course chosen again from
-  the menu that follows. The original's rounds choose shots by trial and are kept in
-  `recordings/`; the improved game's replay the original's shots. 3,040 screens, about 10 minutes on 16 cores. Shorter
+  the menu that follows. `ROUND_MODELS` also has `swr1-net`, `swr2-net` and `master-net`: those machines load the
+  improved game from jsbeeb's emulated Econet file server (`tools/net.mjs` puts the disc's files there), for the rounds in
+  `ROUND_NET` (default the stroke round). The original's rounds choose shots by trial and are kept in
+  `recordings/`; the improved game's replay the original's shots. 3,352 screens (312 from the server), about 10 minutes on 16 cores. Shorter
   rounds (`ROUND_HOLES=N`) and any not in `recordings/rounds/list` keep their originals in `build/rounds`.
   `ROUNDS='$(ROUNDS_ALL)'` has all three kinds on every course. Times are in `docs/plan.md`.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
