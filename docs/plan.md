@@ -43,8 +43,8 @@ sideways RAM only: the 32K B has nowhere to put the span tables. "Econet", below
 
 **Retested** (2026-12-18, `econet` at e03a658, jsbeeb 3.4.0): `make views SPAN_CHECK=1`, 2,160 views the same, and `make rounds` with the network
 machines, 3,352 round screens the same (312 of them loaded from the file server); `recordings/` made again for jsbeeb 3.4.0, only their stamps changed.
-Besides: `make check`, `triangle_check`, `brk_check` and `bank_check` on 3.4.0, and `shift_test` on the front end's fix (49e3711). Not run since the
-front end's fix: `flight_times`, `flight_check`, `pace`. Means, tee / after a shot: 32K B 8.82 / 10.62 s, 1-bank 3.24 / 7.02, 2-bank 1.98 / 7.00,
+Besides: `make check`, `triangle_check`, `brk_check` and `bank_check` on 3.4.0, and `shift_test` on the front end's fix (49e3711). Then `flight_times`
+(every step within 20 ms, the longest 19.60 on a B), `flight_check` (1,122 steps the same) and `pace` (the flight 20.0 ms a step) on all four. Means, tee / after a shot: 32K B 8.82 / 10.62 s, 1-bank 3.24 / 7.02, 2-bank 1.98 / 7.00,
 Master 1.99 / 7.01 (originals: B 25.75 / 28.07, Master 19.40 / 25.21). Views 7 minutes, rounds 91 (recording the originals again) on 16 cores.
 
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
