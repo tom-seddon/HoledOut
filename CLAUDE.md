@@ -175,6 +175,7 @@ What the skills look up, for this project:
 - Use the latest versions of tools when adding or refreshing them (jsbeeb, Baron), pinned exactly.
 - `orig/` is committed: these images have long been freely redistributed; deal with any complaint if one comes.
 - b2's debugger (label formats etc.) isn't a concern for now.
+- Don't test on OS 0.10 (useless and known to be buggy) or the US Model B (nobody uses it) (Tom, 2026-12-17).
 
 ## Git
 
