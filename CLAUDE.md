@@ -16,7 +16,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   course menu (improved game); `render.6502` is the renderer, included in the main code for C.CD and the original
   builds, and for the improved C.CB assembled for a sideways RAM bank (the file C.SW2, which the front end puts there) with
   `bank2.6502`'s fill, multiply and tables, `edge2.6502`'s edges, `point2.6502`'s points, `tree2.6502`'s trees and
-  `misc2.6502`'s odds and ends; `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT),
+  `misc2.6502`'s odds and ends; `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT; `VERSION`,
+  the number it shows at the start, is there),
   `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
@@ -77,8 +78,10 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `tools/round.mjs`): each of `ROUNDS` (default: one player on Cone Links, match play on Pine Isles, four players on
   Glen Aigre) on each of `ROUND_MODELS` (as for `make views`) played to the 18th hole's scores (`ROUND_HOLES` ends
   them sooner), every view and the scores compared, and the next round's first view, the same course chosen again from
-  the menu that follows. The original's rounds choose shots by trial and are kept in
-  `recordings/`; the improved game's replay the original's shots. 3,040 screens, about 10 minutes on 16 cores. Shorter
+  the menu that follows. `ROUND_MODELS` also has `swr1-net`, `swr2-net` and `master-net`: those machines load the
+  improved game from jsbeeb's emulated Econet file server (`tools/net.mjs` puts the disc's files there), for the rounds in
+  `ROUND_NET` (default the stroke round). The original's rounds choose shots by trial and are kept in
+  `recordings/`; the improved game's replay the original's shots. 3,352 screens (312 from the server), about 10 minutes on 16 cores. Shorter
   rounds (`ROUND_HOLES=N`) and any not in `recordings/rounds/list` keep their originals in `build/rounds`.
   `ROUNDS='$(ROUNDS_ALL)'` has all three kinds on every course. Times are in `docs/plan.md`.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).

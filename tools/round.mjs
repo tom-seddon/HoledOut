@@ -17,20 +17,26 @@
 // the original's on a Master the game's menu key, after), colour, options OK.
 // The shots chosen by trial are written to OUTDIR/shots.json, by hole, player and shot. PLAN (env), a shots.json from
 // another run (the original's), plays those shots instead of trying any.
-// usage: node tools/round.mjs DISC SYMBOLS b|swr1|swr2|master COURSE FRONT OUTDIR
+// A machine named NAME-net (swr1-net, say) loads the game from jsbeeb's emulated Econet file server instead of the disc,
+// DISC's files put there by tools/net.mjs: the improved game only, and C.CB only (a 32K B can't run it there).
+// usage: node tools/round.mjs DISC SYMBOLS b|swr1|swr2|master[-net] COURSE FRONT OUTDIR
 import { BALL_SPEED, openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
+import { netBoot } from "./net.mjs";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
-const [disc, symPath, which, course, front, outDir] = process.argv.slice(2);
+const [disc, symPath, name, course, front, outDir] = process.argv.slice(2);
+const net = name.endsWith("-net"), which = net ? name.slice(0, -4) : name;
 const master = which === "master";
 const L = symbols(symPath);
-const s = await openMachine(which, { disc });
+const s = net ? await netBoot(which, disc) : await openMachine(which, { disc });
 const c = cpu(s);
 const improved = L.menu !== undefined, bank = L.M2EEA !== undefined;
 const secs = (cy) => (cy / 2e6).toFixed(2);
 mkdirSync(outDir, { recursive: true });
 
-await s.autoboot();
-await s.runFrames(master ? 900 : 600);
+if (!net) {
+    await s.autoboot();
+    await s.runFrames(master ? 900 : 600);
+}
 for (const k of front.split(",")) {
     if (k === "RET") {
         await typeKeys(s, "\r");

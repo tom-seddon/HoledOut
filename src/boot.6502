@@ -158,55 +158,71 @@ ENDBASIC
     EQUB &1C,&3C,&6C,&7E,&0C,&0C,&00                                            \ 32F9
 ELSE
 \ The improved front end (ORIGINAL = 0): the original's lines but for these. No line 20: BASIC starts with PAGE=&1100
-\ and the file is already there (the start sets OSHWM to &11 for that). 80, 90: FFEE is loaded once (PROCcode does
-\ it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 190: all six courses, on any machine: it goes
+\ and the file is already there (the start sets OSHWM to &11 for that). 10, 120: the variables start above the text
+\ printer (FFEE's in the original, Q%), which is in this file after its BASIC (printer.6502; CLEAR puts LOMEM back to TOP,
+\ so 120 sets it again). 80, 90: FFEE, now only the loading (&0900-&0A3F, clear of ANFS's &0B00-&0CFF on a Master), is
+\ loaded once (PROCcode does it), first, and loads and unpacks SCREEN (packed), the colours black meanwhile. 130: "Version: " and VERSION, a character in from the
+\ bottom right corner, with the first question only: the next one's PROCin clears it. 190: all six courses, on any machine: it goes
 \ to the game in &9F (menu_course). 250 on: once the options are right everything loads in one go. The box goes and the
-\ title stays while the drive gets up to speed (&A57, FFEE's look_up); then MODE 1 with the display off (CRTC R8), the
+\ title stays while the drive gets up to speed (FFEE_LOOK_UP); then MODE 1 with the display off (CRTC R8), the
 \ game's screen and its VDU settings, as the original's lines 260-320 left them, and R%. Those lines drew the status
-\ panel, 2.2 s of it; now the game's file has it drawn. 460-480: a box of an odd height (the skill levels' 7, the
+\ panel, 2.2 s of it; now the game's file has it drawn. 120, 150, 200, 265: the players' details (8 bytes a player) are
+\ kept in W% while BASIC asks, not at &0BE0 (ANFS's on a Master), and 265 copies them, after the MODE 1, to FRONT_PLAYERS
+\ in the screen's last row, which the game's menu_first copies to PLAYERS before anything else writes there. 460-480: a box of an odd height (the skill levels' 7, the
 \ courses' 9, the options' 7 and a row a player) has its last row at the bottom; the original's were rounded down to even.
+\ 530: INKEY(255), not 300: OS 1.20 and 2.00 read the countdown (&2B1-&2B2) low byte first, so when the interrupt takes it
+\ from &0100 to &00FF between the two they can see 0, and a wait of 256 or more ends 2.55 s early (1 in 20 on a B).
 \ 195: the ball's speed, D%, 1 (the original's, 100 ms a step of its flight) to 5 (20 ms). &82 has the frames a step, less 1, which R%
 \ copies to &62 for the game's start-up. Four players' options box has no blank line under the question: 11 rows would reach the title picture.
 \ 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way it is one packed file, with
-\ spt, DRIVER and the rest in it (layout.6502), which R% loads (&A51 is FFEE's unpack_file, A the page it goes to, &1100) and enters at
+\ spt, DRIVER and the rest in it (layout.6502), which R% loads (FFEE_UNPACK, A the page it goes to, &1100) and enters at
 \ START_CODE. FNsw finds up to
 \ two banks of it, from 15 down: no ROM in the MOS's table or by its copyright string, and &BFFF can be changed. A
 \ second bank must also be other RAM than the first, as a B with no ROM board ignores the top two bits of the bank's
 \ number, so that each of its sockets is in four banks: changing the second's &BFFF must leave the first's as it was.
 \ It gives Y * 256 + X, Y the first bank (&FF: none) and X the second (the first again if there is only one), and 590
-\ on pass them in &8F, the first in the low four bits and the second in the high, for FFEE's load_bank (&A54), which loads the
+\ on pass them in &8F, the first in the low four bits and the second in the high, for FFEE's load_bank (FFEE_BANK), which loads the
 \ renderer into the first bank where the title picture then goes, and which R% copies to &6F for C.CB's start-up. &88 is the first bank and &89 what was in its &BFFF (line 100 sets them after).
 INCLUDE "layout.6502"
+VERSION = "?"                       \ the improved game's version, shown with the first question (line 130): a placeholder
 ASSERT START_CODE = &5080, "line 600 jumps there"
 BASIC
-   10*FX200,2
+   10LOMEM=&{
+    EQUS ~boot_end }:*FX200,2
    30REM HOLED OUT
    40REM PROGRAMMED BY GORDON J KEY
    50REM (C)1989 THE FOURTH DIMENSION
    60*FX3
    70*TV255,1
-   80MODE1:VDU23;8202;0;0;0;0;19,1,0;0;19,2,0;0;19,3,0;0;:PROCcode:CALL&A4E:VDU19,1,1;0;19,2,2;0;19,3,6;0;
-   90Q%=&900
+   80MODE1:VDU23;8202;0;0;0;0;19,1,0;0;19,2,0;0;19,3,0;0;:PROCcode:CALL&{
+    EQUS ~FFEE_SCREEN }:VDU19,1,1;0;19,2,2;0;19,3,6;0;
+   90Q%=&{
+    EQUS ~L0900 }
   100ENVELOPE1,3,0,0,0,0,0,0,16,-16,0,-24,126,0:ENVELOPE2,1,0,0,0,0,0,0,126,-8,-8,-8,126,0:ENVELOPE3,1,0,0,0,0,0,0,126,-8,-8,-8,126,0:ENVELOPE4,1,0,0,0,0,0,0,4,-1,-1,-1,126,0:IFRND(-TIME):!&85=&76B553:!&88=RND:?&8C=14:?&8D=16:?&8E=8
   110ONERROR PROCin(0,"PROGRAMMED BY GORDON J KEY 1989",2,0,1,0):VDU7:Q=INKEY(200)
-  120CLEAR:RESTORE:DIMN$(3):FORT%=0TO3:READN$(T%):NEXT:N%=0:A$=STRING$(40," "):B$=A$
-  130R$=CHR$17+CHR$1:G$=CHR$17+CHR$0:PROCin(0,R$+"M"+G$+"ATCH OR "+R$+"S"+G$+"TROKE PLAY ?",2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=77ORA%=83:?&95=-(A%=77)
+  120CLEAR:LOMEM=&{
+    EQUS ~boot_end }:RESTORE:DIMN$(3):DIMW%31:FORT%=0TO3:READN$(T%):NEXT:N%=0:A$=STRING$(40," "):B$=A$
+  130R$=CHR$17+CHR$1:G$=CHR$17+CHR$0:PROCin(0,R$+"M"+G$+"ATCH OR "+R$+"S"+G$+"TROKE PLAY ?",2,0,0,8):VDU26:COLOUR128:COLOUR2:PRINTTAB({
+    EQUS AS_STRING(30 - LEN(VERSION)) },30)"Version: {
+    EQUS VERSION }";:REPEATA%=GETAND223:VDU7:UNTILA%=77ORA%=83:?&95=-(A%=77)
   140IFA%=83PROCin(0,"HOW MANY PLAYERS ? {1 to 4}",2,0,0,0):REPEAT:Q=GETOR16:VDU7:UNTILQ>48ANDQ<53:Q=Q-48:ELSE:Q=2
-  150?&81=Q-1:P%=&BE0:FORT%=1TOQ:IFQ<>1READB$:ELSEB$=""
+  150?&81=Q-1:P%=W%:FORT%=1TOQ:IFQ<>1READB$:ELSEB$=""
   160A$="ENTER THE"+B$+" PLAYERS NAME":PROCin(0,A$,4,0,0,0)
   170a$=FNinput:B$="IS "+a$+R$+" L"+G$+"EFT OR "+R$+"R"+G$+"IGHT HANDED ?":A$=a$+STRING$(6-LENa$," "):$P%=A$:PROCin(0,B$,2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=76ORA%=82:A%=-(A%=76):P%?6=A%
   180A$="WHAT IS "+a$+"'S SKILL LEVEL ?":PROCin(0,A$,7,0,0,0):FORI%=1TO4:PRINT'"  "R$;I%;G$"......";:PROCskil(I%):NEXT:REPEAT:A%=GETOR16:VDU7:UNTILA%>48ANDA%<53:P%?7=A%-49:P%=P%+8:NEXT
   190PROCin(0,"WHICH COURSE DO YOU WISH TO PLAY ?",9,0,0,0):RESTORE275:FORI%=1TO6:READA$:PRINT'"      "R$;I%;G$"......"A$;:NEXT:REPEATC%=GET-48:VDU7:UNTILC%>0ANDC%<7:RESTORE275:FORI%=1TOC%:READQ$:NEXT
   195PROCin(0,"HOW FAST SHOULD THE BALL MOVE ?",8,0,0,0):RESTORE277:FORI%=1TO5:READA$:PRINT'"  "R$;I%;G$"......"A$;:NEXT:REPEATD%=GET-48:VDU7:UNTILD%>0ANDD%<6:RESTORE277:FORI%=1TOD%:READb$:NEXT
-  200PROCin(0,"IS YOUR TV/MONITOR "+R$+"M"+G$+"ONO OR "+R$+"C"+G$+"OLOUR ?",2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=67ORA%=77:?&80=1-(A%=77)*2:PROCin(0,"ARE THE FOLLOWING OPTIONS OK ?"+R$+" Y/N",7+Q+(Q=4),0,0,2):P%=&BE0:IFQ<4PRINT
+  200PROCin(0,"IS YOUR TV/MONITOR "+R$+"M"+G$+"ONO OR "+R$+"C"+G$+"OLOUR ?",2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=67ORA%=77:?&80=1-(A%=77)*2:PROCin(0,"ARE THE FOLLOWING OPTIONS OK ?"+R$+" Y/N",7+Q+(Q=4),0,0,2):P%=W%:IFQ<4PRINT
   210COLOUR0:PROCskil(12+?&95):PRINT"|- ";:PROCskil(Q+7):FORT%=0TOQ-1:A%=0:REPEATB%=A%?P%:A%=A%+1:IFB%<>32VDUB%:ELSEVDU17,0,46
   220UNTILB%=32ORA%=6:REPEATVDU46:UNTILPOS=9:PROCskil((P%?7)+1):REPEAT:VDU46:UNTILPOS=23:IF(P%?6)=0PRINT"R/HAND"ELSEPRINT"L/HAND"
   230P%=P%+8:NEXT:PRINT"PLAYING AT "Q$:PRINT"BALL SPEED "b$
   240PRINT"USING A ";:PROCskil(?&80+4):PRINT" TV/MONITOR":REPEAT:Q=GETAND223:UNTILQ=89ORQ=78:IFQ=78THEN120
-  250VDU7:COLOUR128:VDU26,28,0,31,39,19,12:X%=V%:Y%=V%DIV256:CALL&A57
+  250VDU7:COLOUR128:VDU26,28,0,31,39,19,12:X%=V%:Y%=V%DIV256:CALL&{
+    EQUS ~FFEE_LOOK_UP }
   255*TV252,1
   260MODE1:VDU23;8202;0;0;0;0;23,0,8,&30,0;0;0;19,2,2;0;19,3,6;0;26,5,23,0,6,24,0;0;0;23,0,12,8,0;0;0;23,0,13,&80,0;0;0;28,0,31,31,4
-  265?&77=0:A%=31:CALLQ%:?&36D=2:COLOUR130:COLOUR1:!&96=10128:?&9F=C%-1:?&82=5-D%:CALLR%
+  265FORT%=0TO28STEP4:T%!&{
+    EQUS ~FRONT_PLAYERS }=T%!W%:NEXT:?&77=0:A%=31:CALLQ%:?&36D=2:COLOUR130:COLOUR1:?&83=C%-1:?&82=5-D%:CALLR%
   270DATAJOHN,GEORGE,PAUL,RINGO," FIRST"," SECOND"," THIRD"," FOURTH"
   275DATA{
     EQUS COURSE_NAMES[0] },{
@@ -236,11 +252,13 @@ BASIC
   500IFA%=127ANDLENA$>0A$=LEFT$(A$,LENA$-1):VDU127
   510A%=A%AND223:IFA%>64ANDA%<91ANDLENA$<6 VDUA%:A$=A$+CHR$A%
   520VDU7:UNTIL0
-  530IFA$=""A$=N$(N%):N%=N%+1:B$="I'LL CALL YOU "+A$+" FOR THIS GAME":PROCin(0,B$,2,0,0,0):VDU7:A%=INKEY(300)
+  530IFA$=""A$=N$(N%):N%=N%+1:B$="I'LL CALL YOU "+A$+" FOR THIS GAME":PROCin(0,B$,2,0,0,0):VDU7:A%=INKEY(255)
   540=A$
   580DEFPROCcode:*L.FFEE 900
-  590S%=FNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.R%:LDA#0:LDX#&1F:.mp2l:STA&380,X:DEX:BPLmp2l:LDX#&6F:.mp3l:STA0,X:DEX:BPLmp3l:LDX#15:.mp1l:LDA&80,X:STA&60,X:DEX:BPLmp1l:LDX#cb MOD256:LDY#cb DIV256:LDA#17:JSR&A51
-  600JMP&5080:.cb:EQUS"C.CD":EQUB13:]:NEXT:V%=cb:IFS%<&1000THEN?&8F=(S%AND15)*16+S%DIV256:cb?3=66:CALL&A54
+  590S%=FNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.R%:LDA#0:LDX#&1F:.mp2l:STA&380,X:DEX:BPLmp2l:LDX#&6F:.mp3l:STA0,X:DEX:BPLmp3l:LDX#15:.mp1l:LDA&80,X:STA&60,X:DEX:BPLmp1l:LDX#cb MOD256:LDY#cb DIV256:LDA#17:JSR&{
+    EQUS ~FFEE_UNPACK }
+  600JMP&5080:.cb:EQUS"C.CD":EQUB13:]:NEXT:V%=cb:IFS%<&1000THEN?&8F=(S%AND15)*16+S%DIV256:cb?3=66:CALL&{
+    EQUS ~FFEE_BANK }
   610ENDPROC
   620DEFFNsw:FORT%=0TO2STEP2:P%=&780:[OPTT%:.sw:SEI:LDA&F4:PHA:LDA#&FF:STA&88:LDX#15:.swl:LDA&2A1,X:BNEswn:STX&F4:STX&FE30:LDY&8007:LDA&8001,Y:CMP#40:BEQswn
   630LDA&BFFF:TAY:EOR#&FF:STA&BFFF:CMP&BFFF:BNEswr:BIT&88:BMIsw1:LDA&88:STA&F4:STA&FE30:LDA&BFFF:STX&F4:STX&FE30:STY&BFFF:CMP&89:BEQsw2:BNEswn
@@ -282,5 +300,8 @@ ENDBASIC
     JMP OSBYTE                              \ and start it
 .boot_text
     EQUS "OLD", 13, "RUN", 13, 0
+.boot_printer                       \ FFEE's text printer, Q%: the BASIC's variables start after it (line 10's LOMEM)
+INCLUDE "printer.6502"
+.boot_end
 ENDIF
 ENDSECTION

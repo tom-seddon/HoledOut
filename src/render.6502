@@ -14,17 +14,17 @@ IF ORIGINAL = 0
     LDX span_dirty_min
 .span_clear_loop
     LDA #&FF
-    STA &0E00,X
+    STA SPAN_MIN,X
     LDA #&00
-    STA &0F00,X
+    STA SPAN_MAX,X
     CPX span_dirty_max
     INX
     BCC span_clear_loop
     \ L1C20, given a point whose y is off the tables, compares and stores into the max table at the row Y was left
     \ at: the last row it wrote (dirty already), or at the start of an edge 0 or 1 (L1C50's Y). Clear those two
     \ always.
-    STA &0F00
-    STA &0F01
+    STA SPAN_MAX
+    STA SPAN_MAX + 1
     STA span_dirty_max
     LDA #&FF
     STA span_dirty_min
@@ -32,9 +32,9 @@ ELSE
     LDX #&00                         \ 1A8F/1A70 A2 00
 .L1A91
     LDA #&FF                         \ 1A91/1A72 A9 FF
-    STA &0E00,X                      \ 1A93/1A74 9D 00 0E
+    STA SPAN_MIN,X                   \ 1A93/1A74 9D 00 0E
     LDA #&00                         \ 1A96/1A77 A9 00
-    STA &0F00,X                      \ 1A98/1A79 9D 00 0F
+    STA SPAN_MAX,X                   \ 1A98/1A79 9D 00 0F
     INX                              \ 1A9B/1A7C E8
     BNE L1A91                        \ 1A9C/1A7D D0 F3
 ENDIF
@@ -197,7 +197,7 @@ IF ORIGINAL = 0
 ENDIF
 .L1B72
     STX &74                          \ 1B72/1B53 86 74
-    LDA &0E00,X                      \ 1B74/1B55 BD 00 0E
+    LDA SPAN_MIN,X                   \ 1B74/1B55 BD 00 0E
     CMP #&FF                         \ 1B77/1B58 C9 FF
 IF ORIGINAL
     BEQ L1BDD                        \ 1B79/1B5A F0 62
@@ -205,7 +205,7 @@ ELSE
     BEQ fill_none
 ENDIF
     STA &7A                          \ 1B7B/1B5C 85 7A
-    LDA &0F00,X                      \ 1B7D/1B5E BD 00 0F
+    LDA SPAN_MAX,X                   \ 1B7D/1B5E BD 00 0F
 IF ORIGINAL
     BEQ L1BDD                        \ 1B80/1B61 F0 5B
 ELSE
@@ -436,13 +436,13 @@ IF ORIGINAL
     EOR #&FF                         \ 1C3B/1C1C 49 FF
     TAY                              \ 1C3D/1C1E A8
     PLA                              \ 1C3E/1C1F 68
-    CMP &0E00,Y                      \ 1C3F/1C20 D9 00 0E
+    CMP SPAN_MIN,Y                   \ 1C3F/1C20 D9 00 0E
     BCS L1C47                        \ 1C42/1C23 B0 03
-    STA &0E00,Y                      \ 1C44/1C25 99 00 0E
+    STA SPAN_MIN,Y                   \ 1C44/1C25 99 00 0E
 .L1C47
-    CMP &0F00,Y                      \ 1C47/1C28 D9 00 0F
+    CMP SPAN_MAX,Y                   \ 1C47/1C28 D9 00 0F
     BCC L1C4F                        \ 1C4A/1C2B 90 03
-    STA &0F00,Y                      \ 1C4C/1C2D 99 00 0F
+    STA SPAN_MAX,Y                   \ 1C4C/1C2D 99 00 0F
 .L1C4F
     RTS                              \ 1C4F/1C30 60
 ELSE
@@ -467,13 +467,13 @@ ELSE
     BCC edge_store_x
     LDA #&FF                         \ x beyond 255
 .edge_store_x
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS edge_store_min
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .edge_store_min
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC edge_store_done
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .edge_store_done
     RTS
 \ edge_reduce: the larger delta off the number at X, if it's no less (then C = 1)
@@ -526,13 +526,13 @@ IF MASTER
     TAX
     LDA &0300,Y
 .edge_level_x
-    CMP &0E00,X
+    CMP SPAN_MIN,X
     BCS edge_level_max
-    STA &0E00,X
+    STA SPAN_MIN,X
 .edge_level_max
-    CMP &0F00,X
+    CMP SPAN_MAX,X
     BCC edge_level_rows
-    STA &0F00,X
+    STA SPAN_MAX,X
 .edge_level_rows
     CPX span_dirty_min
     BCS edge_level_last
@@ -596,9 +596,9 @@ IF MASTER
     STA er_min + 1
 .er_row
     TXA                              \ the row's first pixel for its min
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS er_steps
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .er_steps
     LDA &78
     CLC
@@ -611,9 +611,9 @@ IF MASTER
     SBC &7C
     STA &78
     TXA                              \ its last for its max
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC er_next
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .er_next
     INX
     DEY
@@ -628,13 +628,13 @@ IF MASTER
     STA &78
 .ery_row
     TXA
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ery_max
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ery_max
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ery_step
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ery_step
     LDA &78
     CLC
@@ -662,9 +662,9 @@ IF MASTER
     STA el_min + 1
 .el_row
     TXA                              \ the row's first pixel for its max
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC el_steps
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .el_steps
     LDA &78
     CLC
@@ -677,9 +677,9 @@ IF MASTER
     SBC &7C
     STA &78
     TXA                              \ its last for its min
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS el_next
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .el_next
     DEX
     DEY
@@ -694,13 +694,13 @@ IF MASTER
     STA &78
 .ely_row
     TXA
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ely_max
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ely_max
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ely_step
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ely_step
     LDA &78
     CLC
@@ -1010,7 +1010,7 @@ ELSE
 \ &7F up to, but not including, &7E) just the min to 0, or the max to &FF. (With &76 0, &7E could mean all the rows or none.)
     LDA &76
     BEQ edge_walk
-    LDX #&0E
+    LDX #HI(SPAN_MIN)                \ (INX: SPAN_MAX)
     LDA &71
     ORA &75
     BPL edge_left
@@ -1300,9 +1300,9 @@ IF MASTER
     BCC ef_rfirst
     LDA #&FF
 .ef_rfirst
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ef_rlast
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ef_rlast                            \ x on to the last
     LDA &70
     CLC
@@ -1321,9 +1321,9 @@ IF MASTER
     BCC ef_rmax
     LDA #&FF
 .ef_rmax
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ef_rnext
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ef_rnext                            \ x past the last
     INC &70
     BNE ef_y
@@ -1355,9 +1355,9 @@ IF MASTER
     BCC ef_lfirst
     LDA #&FF
 .ef_lfirst
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ef_llast
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ef_llast
     LDA &70
     SEC
@@ -1375,9 +1375,9 @@ IF MASTER
     BCC ef_lmin
     LDA #&FF
 .ef_lmin
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ef_lnext
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ef_lnext
     LDA &70
     BNE ef_lx
@@ -1456,13 +1456,13 @@ IF MASTER
     BCC efy_x
     LDA #&FF
 .efy_x
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS efy_min_done
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .efy_min_done
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC efy_step
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .efy_step
     LDA &78
     CLC

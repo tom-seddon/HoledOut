@@ -8,7 +8,7 @@ next steps, and should be kept current (cut what's done, add what's decided).
 ball no longer blinking at the top of a drive (`ball-blink`), its flight at 20 ms a step (`flight-20ms`) and its speed the player's choice (`ball-speed`), all of which Tom has tried and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at 8c5e045, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed whole at 8c5e045 (2026-12-17): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores, and the other checks besides (`make flight_times` is about four of them). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
@@ -28,14 +28,92 @@ of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
+**Version number** (Tom, 2026-12-17; branch `version-number`): the front end shows it at the bottom right with its first question, and it goes
+once that's answered. It is `VERSION` in `src/boot.6502`, shown as "Version: " and it: "?" for now, an obvious placeholder (Tom, 2026-12-18), the details
+to be settled when it is looked at again. Checked with `make`, `make views_short`, `make bank_check`
+and `make brk_check`, and looked at on all four machines; retested with Econet ("Retested", below).
+
+**"I'LL CALL YOU JOHN"** (same branch): up for 2.55 s, `INKEY(255)`, not 3. About 1 in 20 of the original's `INKEY(300)`s on a B end after 0.44 s, a bug
+in OS 1.20 and 2.00 (`src/boot.6502` says how) that MOS 3.20 and 5.10 don't have. Any other wait of 256 or more would have it too.
+
 The ball's flight is 20 to 100 ms a step, as the player chooses ("The ball's speed, the player's choice", below).
 
+**Econet** (Tom, 2026-12-17; branch `econet`, on top of `version-number`): the game loaded from a file server. Not a must; dropped if it's too much trouble. With
+sideways RAM only: the 32K B has nowhere to put the span tables. "Econet", below, has what it uses and the steps.
+
+**Retested** (2026-12-18, `econet` at e03a658, jsbeeb 3.4.0): `make views SPAN_CHECK=1`, 2,160 views the same, and `make rounds` with the network
+machines, 3,352 round screens the same (312 of them loaded from the file server); `recordings/` made again for jsbeeb 3.4.0, only their stamps changed.
+Besides: `make check`, `triangle_check`, `brk_check` and `bank_check` on 3.4.0, and `shift_test` on the front end's fix (49e3711). Then `flight_times`
+(every step within 20 ms, the longest 19.60 on a B), `flight_check` (1,122 steps the same) and `pace` (the flight 20.0 ms a step) on all four. Means, tee / after a shot: 32K B 8.82 / 10.62 s, 1-bank 3.24 / 7.02, 2-bank 1.98 / 7.00,
+Master 1.99 / 7.01 (originals: B 25.75 / 28.07, Master 19.40 / 25.21). Views 7 minutes, rounds 91 (recording the originals again) on 16 cores.
+
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
-sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", and the
+sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", "Econet" on its branch, and the
 last full check's means) and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
 
-**Open ends:** jsbeeb 3.4.0 is out and 3.2.0 is pinned: changing it means recording everything
-in `recordings/` again.
+## Econet (branch `econet`)
+
+What the network ROM uses, logged in jsbeeb with its emulated Level 3 file server (`econet: true`): start-up, logon, `*CAT`, `*SAVE`, `*LOAD`, `BGET`, `*INFO`.
+Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
+
+| | Model B (NFS 3.60) | Master (ANFS 4.25) | the game there |
+|---|---|---|---|
+| Zero page | &97-&9F | &97-&9F | &90-&93, &95 (not Econet's in use) |
+| NMI | &A0-&A7, &0D00-&0D67 | &A0-&A7, &0D00-&0D72 | none now |
+| Shared workspace | &0E00-&0FFF | &0B00-&0CFF | none in C.CB now (C.CD: the span tables, &0E00-&0FFF; spt's end and the players, &0B00-&0BFF) |
+| Private workspace | &1000-&11FF (&1900-&1AFF with a DFS) | HAZEL | the code, from &1100 |
+
+- &90-&96 are Econet's by allocation, but no Acorn ROM uses them, so the game's &90-&93 and &95 can stay. The acornaeology disassemblies of all 14 versions
+  (https://acornaeology.uk/acorn-nfs/: NFS 3.34-3.65, ANFS 4.08-4.26) name only &97-&9F (&9A-&9F before 3.60; not &99 in 4.08), with no indexed access that reaches lower, and the
+  bytes of NFS 3.60 and ANFS 4.25 agree. &99 is NFS 3.60's printer flags, which the logged operations never touched.
+- On a B, loads and saves need &0D00-&0D67 and parts of &0E00-&0E36 kept between calls; &0F00 is mostly a buffer. They never touched the private pages
+  after start-up (changing filing system does).
+- **Done: the unpackers' zero page is &B0-&B7** (Tom's idea), not &A0-&A7, which Econet's NMI code may use at any time. &B0-&BF is filing system scratch: any
+  call may overwrite it, as may OSWRCH or OSRDCH with a `*SPOOL` or `*EXEC` file open, so nothing is kept there across one. Tried the other way about, rubbish in it before every
+  call: DFS 1.20, the 1770 DFS, the Master's DFS, NFS and ANFS all still saved, loaded and read right.
+- **Done: the game's &96-&9F moved below &90**, in both builds (`holedout.6502`'s first lines): V, the constant 10128 (`view_v`), &96-&99 to &3C-&3F, set by
+  `menu_first` (BASIC uses &3C-&3F, so not by the front end); the water's place (`water_at`, `water_seen`), &9A-&9C to &2E-&2F and &1F; the span tables'
+  dirty range &9D-&9E to &4D-&4E; the course (`menu_course`) &9F to &83, which the front end sets (R% leaves &70 up as they are). No operand named these and nine
+  rounds' first four holes never touched them, on any machine. Still free below &90: &03, &64. The original's names are the same, at the old places.
+- The start-up's `guard` was &5300, but the panel's strip in row 4 (&5280-&52FF) is drawn over it: it's `START_STRIP` now. C.CB's start-up had 6 bytes to spare.
+- **Done: C.CB uses neither &0E00-&0FFF nor &0B00-&0BFF.** The span tables (`SPAN_MIN`, `SPAN_MAX`; &0E00 and &0F00 in C.CD) are at &9600-&97FF in the bank,
+  `BANK_SPAN`, below the runs of code `bank_init` makes: `C.SW2` is 33 pages now, not 35, so the runs and the code are 2 pages higher. The main code's
+  uses (the sprite flipping, `L30A6`'s water check) read them there, as the bank is paged in whenever the main code runs. The players' details (`PLAYERS`)
+  are at &95E0, copied by `menu_first` from where the front end leaves them (now `FRONT_PLAYERS`, below); the score card reaches them through a pointer it sets to &0BD8 (`L3621`, two immediates, now
+  `PLAYERS - 8`), which only `make rounds` caught: its names stayed in the front end's order while the scores were sorted. spt's last 224 bytes, its two sprites at &0B00 and &0B80, are in C.CB's main code (`spt_b`, which
+  `tools/mkcode.py` fills from spt), and the start-up copies only spt's first two pages. Room left: the bank 167 bytes above its code and 160 below the
+  players (&9540-&95DF); C.CB's main code 27; its start-up 12.
+- `tools/triangle_check.mjs` and `point_check.mjs` read `SPAN_MIN` and `view_v` from the symbols' assignments: `beeb.mjs`'s `symbols()` has only the labels,
+  so `point_check` had been writing V nowhere (fixed: 5,000 points the same on b, swr2 and master, V random). `views.mjs`'s `SPAN_CHECK=1`
+  read &0E00 and &0F00, so on C.CB it would have stopped at once: it reads `SPAN_MIN` now (c089de9; `beeb.mjs`'s `assigned()`), and passed on every view.
+- **The front end's memory** (2026-12-17), logged from `!BOOT`'s start to the game's (&5080) on a B and a Master, by who wrote (BASIC, FFEE, R%, the MOS;
+  the DFS's own work left out, as a network machine has NFS in its place):
+  - Zero page: BASIC &00-&8F, and its pokes &95 (match play: &90-&96 are no ROM's) and &77, &80-&83, &88-&89, &8F; FFEE &79-&7F and the unpackers' &B0-&B7;
+    R% clears &00-&6F. Nothing in &97-&A7.
+  - Pages 3-8: the MOS's own (VDU, keyboard, sound, envelopes), R% at &780 and &0380-&039F, BASIC's workspace &0400-&07FF. None of it Econet's.
+  - **Clashes, Master (ANFS's &0B00-&0CFF):** FFEE is &0900-&0B8D, so 142 bytes of it (most of the ZX02 depacker) are in &0B00; BASIC writes the players'
+    details at &0BE0-&0BFF (8 a player), which C.CD reads there and C.CB's `menu_first` copies.
+  - A B (NFS's &0E00-&0FFF): nothing. Its private pages (&1000-&11FF, or &1900-&1AFF with a DFS) are under the BASIC program, which `!BOOT` puts at
+    &1100 (OSHWM), and later the game; NFS didn't read them after its start-up in the logged operations, so this is "to watch", as for the game.
+  - **Fixed** (2026-12-17): FFEE is only the loading (`screen`, `unpack_file`, `load_bank`, `look_up`, the ZX02 depacker: &0900-&0A3F, guard &0B00; the
+    entry points are `FFEE_*` in `layout.6502`). The text printer (`src/printer.6502`, the original's &0900-&0A4D, BASIC's `CALL Q%`) is in `!BOOT` after its
+    BASIC, with `LOMEM` above it (lines 10 and 120: `CLEAR` puts LOMEM back to TOP). The players' details are in a `DIM`med `W%` while BASIC asks; line
+    265, after its MODE 1, copies them to `FRONT_PLAYERS` (&7D80, the screen's last row), and `menu_first` copies them from there to `PLAYERS` in both
+    builds, before anything else writes there (watched on b, swr1 and master). Logged again: nothing the front end runs (BASIC, FFEE, R%, the MOS)
+    writes &97-&A7, &0B00-&0CFF, &0D00-&0D7F or &0E00-&0FFF on a B or a Master, the DFS's own work aside.
+  - Not supported: a Master on Econet with no free sideways RAM bank, which gets C.CD (&0B00-&0BFF: the sprites and the players) (Tom, 2026-12-17).
+- **Played from jsbeeb's emulated file server** (2026-12-17; jsbeeb 3.2.0's Level 3 server, FSEM2's, on a pristine SCSI disc each run). The disc's files
+  `*SAVE`d onto it as SYST (`C.` and `H.` as directories), `*OPT 4,2`, and `*I AM SYST` again: NFS (DNFS 3.60 on a B, ANFS on a Master) runs `!BOOT`, which loads
+  everything by OSFILE and OSCLI as from the disc, with nothing changed for it. Hole 1's view the same as the original's on b, swr1, swr2 and master; the
+  recorded stroke round (Cone Links, `recordings/rounds/stroke-*`, its shots replayed) all 104 screens the same on swr1, swr2 and master, the course menu
+  after it too (swr1 loads every hole over the network). The 32K B (C.CD) draws hole 1, then hangs loading hole 2: its span tables are NFS's &0E00-&0FFF.
+  As planned, Econet is for sideways RAM (C.CB) only. Kept as a check (21a14af): `make rounds`' machines `swr1-net`, `swr2-net` and `master-net`
+  (`tools/net.mjs` sets the server up and boots it; `beeb.mjs`'s `open()` takes `econet`), playing the rounds in `ROUND_NET` (default the stroke round).
+- A 32K B on the network hangs at hole 2: the docs warn about it, the game doesn't check (Tom, 2026-12-17). For the README (Tom's), suggested: "Econet:
+  the game runs from a file server on a Model B, B+ or Master with at least one bank of sideways RAM free. Without one (a 32K Model B) it will load,
+  but hang when it loads the second hole: use a disc instead. A Master on Econet with every sideways RAM bank taken by ROM images isn't supported either."
+- To watch: the code from &1100 is in a B's private pages (&1000-&11FF, or &1900-&1AFF with a DFS too). The logged loads didn't need them, but moving the code up a page
+  would want 256 bytes of main RAM, and C.CB has 27 now.
 
 ## The goal
 
@@ -75,7 +153,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   so after a shot they include the flight. The original's views are kept (in `recordings/views` now). One emulator per CPU:
   more emulators than CPUs bring it to a standstill.
 - `L1990`'s side lines end just below the screen: B 25.65 s -> 23.30 s a hole, Master unchanged (its MOS clips).
-- The span tables keep a dirty range (`span_dirty_min`/`_max`, &9D/&9E): the clear clears only the rows written
+- The span tables keep a dirty range (`span_dirty_min`/`_max`, &9D/&9E, &4D/&4E since `econet`): the clear clears only the rows written
   since the last one (and max rows 0 and 1, which `L1C20` can write at a stale row), each edge widens the range, the
   fill stops after its last row, and start-up, every shot (`L12AB`) and the B's hole load mark the whole table.
   B 23.30 s -> 19.80 s, Master 19.32 s -> 15.87 s (means over 108 holes; with `SPAN_CHECK=1` no row outside the
@@ -139,7 +217,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   hole now loads in ~2.3 s rather than ~4.1 s), master 19.40 s -> 11.94 s. After a shot, unchanged by
   the loader: b 20.81 s, master 21.09 s.
 - Room after this: C.CD 75 bytes free below &4100, C.CB 48. The loading code is in the game (below &4100), not the
-  stack page; the loading borrows zero page &A0-&A7 (the NMI workspace) and the menu &9F.
+  stack page; the loading borrows zero page &A0-&A7 (the NMI workspace; &B0-&B7 since `econet`) and the menu &9F (&83 since `econet`).
 
 ## More on `loader`, and the fixes after it (merged into `main`)
 
@@ -215,8 +293,7 @@ for tables, are fine as long as the plain B still plays as well as it does now.
   check a log's date before reading anything into it. `view_check.sh` now stamps each run's views with the harness
   and emulator that made them (`stamp`), and makes the original's again when that changes, rather than comparing
   with views an older `views.mjs` played.
-- Econet: the loading borrows the NMI workspace (&A0-&A7) between filing system calls. Econet's NFS may keep an NMI
-  handler installed between file operations, so look at this again if Econet matters (noted in `src/layout.6502`).
+- Econet: the loading borrowed the NMI workspace (&A0-&A7) between filing system calls; since `econet` it's &B0-&B7 ("Econet", below).
 - The extend-the-shift-test item below now covers `ORIGINAL = 0`'s new code too: it only runs hole 1 of the original.
 
 ## Done on `maths` (merged into `main`): speed for the 32K B within its RAM
@@ -405,7 +482,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-17, after the ball's speed): C.CD 61 bytes, DRIVER 12, C.CB's main code 251. About 870 bytes of the bank: 679 before
+- **Room now** (2026-12-17, after the ball's speed; the `econet` branch has less: "Econet", above): C.CD 61 bytes, DRIVER 12, C.CB's main code 251. About 870 bytes of the bank: 679 before
   its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 134 (C.CB's; C.CD's 156). The disc 33 sectors (363 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
@@ -646,7 +723,7 @@ Seconds from Y at the options to the first triangle, in jsbeeb (the waits only: 
   separate file cost ~0.8 s, and BASIC's drawing of the panel 2.2.
 - **The panel** is drawn when the disc is built (`tools/mkpanel.py`, from the original's BASIC lines), and is the original's byte for byte.
 - **The start-up** (`holedout.6502`'s section start) runs in the screen, puts spt, DRIVER, the characters and the panel in their places, and goes
-  into the menu's code just after the key (`menu_first`), the course being in &9F.
+  into the menu's code just after the key (`menu_first`), the course being in &83 (&9F before `econet`).
 - **The course question's box** is 9 rows, with a blank line below the courses (Tom); `PROCin` grows a box of an odd height at the bottom. The options' box has one blank line too, whatever the number of
   players (it had two for one or three), and so has the skill levels' (the original's two).
 - **The course menu** comes only at later rounds, as before, so the players needn't be entered again.
@@ -761,7 +838,7 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
   of spans. Master extras: draw into shadow RAM and flip.
 - Room: C.CD is nearly full (&4100 is the hole). Found so far: the start-up code after &4100; &03A1-&03DF (the
   cassette filing system's workspace; the game uses it up to &03A0); &0880-&08BF (the printer buffer, now DRIVER's);
-  zero page &9D-&9F (&9D-&9E hold the dirty range). Code in low memory has to be copied there at start-up by both
+  zero page &9D-&9F (since `econet` none: &96-&9F are Econet's, and the game's moved below &90). Code in low memory has to be copied there at start-up by both
   C.CD and C.CB, at the same address if DRIVER uses it. Measured in play (all views): the stack never goes below
   &01AF on a B, &01BB on a Master. Workspace in the file that could move: `L1353` (72 bytes, a score per player and
   hole), `L4057` (130 bytes, a copy of `L346B` kept for the whole hole). With sideways RAM allowed for speed-ups on the B,

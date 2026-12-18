@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The loading picture, SCREEN, packed for the improved front end: one ZX02 stream, loaded where it can unpack in
 place over the picture (&3000, 19 rows of MODE 1), ending at the picture's end if it can, else as little past it as
-it must. FFEE (src/ffee.6502, CALL &A4E) loads it at its own address, unpacks it, and clears any bytes past the
+it must. FFEE (src/ffee.6502, CALL FFEE_SCREEN) loads it at its own address, unpacks it, and clears any bytes past the
 picture.
 
 usage: mkscreen.py ZX02 SCREEN OUTDIR   (SCREEN: the original file; OUTDIR gets SCREEN and SCREEN.inf)"""

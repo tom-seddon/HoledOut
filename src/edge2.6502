@@ -192,7 +192,7 @@ ENDMACRO
     JMP ec_fill_max
 .ecr_left                            \ the row starts left of the tables
     LDA #&00
-    STA &0E00,Y
+    STA SPAN_MIN,Y
     EC_STEP ecr_left_more
     CLC
 .ecr_left_x
@@ -209,9 +209,9 @@ ENDMACRO
     DEX                              \ its last
     TXA
     INX
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ecr_left_on
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ecr_left_on
     DEY
     CPY ec_end
@@ -233,15 +233,15 @@ ENDMACRO
     LDA ec_qh
     BEQ ecr_row
     TXA                              \ 256 pixels or more: it ends beyond them
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ecr_over
-    STA &0E00,Y
+    STA SPAN_MIN,Y
     BCC ecr_over                     \ always
 .ecr_row
     TXA
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ecr_step
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ecr_step
     EC_STEP ecr_more
     TXA
@@ -251,9 +251,9 @@ ENDMACRO
 .ecr_last
     TAX                              \ the next row's first; C = 0
     SBC #&00
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ecr_next
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ecr_next
     DEY
     CPY ec_end
@@ -271,7 +271,7 @@ ENDMACRO
 .ec_fill_max
     LDA #&FF
 .ec_fill_max_row
-    STA &0F00,Y
+    STA SPAN_MAX,Y
     DEY
     CPY ec_end
     BNE ec_fill_max_row
@@ -279,7 +279,7 @@ ENDMACRO
 .ec_fill_min
     LDA #&00
 .ec_fill_min_row
-    STA &0E00,Y
+    STA SPAN_MIN,Y
     DEY
     CPY ec_end
     BNE ec_fill_min_row
@@ -350,7 +350,7 @@ ENDMACRO
     JMP ec_fill_min
 .ecl_right                           \ the row starts right of the tables
     LDA #&FF
-    STA &0F00,Y
+    STA SPAN_MAX,Y
     EC_STEP ecl_right_more
 .ecl_right_x
     LDA ec_x
@@ -365,9 +365,9 @@ ENDMACRO
     INX                              \ its last
     BEQ ecl_right_last
     TXA
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ecl_right_last
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ecl_right_last
     DEY
     CPY ec_end
@@ -390,15 +390,15 @@ ENDMACRO
     LDA ec_qh
     BEQ ecl_row
     TXA
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ecl_under
-    STA &0F00,Y
+    STA SPAN_MAX,Y
     BCS ecl_under                    \ always
 .ecl_row
     TXA
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ecl_step
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ecl_step
     EC_STEP ecl_more
     TXA
@@ -407,9 +407,9 @@ ENDMACRO
 .ecl_last
     TAX                              \ the next row's first; C = 1
     ADC #&00
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ecl_next
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ecl_next
     DEY
     CPY ec_end
@@ -451,7 +451,7 @@ ENDMACRO
     JMP ec_fill_max
 .ecrs_left
     LDA #&00
-    STA &0E00,Y
+    STA SPAN_MIN,Y
     LDA ec_u
     CLC
     ADC ec_q
@@ -477,13 +477,13 @@ ENDMACRO
     LDX ec_x
 .ecrs_row
     TXA
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ecrs_max
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ecrs_max
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ecrs_step
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ecrs_step
     LDA ec_u
     CLC
@@ -534,7 +534,7 @@ ENDMACRO
     JMP ec_fill_min
 .ecls_right
     LDA #&FF
-    STA &0F00,Y
+    STA SPAN_MAX,Y
     LDA ec_u
     CLC
     ADC ec_q
@@ -562,13 +562,13 @@ ENDMACRO
     LDX ec_x
 .ecls_row
     TXA
-    CMP &0E00,Y
+    CMP SPAN_MIN,Y
     BCS ecls_max
-    STA &0E00,Y
+    STA SPAN_MIN,Y
 .ecls_max
-    CMP &0F00,Y
+    CMP SPAN_MAX,Y
     BCC ecls_step
-    STA &0F00,Y
+    STA SPAN_MAX,Y
 .ecls_step
     LDA ec_u
     CLC

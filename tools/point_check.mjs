@@ -2,10 +2,11 @@
 // random, mostly of the game's sizes, some not, many points a view and some at the last one's x and z. &40-&41 and &43-&44
 // must be the same after each; the mean cycles of each are printed. Exits 1 if any differs. Needs make disc and make check.
 // usage: BUILD=swr2 (or swr1, master, b) DIR=build node tools/point_check.mjs [POINTS]
-import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu } from "./beeb.mjs";
+import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu, assigned } from "./beeb.mjs";
+// beeb.mjs's symbols() has the labels; these are assignments (zero page and the like), from the same file
 const N = +(process.argv[2] || 5000), which = process.env.BUILD || "swr2", dir = process.env.DIR || "build";
 async function machine(disc, symPath, improved, which) {
-    const L = symbols(symPath), s = await openMachine(which, { disc });
+    const L = { ...symbols(symPath), view_v: assigned(symPath, "view_v") ?? 0x96 }, s = await openMachine(which, { disc });
     await s.autoboot(); await s.runFrames(700);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250);
@@ -23,7 +24,7 @@ const le = (v, n) => { const out = []; for (let i = 0; i < n; i++) { out.push(v 
 const size = (bits) => { const v = rnd(2 ** (rnd(bits) + 1)); return rnd(2) ? v : -v; };
 async function call(M, writes) {
     const { s, L } = M, c = cpu(s), sp = c.s;
-    for (const [at, v] of writes) s.writeMemory(at, v);
+    for (const [at, v] of writes) s.writeMemory(at === "view_v" ? L.view_v : at, v); // (V's place differs)
     s.writeMemory(0x100 + sp, [0x03]); s.writeMemory(0x100 + ((sp - 1) & 0xff), [0xbf]);
     c.s = (sp - 2) & 0xff; c.p.i = true; c.pc = L.L2007;
     const t = s.elapsedCycles;
@@ -41,7 +42,7 @@ for (let i = 0; i < N; i++) {
         else if (kind < 9) { const a = rnd(6283) / 1000; S = Math.trunc(256 * Math.sin(a)); C = Math.trunc(256 * Math.cos(a)); }
         else { S = size(11); C = size(11); }
         const K = rnd(12) ? rnd(12000) : size(17), V = rnd(12) ? 10128 : size(17);
-        view = [[4, le(S, 4)], [8, le(C, 4)], [0xc, le(-C, 4)], [0x400, le(K, 4)], [0x96, le(V, 4)]];
+        view = [[4, le(S, 4)], [8, le(C, 4)], [0xc, le(-C, 4)], [0x400, le(K, 4)], ["view_v", le(V, 4)]];
     }
     if (rnd(3)) { x = rnd(15) ? size(13) : size(15); z = rnd(15) ? size(14) : size(15); }
     const h = rnd(15) ? -rnd(1500) : size(18);

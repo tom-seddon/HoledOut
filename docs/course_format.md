@@ -138,7 +138,7 @@ Every hole follows the same plan:
   third area in every hole but Glen Aigre 10 (the second).
 - **Exactly one green**, a 12-sided figure of radius 400 (25 yards) with its apex on the cup (on the extra courses
   the diagonal points are a little in: 384 and 336 rather than 400 and 352). Its slope is the hole's, at &43F4.
-- **Exactly one water** area (type 6). `L1963` remembers where the first one is (`&9A`/`&9B`). When a shot is
+- **Exactly one water** area (type 6). `L1963` remembers where the first one is (`water_at`: `&9A`/`&9B` in the original, `&2E`/`&2F` improved). When a shot is
   played, `L30A6` draws that area's outline in the current view into the span tables (`PLOT &FD`), and where the
   ball comes down `L3083` checks the landing point against them; inside, the ball is lost (`L27AB`: back to where
   it was played from, `&041E`, a stroke added, `L121F`, and a sound, `L2A20`).
@@ -146,7 +146,7 @@ Every hole follows the same plan:
 
 In the view of the green (`&31` = &FF, set at `L2256` when the ball is within 400 units, 25 yards, of the cup: the
 green's radius. `L218B` takes the square root of x² + z², and `L2231`-`L2255` find &96-&97 less it, which is &2600 or
-more for 400 or less: &96-&97 held &2790 when measured, and nothing in the code writes them. Measured in jsbeeb with
+more for 400 or less: &96-&97 are &2790 (10128), which the front end sets (the original's `!&96=10128`) and nothing in the game writes; the improved game has them at `view_v`, &3C, set by `menu_first`. Measured in jsbeeb with
 `tools/club_distances.mjs`: on at 25 yards, off at 27), `L184C`-`L1878` skip the areas before the first bunker or
 green, `L2391` takes the lie as green, and no trees are drawn.
 

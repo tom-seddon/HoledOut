@@ -42,10 +42,10 @@ STRIP_SAVE = (KIT_ROW + 1) * SCREEN_ROW - SCREEN_VIEW   \ from a row's panel col
 COURSE_HOLE = COURSE_CODE
 COURSE_BANK = COURSE_CODE + 3
 
-\ Zero page the loading borrows: the NMI workspace, which the filing system uses only during a disc operation.
-\ To look at again for Econet: its NFS may keep an NMI handler installed between file operations, and that could use
-\ these bytes at any time.
-LOAD_ZP = &A0                       \ 8 bytes
+\ Zero page the loading borrows: the filing system's scratch, &B0-&BF, which any filing system call may overwrite (so
+\ may OSWRCH or OSRDCH with a *SPOOL or *EXEC file open), so nothing is kept here across a call. Not the NMI workspace,
+\ &A0-&A7: Econet's NMI code may use that at any time. The game has &B0 and &B7-&BF, but sets &B0 and &B7 after a load.
+LOAD_ZP = &B0                       \ 8 bytes
 
 \ With sideways RAM (C.CB), a bank has the renderer and the rest of the faster code (render.6502 and bank2.6502, the file
 \ C.SW2), with its tables below it. The front end puts it there, before the title picture (ffee.6502's load_bank): it is
@@ -55,9 +55,13 @@ LOAD_ZP = &A0                       \ 8 bytes
 \ With one, each hole comes off the disc, as on a B (1-bank). The files are the same for both: the main code tells by
 \ its two banks, course_bank and code_bank, being the same one.
 BANK_LOAD = &3000
-BANK_PAGES = 35
+BANK_PAGES = 33
 BANK_CODE = &C000 - BANK_PAGES * 256
 ASSERT LO(BANK_CODE) = 0, "load_bank unpacks to a page"
+\ Below the runs of code bank_init makes (bank2.6502's RUN_WIDE on, 7 pages under BANK_CODE): the span tables, out of
+\ &0E00-&0FFF, which are Econet's on a B; and the players' details, 32 bytes, out of &0BE0, which is Econet's on a Master.
+BANK_SPAN = BANK_CODE - &900        \ 2 pages: each row's min, then its max
+BANK_PLAYERS = BANK_SPAN - &20
 \ -D MAX_BANKS=1: use one bank even where there are two (a Master, say), to try the one-bank game there.
 IF DEFINED(MAX_BANKS)
 max_banks = MAX_BANKS
@@ -95,8 +99,20 @@ MENU_SIZE = HOLE_PAGES * 256
 \                        done with by the time a course file loads over it.
 \   START_CHARS          the definitions of characters 128 to 158, then spt (&900) and DRIVER (&426)
 START_PANEL = &4400
+\ The improved front end's FFEE (ffee.6502), from &0900: the loading, called by the BASIC (boot.6502) and R%.
+FFEE_SCREEN = &0900                 \ load and unpack SCREEN, the title picture
+FFEE_UNPACK = &0903                 \ unpack_file: load the packed file named at XY and unpack it to page A
+FFEE_BANK = &0906                   \ load_bank: C.SW2 into sideways RAM
+FFEE_LOOK_UP = &0909                \ read the catalogue entry of the file named at XY
+\ The players' details (8 bytes a player, 4 players), from the front end to the game: in the view of the screen's last
+\ row, where line 265 puts them after its MODE 1, and which neither the game's unpacking nor its start-up writes;
+\ menu_first copies them to PLAYERS (holedout.6502). The original's front end left them at &0BE0, ANFS's on a Master.
+FRONT_PLAYERS = &7D80
+ASSERT FRONT_PLAYERS = &3000 + 31 * SCREEN_ROW
 START_CODE = &5080
 START_CHARS = &5300
+START_STRIP = STRIP_FIRST + ((START_CODE - STRIP_FIRST) DIV SCREEN_ROW + 1) * SCREEN_ROW  \ the panel's strip in rows 4 and 5
+ASSERT START_STRIP > START_CODE AND START_STRIP - SCREEN_ROW < START_CODE
 CHARS_SIZE = 31 * 8
 START_SPT = START_CHARS + CHARS_SIZE
 SPT = &0900
