@@ -10,17 +10,18 @@ and since, the version shown at start-up with the INKEY fix (`version-number`) a
 (`econet`), merged as 98144c9 (2026-12-18), their branches deleted. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at 5d2cfd3 (2026-12-18, `econet`, the tree merged into `main` unchanged): 2,160 views (`SPAN_CHECK=1`) and 3,352 round
-screens the same, and the other checks besides (`make shift_test` last on 49e3711, the front end's fix, before it played a whole round; `make flight_times` is about four minutes).
-Views take about 7 minutes on 16 cores, rounds about 10 (before the network rounds, which add three jobs of about 70 s), while the recordings are up to date ("Retested", below). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
+**The full check** last passed at 0a35aa0 (2026-12-18, `nine-holes`): 2,160 views and 3,352 round screens the same, and the other checks besides
+(`SPAN_CHECK=1` was last on at 5d2cfd3, `econet`; the renderer hasn't changed since. `make flight_times` is about four minutes).
+Views take about 7 minutes on 16 cores, rounds about 10 (before the network rounds, which add three jobs of about 70 s), while the recordings are up to date ("Retested", below). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background
+(views and rounds before `make shift_test`, which needs the recordings up to date and doesn't make them again itself):
 
-`mkdir -p build/work && (make && make disc && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make views && make rounds && make nine_check) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
+`mkdir -p build/work && (make && make disc && make views && make rounds && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make nine_check) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
 Tom has played 1-bank and 2-bank on a real Master (2026-12-16): they look good, but for three things, put right since
 ("Fixes from play", below). Tom has played those too, and they look good; HOLE IN ONE's flash is the one not seen in play, for want
 of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
-**9-hole rounds** (Tom, 2026-12-18; branch `nine-holes`, not merged): built, for Tom to try; "9-hole rounds", below.
+**9-hole rounds** (Tom, 2026-12-18; branch `nine-holes`, not merged): built, checked, and Tom likes it; "9-hole rounds", below.
 
 **Next:** the odds and ends from play are done (Tom, 2026-12-18: anything missed will show up again in play). Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
 
@@ -74,7 +75,10 @@ Tom's idea (2026-12-18): a shorter round on each of the six courses, nine of its
 - Room: C.CD 58 bytes free (3 less), C.CB's main code 23 (4 less), the menus 394 and 463 bytes of 768; the disc 33 sectors (2 less: `!BOOT`'s and C.CB's).
 - Checked with `make nine_check` (2026-12-18), on all four machines: one player, 41 views each the same as the original's of those holes; two players (match) and four,
   111 and 199 screens the same on every machine, the score cards too; the next round, of 9 too, on the other three courses.
-- The harness answers 18 (`HOLES_18`), so `recordings/` had to be made again.
+- The harness answers 18 (`HOLES_18`), so `recordings/` had to be made again: only their stamps changed.
+- The full check passed on 0a35aa0, the drawing times as before ("Retested", above), the flight 20.0 ms a step on all four machines, its longest step's work 19.62 ms on a B.
+- Tom has tried it on a Master 128 and likes it (2026-12-18). He noticed the disc spin up between the last score card and the course menu: that's the menu (`H.MENUS`)
+  loading over the hole. A 2-bank machine could keep it in the course's bank, after the holes (&B600 up), instead: suggested, for Tom to decide, not built.
 
 ## Econet (branch `econet`, merged into `main`)
 
