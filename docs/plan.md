@@ -862,8 +862,9 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
 - **Done** (2026-12-18): the relocation test plays whole rounds too (`SHIFT_ROUNDS`, default the stroke round, 4 min 46 s; with match play
   10 min): every screen of the recorded round, its shots replayed, on the shifted original on a B and a Master. Stroke 104 and match 236 screens
   the same on each. Proved: the score card's `LDA L395D,X` written as a bare number passes `make check` and hole 1's view, and the round
-  finds it (the 18 holes' scores differ on both machines). Still only the original game is shifted (C.CD and C.CB, so DRIVER; not the improved
-  game's layout, nor the other discs' courses). The kit's whole-page shift and lockstep comparison (`template/tools/lockstep.mjs`, `tracediff.mjs`)
+  finds it (the 18 holes' scores differ on both machines). Only the original game is shifted (C.CD and C.CB, so DRIVER), and that's enough: the
+  improved game's code is labelled as written, and its layout already puts the shared code far from the original's addresses, so
+  `make views` and `make rounds` would find a bare address there. The limit, for both, is what the views and rounds run. The kit's whole-page shift and lockstep comparison (`template/tools/lockstep.mjs`, `tracediff.mjs`)
   would be stronger than comparing screens.
 - Give labels real names as routines are understood (labels are `Lxxxx` after their C.CD address).
 
