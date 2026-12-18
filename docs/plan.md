@@ -8,7 +8,7 @@ next steps, and should be kept current (cut what's done, add what's decided).
 ball no longer blinking at the top of a drive (`ball-blink`), its flight at 20 ms a step (`flight-20ms`) and its speed the player's choice (`ball-speed`), all of which Tom has tried and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at 8c5e045, the last change to the code (2026-12-17): 2,160 views and 3,040 round screens the same, in
+**The full check** last passed whole at 8c5e045 (2026-12-17): 2,160 views and 3,040 round screens the same, in
 15 minutes on 16 cores, and the other checks besides (`make flight_times` is about four of them). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
@@ -31,7 +31,7 @@ Loading is fine as it is (Tom: not bothersome, and players will expect it), so n
 **Version number** (Tom, 2026-12-17; branch `version-number`): the front end shows it at the bottom right with its first question, and it goes
 once that's answered. It is `VERSION` in `src/boot.6502`, shown as "Version: " and it: "?" for now, an obvious placeholder (Tom, 2026-12-18), the details
 to be settled when it is looked at again. Checked with `make`, `make views_short`, `make bank_check`
-and `make brk_check`, and looked at on all four machines; the full check hasn't been run since.
+and `make brk_check`, and looked at on all four machines; retested with Econet ("Retested", below).
 
 **"I'LL CALL YOU JOHN"** (same branch): up for 2.55 s, `INKEY(255)`, not 3. About 1 in 20 of the original's `INKEY(300)`s on a B end after 0.44 s, a bug
 in OS 1.20 and 2.00 (`src/boot.6502` says how) that MOS 3.20 and 5.10 don't have. Any other wait of 256 or more would have it too.
@@ -41,12 +41,15 @@ The ball's flight is 20 to 100 ms a step, as the player chooses ("The ball's spe
 **Econet** (Tom, 2026-12-17; branch `econet`, on top of `version-number`): the game loaded from a file server. Not a must; dropped if it's too much trouble. With
 sideways RAM only: the 32K B has nowhere to put the span tables. "Econet", below, has what it uses and the steps.
 
+**Retested** (2026-12-18, `econet` at e03a658, jsbeeb 3.4.0): `make views SPAN_CHECK=1`, 2,160 views the same, and `make rounds` with the network
+machines, 3,352 round screens the same (312 of them loaded from the file server); `recordings/` made again for jsbeeb 3.4.0, only their stamps changed.
+Besides: `make check`, `triangle_check`, `brk_check` and `bank_check` on 3.4.0, and `shift_test` on the front end's fix (49e3711). Not run since the
+front end's fix: `flight_times`, `flight_check`, `pace`. Means, tee / after a shot: 32K B 8.82 / 10.62 s, 1-bank 3.24 / 7.02, 2-bank 1.98 / 7.00,
+Master 1.99 / 7.01 (originals: B 25.75 / 28.07, Master 19.40 / 25.21). Views 7 minutes, rounds 91 (recording the originals again) on 16 cores.
+
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
 sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", "Econet" on its branch, and the
 last full check's means) and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
-
-**Open ends:** jsbeeb 3.4.0 is out and 3.2.0 is pinned: changing it means recording everything
-in `recordings/` again.
 
 ## Econet (branch `econet`)
 
@@ -81,8 +84,8 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
   `tools/mkcode.py` fills from spt), and the start-up copies only spt's first two pages. Room left: the bank 167 bytes above its code and 160 below the
   players (&9540-&95DF); C.CB's main code 27; its start-up 12.
 - `tools/triangle_check.mjs` and `point_check.mjs` read `SPAN_MIN` and `view_v` from the symbols' assignments: `beeb.mjs`'s `symbols()` has only the labels,
-  so `point_check` had been writing V nowhere (fixed: 5,000 points the same on b, swr2 and master, V random). Left to do: `views.mjs`'s `SPAN_CHECK=1`
-  reads &0E00 and &0F00, so on C.CB it would stop at once; changing it means recording `recordings/` again.
+  so `point_check` had been writing V nowhere (fixed: 5,000 points the same on b, swr2 and master, V random). `views.mjs`'s `SPAN_CHECK=1`
+  read &0E00 and &0F00, so on C.CB it would have stopped at once: it reads `SPAN_MIN` now (c089de9; `beeb.mjs`'s `assigned()`), and passed on every view.
 - **The front end's memory** (2026-12-17), logged from `!BOOT`'s start to the game's (&5080) on a B and a Master, by who wrote (BASIC, FFEE, R%, the MOS;
   the DFS's own work left out, as a network machine has NFS in its place):
   - Zero page: BASIC &00-&8F, and its pokes &95 (match play: &90-&96 are no ROM's) and &77, &80-&83, &88-&89, &8F; FFEE &79-&7F and the unpackers' &B0-&B7;
@@ -104,8 +107,8 @@ Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
   everything by OSFILE and OSCLI as from the disc, with nothing changed for it. Hole 1's view the same as the original's on b, swr1, swr2 and master; the
   recorded stroke round (Cone Links, `recordings/rounds/stroke-*`, its shots replayed) all 104 screens the same on swr1, swr2 and master, the course menu
   after it too (swr1 loads every hole over the network). The 32K B (C.CD) draws hole 1, then hangs loading hole 2: its span tables are NFS's &0E00-&0FFF.
-  As planned, Econet is for sideways RAM (C.CB) only. The scripts are in `build/work/net` (not kept: `net.mjs`, the set-up, and `netround.mjs`, a copy of
-  `round.mjs` booted by it): to keep the check, `round.mjs` would need a network option, which puts `recordings/` out of date (about 100 minutes to record again).
+  As planned, Econet is for sideways RAM (C.CB) only. Kept as a check (21a14af): `make rounds`' machines `swr1-net`, `swr2-net` and `master-net`
+  (`tools/net.mjs` sets the server up and boots it; `beeb.mjs`'s `open()` takes `econet`), playing the rounds in `ROUND_NET` (default the stroke round).
 - A 32K B on the network hangs at hole 2: the docs warn about it, the game doesn't check (Tom, 2026-12-17). For the README (Tom's), suggested: "Econet:
   the game runs from a file server on a Model B, B+ or Master with at least one bank of sideways RAM free. Without one (a 32K Model B) it will load,
   but hang when it loads the second hole: use a disc instead. A Master on Econet with every sideways RAM bank taken by ROM images isn't supported either."
