@@ -4,12 +4,15 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-17):** `main` has everything, up to the faster score card (`score-card`), the start in one go (`one-start`), the
-ball no longer blinking at the top of a drive (`ball-blink`), its flight at 20 ms a step (`flight-20ms`) and its speed the player's choice (`ball-speed`), all of which Tom has tried and likes. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+**Where things stand (2026-12-18):** `main` has everything, up to the faster score card (`score-card`), the start in one go (`one-start`), the
+ball no longer blinking at the top of a drive (`ball-blink`), its flight at 20 ms a step (`flight-20ms`) and its speed the player's choice (`ball-speed`), all of which Tom has tried and likes;
+and since, the version shown at start-up with the INKEY fix (`version-number`) and the game played from an Econet file server with sideways RAM
+(`econet`), merged as 98144c9 (2026-12-18), their branches deleted. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed whole at 8c5e045 (2026-12-17): 2,160 views and 3,040 round screens the same, in
-15 minutes on 16 cores, and the other checks besides (`make flight_times` is about four of them). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
+**The full check** last passed at 5d2cfd3 (2026-12-18, `econet`, the tree merged into `main` unchanged): 2,160 views (`SPAN_CHECK=1`) and 3,352 round
+screens the same, and the other checks besides (`make shift_test` last on 49e3711, the front end's fix; `make flight_times` is about four minutes).
+Views take about 7 minutes on 16 cores, rounds about 10 (before the network rounds, which add three jobs of about 70 s), while the recordings are up to date ("Retested", below). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
@@ -28,30 +31,32 @@ of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
 
 Loading is fine as it is (Tom: not bothersome, and players will expect it), so nothing more is planned there.
 
-**Version number** (Tom, 2026-12-17; branch `version-number`): the front end shows it at the bottom right with its first question, and it goes
+Also open, Tom's: the real version number in place of "Version: ?", and the README's Econet warning ("Econet", below, suggests the wording).
+
+**Version number** (Tom, 2026-12-17; `version-number`, merged): the front end shows it at the bottom right with its first question, and it goes
 once that's answered. It is `VERSION` in `src/boot.6502`, shown as "Version: " and it: "?" for now, an obvious placeholder (Tom, 2026-12-18), the details
 to be settled when it is looked at again. Checked with `make`, `make views_short`, `make bank_check`
 and `make brk_check`, and looked at on all four machines; retested with Econet ("Retested", below).
 
-**"I'LL CALL YOU JOHN"** (same branch): up for 2.55 s, `INKEY(255)`, not 3. About 1 in 20 of the original's `INKEY(300)`s on a B end after 0.44 s, a bug
+**"I'LL CALL YOU JOHN"** (`version-number` too): up for 2.55 s, `INKEY(255)`, not 3. About 1 in 20 of the original's `INKEY(300)`s on a B end after 0.44 s, a bug
 in OS 1.20 and 2.00 (`src/boot.6502` says how) that MOS 3.20 and 5.10 don't have. Any other wait of 256 or more would have it too.
 
 The ball's flight is 20 to 100 ms a step, as the player chooses ("The ball's speed, the player's choice", below).
 
-**Econet** (Tom, 2026-12-17; branch `econet`, on top of `version-number`): the game loaded from a file server. Not a must; dropped if it's too much trouble. With
-sideways RAM only: the 32K B has nowhere to put the span tables. "Econet", below, has what it uses and the steps.
+**Econet** (Tom, 2026-12-17; `econet`, merged): the game loaded from a file server, with sideways RAM only: the 32K B has nowhere to put the
+span tables (the docs to warn: the README's wording is suggested in "Econet", below, which has what it uses and the steps).
 
-**Retested** (2026-12-18, `econet` at e03a658, jsbeeb 3.4.0): `make views SPAN_CHECK=1`, 2,160 views the same, and `make rounds` with the network
+**Retested** (2026-12-18, `econet` at e03a658 and 5d2cfd3, jsbeeb 3.4.0): `make views SPAN_CHECK=1`, 2,160 views the same, and `make rounds` with the network
 machines, 3,352 round screens the same (312 of them loaded from the file server); `recordings/` made again for jsbeeb 3.4.0, only their stamps changed.
 Besides: `make check`, `triangle_check`, `brk_check` and `bank_check` on 3.4.0, and `shift_test` on the front end's fix (49e3711). Then `flight_times`
 (every step within 20 ms, the longest 19.60 on a B), `flight_check` (1,122 steps the same) and `pace` (the flight 20.0 ms a step) on all four. Means, tee / after a shot: 32K B 8.82 / 10.62 s, 1-bank 3.24 / 7.02, 2-bank 1.98 / 7.00,
 Master 1.99 / 7.01 (originals: B 25.75 / 28.07, Master 19.40 / 25.21). Views 7 minutes, rounds 91 (recording the originals again) on 16 cores.
 
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
-sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", "Econet" on its branch, and the
+sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", "Econet", and the
 last full check's means) and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
 
-## Econet (branch `econet`)
+## Econet (branch `econet`, merged into `main`)
 
 What the network ROM uses, logged in jsbeeb with its emulated Level 3 file server (`econet: true`): start-up, logon, `*CAT`, `*SAVE`, `*LOAD`, `BGET`, `*INFO`.
 Not tried: a B+ (jsbeeb has none), traffic from other stations, real hardware.
