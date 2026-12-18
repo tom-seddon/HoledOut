@@ -190,11 +190,13 @@ rounds: disc check node_modules/.package-lock.json
 	NODE=$(NODE) HOLES=$(ROUND_HOLES) NET_ROUNDS='$(ROUND_NET)' tools/round_check.sh $(BUILD) "$(ROUND_MODELS)" "$(ROUNDS)"
 
 # relocation test: the source assembled with SHIFT_PAD bytes inserted near the start, so nearly everything moves; hole 1
-# played on a Model B and a Master must give the same view as the original disc's
+# played on a Model B and a Master must give the same view as the original disc's, and each of SHIFT_ROUNDS (recorded
+# rounds on the main disc: stroke, match) every screen the same as its recording (about 5 minutes a round, both machines at once)
 SHIFT_PAD?=37
+SHIFT_ROUNDS?=stroke
 .PHONY:shift_test
 shift_test: baron orig node_modules/.package-lock.json
-	BARON=$(abspath $(BARON)) NODE=$(NODE) PYTHON3=$(PYTHON3) tools/shift_test.sh $(BUILD) $(BUILD)/orig/main $(ORIG_HFE)/$(DISC_main).hfe $(SHIFT_PAD)
+	BARON=$(abspath $(BARON)) NODE=$(NODE) PYTHON3=$(PYTHON3) SHIFT_ROUNDS='$(SHIFT_ROUNDS)' tools/shift_test.sh $(BUILD) $(BUILD)/orig/main $(ORIG_HFE)/$(DISC_main).hfe $(SHIFT_PAD)
 
 ##########################################################################
 

@@ -11,7 +11,7 @@ and since, the version shown at start-up with the INKEY fix (`version-number`) a
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
 **The full check** last passed at 5d2cfd3 (2026-12-18, `econet`, the tree merged into `main` unchanged): 2,160 views (`SPAN_CHECK=1`) and 3,352 round
-screens the same, and the other checks besides (`make shift_test` last on 49e3711, the front end's fix; `make flight_times` is about four minutes).
+screens the same, and the other checks besides (`make shift_test` last on 49e3711, the front end's fix, before it played a whole round; `make flight_times` is about four minutes).
 Views take about 7 minutes on 16 cores, rounds about 10 (before the network rounds, which add three jobs of about 70 s), while the recordings are up to date ("Retested", below). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
 `mkdir -p build/work && (make && make disc && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
@@ -859,10 +859,12 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
 
 ### Before either: things worth doing early
 
-- Extend the relocation test beyond hole 1 (shots, holing out, later holes, match play): code not yet run may still
-  hold a literal address. It only moves C.CD: DRIVER held literal addresses of its own strings (found when DRIVER's
-  code changed size; labelled now), so check DRIVER too. The kit's whole-page shift and lockstep comparison (`template/tools/lockstep.mjs`,
-  `tracediff.mjs`) is stronger than the screen comparison.
+- **Done** (2026-12-18): the relocation test plays whole rounds too (`SHIFT_ROUNDS`, default the stroke round, 4 min 46 s; with match play
+  10 min): every screen of the recorded round, its shots replayed, on the shifted original on a B and a Master. Stroke 104 and match 236 screens
+  the same on each. Proved: the score card's `LDA L395D,X` written as a bare number passes `make check` and hole 1's view, and the round
+  finds it (the 18 holes' scores differ on both machines). Still only the original game is shifted (C.CD and C.CB, so DRIVER; not the improved
+  game's layout, nor the other discs' courses). The kit's whole-page shift and lockstep comparison (`template/tools/lockstep.mjs`, `tracediff.mjs`)
+  would be stronger than comparing screens.
 - Give labels real names as routines are understood (labels are `Lxxxx` after their C.CD address).
 
 ## Setting up on another computer

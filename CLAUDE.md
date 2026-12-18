@@ -51,9 +51,11 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   comes off the disc; with two (**2-bank**) the second has the course. `MAX_BANKS=1` (any target): use one bank even where there
   are more (a Master).
 - `make shift_test`: the relocation test. Assembles `src/holedout.6502` with `SHIFT_PAD` (default 37) bytes
-  inserted before `L1143`, so nearly everything moves, then plays hole 1 on a Model B and a Master and compares the
-  view with the original disc's. Run it after changing the source in ways the byte-for-byte check can't cover. It only
-  exercises start-up and drawing hole 1.
+  inserted before `L1143`, so nearly everything moves (the original game, `ORIGINAL=1`), then plays hole 1 on a Model B
+  and a Master and compares the view with the original disc's, then plays each of `SHIFT_ROUNDS` (default `stroke`;
+  `match` too, from `recordings/rounds/list`'s main disc) whole on both, the recorded shots replayed, every screen
+  compared with `recordings/`. Run it after changing the source in ways the byte-for-byte check can't cover. About 5
+  minutes (the original's drawing speed), 10 with `SHIFT_ROUNDS='stroke match'`.
 - `make baron`: build Baron from `submodules/baron` with CMake (and Ninja if there is one) into `build/baron`; every
   target that assembles does this first. `BARON=path` uses another.
 - `make zx02`: build zx02 with its own Makefile into `build/zx02`. That needs GNU make 3.82 or later; macOS's make
