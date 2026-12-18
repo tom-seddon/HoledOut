@@ -5,6 +5,7 @@
 \ of the game's addresses, so both builds (C.CD and C.CB) share the course files.
 
 INCLUDE "layout.6502"
+INCLUDE "nine.6502"                  \ (for tools/mkcourses.py, from the symbols)
 
 zxsrc = LOAD_ZP
 zxdst = LOAD_ZP + 2

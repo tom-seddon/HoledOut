@@ -219,6 +219,14 @@ zx02:
 compress_stats: zx02 orig
 	$(PYTHON3) tools/compress_stats.py $(ZX02) $(BUILD)/orig
 
+# rounds of 9 holes (tools/nine_check.sh): the recorded rounds' courses and players, but only src/nine.6502's holes, on each of
+# ROUND_MODELS: one player's views the same as the original's of those holes in its round of 18, more players' screens the same on
+# every machine, the holes in order, the score card's table, and the next round, of 9 on another course. About 18 minutes
+# on 16 cores, as more players' shots are chosen by trial.
+.PHONY:nine_check
+nine_check: disc node_modules/.package-lock.json
+	NODE=$(NODE) PYTHON3=$(PYTHON3) tools/nine_check.sh $(BUILD) "$(filter-out %-net,$(ROUND_MODELS))"
+
 # a map of every hole of all six courses (tools/holemap.py, docs/course_format.md), SVG and PNG, in $(BUILD)/maps
 .PHONY:maps
 maps: orig
@@ -236,10 +244,10 @@ LOAD_HOLES?=1-3
 load_times: check disc node_modules/.package-lock.json
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/b/symbols.json b S,1,RET,R,1,C,C,Y "" $(LOAD_HOLES)
 	$(NODE) tools/loadtime.mjs $(BUILD)/orig/main.ssd $(CHECK)/main/master/symbols.json master S,1,RET,R,1,C,Y 1 $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,1,5,C,Y "" $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,1,5,C,Y "" $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,1,5,C,Y "" $(LOAD_HOLES)
-	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,1,5,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/b/symbols.json b S,1,RET,R,1,1,1,5,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr1 S,1,RET,R,1,1,1,5,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json swr2 S,1,RET,R,1,1,1,5,C,Y "" $(LOAD_HOLES)
+	$(NODE) tools/loadtime.mjs $(BUILD)/disc/holedout.ssd $(ASM)/main/master/symbols.json master S,1,RET,R,1,1,1,5,C,Y "" $(LOAD_HOLES)
 
 .PHONY:profile
 profile: $(BUILD)/dis/cd.lst node_modules/.package-lock.json

@@ -172,6 +172,7 @@ ELSE
 \ courses' 9, the options' 7 and a row a player) has its last row at the bottom; the original's were rounded down to even.
 \ 530: INKEY(255), not 300: OS 1.20 and 2.00 read the countdown (&2B1-&2B2) low byte first, so when the interrupt takes it
 \ from &0100 to &00FF between the two they can see 0, and a wait of 256 or more ends 2.55 s early (1 in 20 on a B).
+\ 192: a round of 18 holes or 9, E% (0 or 1), by its first digit, which goes to the game in &84 (R% copies it to &64, nine_holes).
 \ 195: the ball's speed, D%, 1 (the original's, 100 ms a step of its flight) to 5 (20 ms). &82 has the frames a step, less 1, which R%
 \ copies to &62 for the game's start-up. Four players' options box has no blank line under the question: 11 rows would reach the title picture.
 \ 590-650: the game is C.CB if there is sideways RAM, on any machine, else C.CD; either way it is one packed file, with
@@ -211,18 +212,19 @@ BASIC
   170a$=FNinput:B$="IS "+a$+R$+" L"+G$+"EFT OR "+R$+"R"+G$+"IGHT HANDED ?":A$=a$+STRING$(6-LENa$," "):$P%=A$:PROCin(0,B$,2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=76ORA%=82:A%=-(A%=76):P%?6=A%
   180A$="WHAT IS "+a$+"'S SKILL LEVEL ?":PROCin(0,A$,7,0,0,0):FORI%=1TO4:PRINT'"  "R$;I%;G$"......";:PROCskil(I%):NEXT:REPEAT:A%=GETOR16:VDU7:UNTILA%>48ANDA%<53:P%?7=A%-49:P%=P%+8:NEXT
   190PROCin(0,"WHICH COURSE DO YOU WISH TO PLAY ?",9,0,0,0):RESTORE275:FORI%=1TO6:READA$:PRINT'"      "R$;I%;G$"......"A$;:NEXT:REPEATC%=GET-48:VDU7:UNTILC%>0ANDC%<7:RESTORE275:FORI%=1TOC%:READQ$:NEXT
+  192PROCin(0,"HOW MANY HOLES, "+R$+"1"+G$+"8 OR "+R$+"9"+G$+" ?",2,0,0,8):REPEATA%=GET:VDU7:UNTILA%=49ORA%=57:E%=A%DIV57
   195PROCin(0,"HOW FAST SHOULD THE BALL MOVE ?",8,0,0,0):RESTORE277:FORI%=1TO5:READA$:PRINT'"  "R$;I%;G$"......"A$;:NEXT:REPEATD%=GET-48:VDU7:UNTILD%>0ANDD%<6:RESTORE277:FORI%=1TOD%:READb$:NEXT
   200PROCin(0,"IS YOUR TV/MONITOR "+R$+"M"+G$+"ONO OR "+R$+"C"+G$+"OLOUR ?",2,0,0,8):REPEATA%=GETAND223:VDU7:UNTILA%=67ORA%=77:?&80=1-(A%=77)*2:PROCin(0,"ARE THE FOLLOWING OPTIONS OK ?"+R$+" Y/N",7+Q+(Q=4),0,0,2):P%=W%:IFQ<4PRINT
   210COLOUR0:PROCskil(12+?&95):PRINT"|- ";:PROCskil(Q+7):FORT%=0TOQ-1:A%=0:REPEATB%=A%?P%:A%=A%+1:IFB%<>32VDUB%:ELSEVDU17,0,46
   220UNTILB%=32ORA%=6:REPEATVDU46:UNTILPOS=9:PROCskil((P%?7)+1):REPEAT:VDU46:UNTILPOS=23:IF(P%?6)=0PRINT"R/HAND"ELSEPRINT"L/HAND"
-  230P%=P%+8:NEXT:PRINT"PLAYING AT "Q$:PRINT"BALL SPEED "b$
+  230P%=P%+8:NEXT:PRINT;18-9*E%;" HOLES AT "Q$:PRINT"BALL SPEED "b$
   240PRINT"USING A ";:PROCskil(?&80+4):PRINT" TV/MONITOR":REPEAT:Q=GETAND223:UNTILQ=89ORQ=78:IFQ=78THEN120
   250VDU7:COLOUR128:VDU26,28,0,31,39,19,12:X%=V%:Y%=V%DIV256:CALL&{
     EQUS ~FFEE_LOOK_UP }
   255*TV252,1
   260MODE1:VDU23;8202;0;0;0;0;23,0,8,&30,0;0;0;19,2,2;0;19,3,6;0;26,5,23,0,6,24,0;0;0;23,0,12,8,0;0;0;23,0,13,&80,0;0;0;28,0,31,31,4
   265FORT%=0TO28STEP4:T%!&{
-    EQUS ~FRONT_PLAYERS }=T%!W%:NEXT:?&77=0:A%=31:CALLQ%:?&36D=2:COLOUR130:COLOUR1:?&83=C%-1:?&82=5-D%:CALLR%
+    EQUS ~FRONT_PLAYERS }=T%!W%:NEXT:?&77=0:A%=31:CALLQ%:?&36D=2:COLOUR130:COLOUR1:?&83=C%-1:?&82=5-D%:?&84=E%:CALLR%
   270DATAJOHN,GEORGE,PAUL,RINGO," FIRST"," SECOND"," THIRD"," FOURTH"
   275DATA{
     EQUS COURSE_NAMES[0] },{

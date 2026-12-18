@@ -14,11 +14,13 @@ hole off the disc) and **2-bank** (the course in the second bank too), the last 
 screens the same, and the other checks besides (`make shift_test` last on 49e3711, the front end's fix, before it played a whole round; `make flight_times` is about four minutes).
 Views take about 7 minutes on 16 cores, rounds about 10 (before the network rounds, which add three jobs of about 70 s), while the recordings are up to date ("Retested", below). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background:
 
-`mkdir -p build/work && (make && make disc && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make views && make rounds) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
+`mkdir -p build/work && (make && make disc && make shift_test && make bank_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make views && make rounds && make nine_check) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
 Tom has played 1-bank and 2-bank on a real Master (2026-12-16): they look good, but for three things, put right since
 ("Fixes from play", below). Tom has played those too, and they look good; HOLE IN ONE's flash is the one not seen in play, for want
 of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
+
+**9-hole rounds** (Tom, 2026-12-18; branch `nine-holes`, not merged): built, for Tom to try; "9-hole rounds", below.
 
 **Next:** the odds and ends from play are done (Tom, 2026-12-18: anything missed will show up again in play). Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
 
@@ -55,6 +57,24 @@ Master 1.99 / 7.01 (originals: B 25.75 / 28.07, Master 19.40 / 25.21). Views 7 m
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
 sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", "Econet", and the
 last full check's means) and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
+
+## 9-hole rounds (branch `nine-holes`)
+
+Tom's idea (2026-12-18): a shorter round on each of the six courses, nine of its holes, mostly the par 3s, in their numerical order.
+
+- **The holes** are a list in `src/nine.6502`, a first pass that Tom thinks sensible: every par 3 and the shortest par 4s. Pars 31 to 33, 2,176 to 2,679 yards.
+  To change them, edit the list and `make disc`; `make nine_check` follows it.
+- **The front end** asks HOW MANY HOLES, 18 OR 9 ? after the course, by the first digit (line 192), and the options box says 9 HOLES AT in place of PLAYING AT.
+  The answer (0 or 1) goes in &84, which R% copies to &64 (`nine_holes`), free until now. It holds for later rounds too, as the other options do.
+- **The order** is in the holes: each has the number of the one after it, for 18 and for 9, in two bytes the original never reads (&43F2, `HOLE_NEXT`), put there by
+  `tools/mkcourses.py`. The game reads one or the other after each load (`next_hole`), and 18 is the menu. The course menu writes which into the code, with
+  the score card's numbers (below), and has the 9's first holes. So the table costs no memory in play, and 13 to 18 bytes a course file but no sectors.
+- **The score card** has the 9 in three rows of three, in the first three columns, the rest blank (Tom's choice from pictures of three ways): the card's loop with 3 and 9 for 6 and 18. The scores
+  and pars are kept by the holes played, not the hole's number. The panel says the hole's own number, as the maps do.
+- Room: C.CD 58 bytes free (3 less), C.CB's main code 23 (4 less), the menus 394 and 463 bytes of 768; the disc 33 sectors (2 less: `!BOOT`'s and C.CB's).
+- Checked with `make nine_check` (2026-12-18), on all four machines: one player, 41 views each the same as the original's of those holes; two players (match) and four,
+  111 and 199 screens the same on every machine, the score cards too; the next round, of 9 too, on the other three courses.
+- The harness answers 18 (`HOLES_18`), so `recordings/` had to be made again.
 
 ## Econet (branch `econet`, merged into `main`)
 

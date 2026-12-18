@@ -1,0 +1,14 @@
+\ The 9-hole rounds (ORIGINAL = 0): each course's nine holes, in the order they're played, the courses in
+\ courses.6502's COURSE_NAMES order. To change them, edit this list (nine a course, each from 1 to 18 and once only).
+NINE_HOLES = {
+    { 2, 3, 5, 8, 11, 12, 14, 15, 18 },     \ Cone Links: par 33
+    { 3, 5, 7, 9, 10, 13, 14, 15, 17 },     \ Pine Isles: par 33
+    { 1, 2, 3, 5, 8, 11, 14, 16, 18 },      \ Glen Aigre: par 31
+    { 2, 5, 6, 7, 10, 13, 14, 15, 17 },     \ Eagle Park: par 31
+    { 1, 3, 5, 7, 9, 10, 12, 14, 16 },      \ Dune Royal: par 32
+    { 1, 3, 4, 7, 8, 9, 10, 11, 16 }        \ Owlet Wood: par 33
+}
+\ Each hole's data says which hole comes after it, 0 to 17, or 18 for the end of the round: at HOLE_NEXT in a round of 18,
+\ and the byte after it in a round of 9 (a hole that isn't in that says 18). tools/mkcourses.py puts them there, in a word
+\ the original has in every hole and never reads; the course menu has the 9's first holes, and points next_hole at one byte or the other.
+HOLE_NEXT = &43F2

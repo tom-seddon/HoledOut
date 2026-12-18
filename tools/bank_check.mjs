@@ -5,7 +5,7 @@
 // board, which ignores the top two bits of the bank number: each of its four sockets shows up in four banks, so one
 // RAM chip must not be taken for two. Exits 1 if anything is wrong.
 // usage: node tools/bank_check.mjs [BUILD]     (make disc first)
-import { BALL_SPEED, open, openMachine, typeKeys, symbols, cpu } from "./beeb.mjs";
+import { HOLES_18, BALL_SPEED, open, openMachine, typeKeys, symbols, cpu } from "./beeb.mjs";
 const build = process.argv[2] || "build", disc = `${build}/disc/holedout.ssd`;
 
 // sockets: the jsbeeb banks behind bank numbers 0-3 modulo 4
@@ -37,7 +37,7 @@ for (const [name, make, which, code, course] of CASES) {
         await s.runFrames(name.startsWith("master") ? 900 : 600);
         for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
         await s.runFrames(250);
-        for (const k of ["R", "1", "1", BALL_SPEED, "C", "Y"]) await typeKeys(s, k);
+        for (const k of ["R", "1", "1", HOLES_18, BALL_SPEED, "C", "Y"]) await typeKeys(s, k);
         if (cpu(s).pc !== L.L2F0B) await s.runUntilAddress(L.L2F0B, 60);
         s.writeMemory(0x68, [1, 0x5a, 0xc3, 0x80]); // the same random numbers on each
         await s.runUntilAddress(L.L04E8, 60);

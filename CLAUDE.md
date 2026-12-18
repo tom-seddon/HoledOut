@@ -18,7 +18,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `bank2.6502`'s fill, multiply and tables, `edge2.6502`'s edges, `point2.6502`'s points, `tree2.6502`'s trees and
   `misc2.6502`'s odds and ends; `driver2.6502` and `ffee.6502` are the small files, `boot.6502` the front end (!BOOT; `VERSION`,
   the number it shows at the start, is there),
-  `course.6502` the code in each course file, `layout.6502` where the course files go, `zx02.6502` the depacker,
+  `course.6502` the code in each course file, `nine.6502` the holes of each course's 9-hole round (Tom's to choose), `layout.6502` where the course files go, `zx02.6502` the depacker,
   `os.6502` and `courses.6502` shared names. Labels are named
   after their C.CD address (`Lxxxx`; `Mxxxx` for places only C.CB has) until they're given real names, and the
   comments give each line's original C.CD/C.CB address and bytes.
@@ -86,6 +86,9 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   `recordings/`; the improved game's replay the original's shots. 3,352 screens (312 from the server), about 10 minutes on 16 cores. Shorter
   rounds (`ROUND_HOLES=N`) and any not in `recordings/rounds/list` keep their originals in `build/rounds`.
   `ROUNDS='$(ROUNDS_ALL)'` has all three kinds on every course. Times are in `docs/plan.md`.
+- `make nine_check` (`tools/nine_check.sh`): rounds of 9 holes, which the original hasn't got: the recorded rounds' courses and players on
+  `src/nine.6502`'s holes, on each machine. One player's views are compared with the original's of the same holes, more players' with each other's machines;
+  it checks the holes' order and the score card's table too. Run it after changing the hole order, the score card or the course menu. About 18 minutes.
 - `make profile`: hole 1's drawing on a Model B in jsbeeb, profiled by routine (`build/profile`).
 - `make load_times` (`tools/loadtime.mjs`): where the waiting goes, boot to the first question, the last answer to hole 1 and
   each of `LOAD_HOLES` (default 1-3), the original disc and the improved one on each machine. About two minutes.

@@ -8,6 +8,10 @@
 // comes back (the original's, L2F44, of its disc's two courses; the improved game's, of six), AGAIN (env, a menu key)
 // chooses a course again and the next round's first view is saved as OUTDIR/again-01-00.bin. HOLES (env, default 18)
 // ends the round sooner: at that hole's scores, L2F09 is set to the round's end.
+// NINE (env; the improved game only) plays a round of 9 holes, these ones in this order (e.g. 2,3,5,8,11,12,14,15,18): it
+// must ask for just those, then the round's end. The screens are still named for the holes' own numbers, and at each hole's
+// scores the game's table of pars (L3B7F) must have those of the holes played, in order, and no more (and its scores, L1353, the same). AGAIN_FIRST (env) is the next round's first hole, if
+// AGAIN is another course than the round's. tools/nine_check.sh uses it.
 // Each hole starts from a fixed random seed, as in views.mjs (by hole number, set as L2F0B starts to load it).
 //
 // FRONT: the front end's answers before the course, comma separated, RET for RETURN (each RETURN ends a player's
@@ -20,7 +24,7 @@
 // A machine named NAME-net (swr1-net, say) loads the game from jsbeeb's emulated Econet file server instead of the disc,
 // DISC's files put there by tools/net.mjs: the improved game only, and C.CB only (a 32K B can't run it there).
 // usage: node tools/round.mjs DISC SYMBOLS b|swr1|swr2|master[-net] COURSE FRONT OUTDIR
-import { BALL_SPEED, openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
+import { HOLES_9, HOLES_18, BALL_SPEED, openMachine, typeKeys, vduv, shot, symbols, cpu } from "./beeb.mjs";
 import { netBoot } from "./net.mjs";
 import { mkdirSync, writeFileSync, readFileSync } from "node:fs";
 const [disc, symPath, name, course, front, outDir] = process.argv.slice(2);
@@ -30,6 +34,10 @@ const L = symbols(symPath);
 const s = net ? await netBoot(which, disc) : await openMachine(which, { disc });
 const c = cpu(s);
 const improved = L.menu !== undefined, bank = L.M2EEA !== undefined;
+// the holes in the order they come, and how many of them are played
+const NINE = process.env.NINE && process.env.NINE.split(",").map(Number);
+const ORDER = NINE || Array.from({ length: 18 }, (_, i) => i + 1);
+const HOLES = +(process.env.HOLES || ORDER.length);
 const secs = (cy) => (cy / 2e6).toFixed(2);
 mkdirSync(outDir, { recursive: true });
 
@@ -44,7 +52,7 @@ for (const k of front.split(",")) {
     } else await typeKeys(s, k);
 }
 const menu = master && !improved;
-for (const k of menu ? ["C", "Y"] : [course, ...(improved ? [BALL_SPEED] : []), "C", "Y"]) await typeKeys(s, k);
+for (const k of menu ? ["C", "Y"] : [course, ...(improved ? [NINE ? HOLES_9 : HOLES_18, BALL_SPEED] : []), "C", "Y"]) await typeKeys(s, k);
 // The course key, from the game's menu, which comes after each round and starts the original's on a Master (and the RETURN type() adds, which the round's end takes from the keyboard buffer).
 // With a fast menu the hole starts to load while it's being typed: the hook below sees it there.
 let choosing = !menu; // whether the hook below takes L2F0B's loads: from the course key on (not the menu's own)
@@ -56,7 +64,6 @@ async function chooseCourse(key) {
 }
 
 // L2F09 for hole n (1-18; 19 is the round's end)
-const HOLES = +(process.env.HOLES || 18);
 const holeAt = (n) => (bank ? 0x80 + 3 * (n - 1) : 0x40 + n);
 // TURN: L13C5 has just ordered the players by distance (L1198's BEQ, taken when every ball is holed), before the view
 const TURN = L.L1198 + 3;
@@ -73,7 +80,7 @@ let screen = null; // the screen at the last event
 let clubLeft = 0; // club changes still to make in the club menu
 let clubKey = null; // the club key held: its INKEY number until the menu polls it, then "seen"
 let trialFor = null, trialD = null; // the player a trial is for, and its result once TURN is reached
-let hole = 0, views = 0, over = false, event = null, state = "idle", turns = 0, want = null, t0 = s.elapsedCycles;
+let hole = 0, played = 0, views = 0, over = false, event = null, state = "idle", turns = 0, want = null, t0 = s.elapsedCycles;
 const held = new Set();
 const down = (k) => { s.keyDownRaw(k); held.add(k); };
 const upAll = () => { for (const k of held) s.keyUpRaw(k); held.clear(); };
@@ -81,8 +88,8 @@ s.onExecute((pc) => {
     if (pc === L.L2F0B) {
         if (!choosing) return;
         const at = s.readMemory(L.L2F09, 1)[0];
-        if (at === holeAt(hole + 1) && hole < HOLES) {
-            hole++;
+        if (played < HOLES && at === holeAt(ORDER[played])) {
+            hole = ORDER[played++];
             views = 0;
             s.writeMemory(0x68, [hole, 0x5a, 0xc3, 0x80]);
             t0 = s.elapsedCycles;
@@ -226,6 +233,7 @@ async function chooseShot(green) {
     return best;
 }
 
+const pars = [];
 const nn = (n) => String(n).padStart(2, "0");
 const replay = process.env.PLAN ? JSON.parse(readFileSync(process.env.PLAN, "utf8")) : null, chosen = {};
 while (await next()) {
@@ -235,7 +243,14 @@ while (await next()) {
     t0 = s.elapsedCycles;
     if (event === "scores") {
         shots = [];
-        if (hole === HOLES && HOLES < 18) s.writeMemory(L.L2F09, [holeAt(19)]);
+        if (NINE) {
+            pars.push(s.readMemory(0x43f9, 1)[0]);
+            const t = [...s.readMemory(0x3a1, 18)]; // L3B7F, in the improved game
+            if (t.some((p, i) => p !== (pars[i] || 0))) throw new Error(`hole ${hole}: the pars are ${t}, not ${pars}`);
+            const strokes = [...s.readMemory(L.L1353, 72)], players = s.readMemory(0x81, 1)[0] + 1; // 4 bytes a hole, one a player
+            if (strokes.some((n, i) => (n !== 0) !== (i >> 2 < played && (i & 3) < players))) throw new Error(`hole ${hole}: the scores are ${strokes}`);
+        }
+        if (played === HOLES && HOLES < ORDER.length) s.writeMemory(L.L2F09, [holeAt(19)]);
         down(RET);
         state = "next";
     } else {
@@ -257,10 +272,11 @@ upAll();
 state = "idle";
 console.log(`${outDir} round over after hole ${hole}`);
 writeFileSync(`${outDir}/shots.json`, JSON.stringify(chosen, null, 1) + "\n");
-if (hole !== HOLES) throw new Error(`the round ended after hole ${hole}`);
+if (played !== HOLES) throw new Error(`the round ended after hole ${hole}, ${played} played`);
 if (process.env.AGAIN) {
     over = false;
-    hole = 0;
+    played = 0;
+    if (process.env.AGAIN_FIRST) ORDER[0] = +process.env.AGAIN_FIRST;
     await chooseCourse(process.env.AGAIN);
     t0 = s.elapsedCycles;
     await next();
