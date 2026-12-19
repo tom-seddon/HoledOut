@@ -18,8 +18,8 @@ Views take about 7 minutes on 16 cores, rounds about 10 (before the network roun
 `mkdir -p build/work && (make && make disc && make views && make rounds && make shift_test && make bank_check && make menu_check && make brk_check && make triangle_check && make flight_times && for M in b swr1 swr2 master; do node tools/flight_check.mjs $M && node tools/pace.mjs new $M || exit 1; done && make nine_check) > build/work/full.log 2>&1; echo "EXIT $?" >> build/work/full.log`
 
 Tom has played 1-bank and 2-bank on a real Master (2026-12-16): they look good, but for three things, put right since
-("Fixes from play", below). Tom has played those too, and they look good; HOLE IN ONE's flash is the one not seen in play, for want
-of one (it's the same code as LOST BALL's, and looked at in jsbeeb).
+("Fixes from play", below). Tom has played those too, and they look good, HOLE IN ONE's flash included: he got one
+on his Master (2026-12-19), and its timing looks fine.
 
 **9-hole rounds** (Tom, 2026-12-18; branch `nine-holes`, not merged): built, checked, and Tom likes it; "9-hole rounds", below.
 
@@ -82,6 +82,7 @@ Tom's idea (2026-12-18): a shorter round on each of the six courses, nine of its
 - **The menu stays in memory on a 2-bank machine** (Tom, 2026-12-19): `menu_first`, which runs once, copies the menu to the course's bank after the 18 holes (&B600-&B8FF), and
   `L2F0B` copies it back as it does a hole, so nothing loads until another course is chosen. The menu is up 0.23 s after the scores' key, not some 2 s (a B with one bank; jsbeeb).
   The 32K B and 1-bank load it as before. C.CB's main code has 16 bytes free (7 less), the menu 507 of 768; the disc the same. `make menu_check` is its check.
+  Tom has played a round of 9 on Cone Links with it on his Master (2026-12-19): it looks good.
 
 ## Econet (branch `econet`, merged into `main`)
 
