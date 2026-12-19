@@ -2,7 +2,8 @@
 """The course files (src/layout.6502 says how the game uses them): for each of the six courses, COURSE_SPLIT files
 of its holes, each one ZX02 stream followed by the unpacking code (src/course.6502, assembled with the same
 COURSE_SPLIT). The stream is placed to end where the code starts, which must leave it room to unpack in place, and
-the code is told where it starts.
+the code is told where it starts. Each hole is given the hole that comes after it, in a round of 18 and in one of 9
+(src/nine.6502, HOLE_NEXT): the only bytes that differ from the original's, and nothing read those.
 
 usage: mkcourses.py ZX02 COURSE COURSE_SYMBOLS ORIGDIR OUTDIR
   ZX02            the compressor (build/zx02/zx02)
@@ -41,18 +42,34 @@ def holes(orig, disc, course):
     return [data[i * HOLE:(i + 1) * HOLE] for i in range(18)]
 
 
+def chain(course, h, nine, at):
+    """The holes with the number of the one after each (0-17, 18 for the end) at AT, for a round of 18, and at AT + 1,
+    for the nine holes of NINE (1-18)."""
+    if len(nine) != 9 or len(set(nine)) != 9 or not all(1 <= n <= 18 for n in nine):
+        sys.exit(f'{course}: not nine holes: {nine}')
+    after = dict(zip(nine, nine[1:]))
+    out = []
+    for i, data in enumerate(h):
+        if data[at:at + 2] != b'\xe0\x1e':
+            sys.exit(f'{course} {i + 1}: {data[at:at + 2].hex()} where the next holes go, not the unused E01E')
+        out.append(data[:at] + bytes([i + 1, after.get(i + 1, 19) - 1]) + data[at + 2:])
+    return out
+
+
 def main():
     zx02, code_path, syms_path, orig, out = sys.argv[1:]
     code = bytearray(open(code_path, 'rb').read())
     s = symbols(syms_path)
     code_addr, screen, per_file = s['COURSE_CODE'], s['SCREEN_OUT'], s['HOLES_PER_FILE']
     stream_at = s['course_stream'] - code_addr  # where in the code its EQUW goes
+    next_at = s['HOLE_NEXT'] - 0x4100
+    nines = iter(s['NINE_HOLES'])  # in COURSE_NAMES's order, which is DISCS's
     os.makedirs(out, exist_ok=True)
     print(f'{"file":9}{"holes":>7}{"packed":>8}{"delta":>8}{"spare":>7}{"load":>7}{"bytes":>7}{"sectors":>9}')
     sectors = 0
     for disc, courses in DISCS.items():
         for course in courses:
-            h = holes(orig, disc, course)
+            h = chain(course, holes(orig, disc, course), [int(n) for n in next(nines)], next_at)
             for f in range(18 // per_file):
                 raw = b''.join(h[f * per_file:(f + 1) * per_file])
                 packed = dfs.compress(raw, exe=zx02, name=f'{course}{f + 1}')

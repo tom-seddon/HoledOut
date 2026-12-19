@@ -97,7 +97,9 @@ export async function runUntilFill(s, maxFrames = 6000) {
     if (!hit) throw new Error("runUntilFill: no filled triangle");
 }
 
-// The improved game's front end asks the ball's speed after the course: the harness answers 5, the fastest, as the shots then
+// The improved game's front end asks for a round of 18 holes or 9 after the course, by its first digit; the original has no such question.
+export const HOLES_18 = "1", HOLES_9 = "9";
+// Then it asks the ball's speed: the harness answers 5, the fastest, as the shots then
 // take the least time (where the ball goes doesn't depend on it). The original has no such question.
 export const BALL_SPEED = "5";
 
@@ -109,7 +111,7 @@ export async function startHole1(s, { master = false, course = master ? "1" : "C
     await s.runFrames(master ? 900 : 600);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250); // "I'LL CALL YOU JOHN"
-    for (const k of master ? ["R", "1", "C", "Y"] : /^[1-6]$/.test(course) ? ["R", "1", course, BALL_SPEED, "C", "Y"] : ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
+    for (const k of master ? ["R", "1", "C", "Y"] : /^[1-6]$/.test(course) ? ["R", "1", course, HOLES_18, BALL_SPEED, "C", "Y"] : ["R", "1", course, "C", "Y"]) await typeKeys(s, k);
     if (master) {
         for (let f = 0; vduv(s) >= 0x8000; f += 10) {
             if (f > 3000) throw new Error("startHole1: the game didn't start");

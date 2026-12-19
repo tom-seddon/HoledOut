@@ -51,7 +51,7 @@ LOAD_ZP = &B0                       \ 8 bytes
 \ C.SW2), with its tables below it. The front end puts it there, before the title picture (ffee.6502's load_bank): it is
 \ packed (tools/mkcode.py) and loads at BANK_LOAD, where the picture goes, the colours black, and unpacks straight into the
 \ bank, so it could be any size up to the whole bank, if it packs into the picture's 12,160 bytes.
-\ With a second bank, that has the course's 18 holes, 3 pages each, from &8000, so the disc isn't needed in a round (2-bank).
+\ With a second bank, that has the course's 18 holes, 3 pages each, from &8000, then the course menu, so the disc is needed only for another course (2-bank).
 \ With one, each hole comes off the disc, as on a B (1-bank). The files are the same for both: the main code tells by
 \ its two banks, course_bank and code_bank, being the same one.
 BANK_LOAD = &3000
@@ -86,7 +86,8 @@ BANK_OUTLINE = BANK_JUMPS + 33      \ bit 7: the triangles have outlines
 BANK_COLOUR = BANK_JUMPS + 34       \ the colour's pixels, 4 bytes for even rows and 4 for odd
 
 \ The course menu (holedout.6502's section menu), a file loaded at the start of every round into &4100, where each
-\ hole goes: free until L2F0B copies hole 1 there, once the menu is done with.
+\ hole goes: free until L2F0B copies hole 1 there, once the menu is done with. On a 2-bank machine it isn't loaded but copied
+\ from the course's bank, 3 pages after the last hole's.
 MENU_CODE = &4100
 MENU_SIZE = HOLE_PAGES * 256
 

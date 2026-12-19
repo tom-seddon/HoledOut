@@ -6,7 +6,7 @@
 // improved game's machine is one of beeb.mjs's MACHINES. SEED (env) starts the random numbers elsewhere. Prints the mean
 // cycles of each. Exits 1 at the first difference. Needs make disc and make check first.
 // usage: node tools/triangle_check.mjs [MACHINE [TRIANGLES [BUILD]]]     (default swr1, 2000, build)
-import { BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu, assigned } from "./beeb.mjs";
+import { HOLES_18, BALL_SPEED, openMachine, typeKeys, vduv, symbols, cpu, assigned } from "./beeb.mjs";
 // beeb.mjs's symbols() has the labels; these are assignments (zero page and the like), from the same file
 const [which = "swr1", count = "2000", build = "build"] = process.argv.slice(2);
 async function machine(name, disc, symPath, improved) {
@@ -15,7 +15,7 @@ async function machine(name, disc, symPath, improved) {
     await s.runFrames(name === "master" ? 900 : 600);
     for (const k of ["S", "1", "\r"]) await typeKeys(s, k);
     await s.runFrames(250);
-    for (const k of ["R", "1", ...(improved ? ["1", BALL_SPEED] : ["C"]), "C", "Y"]) await typeKeys(s, k);
+    for (const k of ["R", "1", ...(improved ? ["1", HOLES_18, BALL_SPEED] : ["C"]), "C", "Y"]) await typeKeys(s, k);
     for (let f = 0; vduv(s) >= 0x8000; f += 10) await s.runFrames(10);
     await s.runUntilAddress(L.L04E8, 200); // the club menu: hole 1 is drawn
     s.releaseAllKeys();

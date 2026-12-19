@@ -23,7 +23,7 @@ used the same way: the game reads it at **&4100-&43FF**, whatever machine and ho
   the first's stub, so hole n is at &8000 + (n-1)*&300 in its bank. `L2F0B` copies three pages from the bank (`M2EE9`)
   and page (`L2F09`, C.CB &2EE8: &80 to start with, 3 more each hole at `L1189`; &B6 is past hole 18) to &4100.
 - **The improved game** (`ORIGINAL = 0`, `src/layout.6502`): each course is `COURSE_SPLIT` files `H.CONE1`...,
-  each its holes' same bytes as one ZX02 stream followed by the code that unpacks it (`src/course.6502`, built by
+  each its holes' same bytes (but for the two at &43F2, below) as one ZX02 stream followed by the code that unpacks it (`src/course.6502`, built by
   `tools/mkcourses.py`). `COURSE_HOLE` copies one hole to &4100 (C.CD, and C.CB with one bank of
   sideways RAM); with two, C.CB has `COURSE_BANK` copy all of a file's holes into the second, from which `L2F0B` copies a hole to &4100 as the original Master's did.
 
@@ -42,7 +42,7 @@ All words are 16 bits, little-endian, signed. Offsets are from the start of the 
 | &2EC | &43EC | 2 | limit: least z | `L3043` |
 | &2EE | &43EE | 2 | limit: least x | `L3043` |
 | &2F0 | &43F0 | 2 | limit: greatest x | `L3043` |
-| &2F2 | &43F2 | 2 | &1EE0 in every hole; nothing reads it that I found | |
+| &2F2 | &43F2 | 2 | &1EE0 in every hole; nothing in the original reads it that I found. In the improved game's course files, the number (0-17; 18 for the end of the round) of the hole after this one: a byte for a round of 18, then one for a round of 9 (`src/nine.6502`, put there by `tools/mkcourses.py`) | `next_hole` (improved) |
 | &2F4 | &43F4 | 2+2 | the green's slope, x then z | `L1578` |
 | &2F8 | &43F8 | 1 | the hole's number, 1-18 | `L0437` |
 | &2F9 | &43F9 | 1 | par | `L0437`, `L125C`, `L2FAD` |
