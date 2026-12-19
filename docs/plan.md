@@ -4,13 +4,13 @@ Written 2026-12-13 for a new session to pick up from. Read `CLAUDE.md` first for
 layout, build and rules, and `docs/analysis.md` for the findings and measurements; this file is the state and the
 next steps, and should be kept current (cut what's done, add what's decided).
 
-**Where things stand (2026-12-18):** `main` has everything, up to the faster score card (`score-card`), the start in one go (`one-start`), the
+**Where things stand (2026-12-19):** `main` has everything, up to the faster score card (`score-card`), the start in one go (`one-start`), the
 ball no longer blinking at the top of a drive (`ball-blink`), its flight at 20 ms a step (`flight-20ms`) and its speed the player's choice (`ball-speed`), all of which Tom has tried and likes;
 and since, the version shown at start-up with the INKEY fix (`version-number`) and the game played from an Econet file server with sideways RAM
-(`econet`), merged as 98144c9 (2026-12-18), their branches deleted. There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
+(`econet`), merged as 98144c9 (2026-12-18), their branches deleted; and rounds of 9 holes (`nine-holes`), merged as 6a1d0ef (2026-12-19). There are three ways it runs: the 32K B (C.CD), **1-bank** (one bank of sideways RAM: the fast renderer in it, each
 hole off the disc) and **2-bank** (the course in the second bank too), the last two the same files. Nothing is pushed unless Tom asks.
 
-**The full check** last passed at 2d31be6 (2026-12-19, `nine-holes`): 2,160 views (`SPAN_CHECK=1`) and 3,352 round screens the same, and the other checks besides,
+**The full check** last passed at 2d31be6 (2026-12-19, `nine-holes`, merged into `main` with only notes added since): 2,160 views (`SPAN_CHECK=1`) and 3,352 round screens the same, and the other checks besides,
 `make menu_check` and `make nine_check` included (about 50 minutes in all, the recordings up to date; `make flight_times` is about four).
 Views take about 7 minutes on 16 cores, rounds about 10 (before the network rounds, which add three jobs of about 70 s), while the recordings are up to date ("Retested", below). The original's side of it is in `recordings/` (`CLAUDE.md`, "Recordings"). To run it, with the tree committed, from the repository's root, in the background
 (views and rounds before `make shift_test`, which needs the recordings up to date and doesn't make them again itself):
@@ -21,7 +21,7 @@ Tom has played 1-bank and 2-bank on a real Master (2026-12-16): they look good, 
 ("Fixes from play", below). Tom has played those too, and they look good, HOLE IN ONE's flash included: he got one
 on his Master (2026-12-19), and its timing looks fine.
 
-**9-hole rounds** (Tom, 2026-12-18; branch `nine-holes`, not merged): built, checked, and Tom likes it; "9-hole rounds", below.
+**9-hole rounds** (Tom, 2026-12-18; `nine-holes`, merged): built, checked, and Tom likes it; "9-hole rounds", below.
 
 **Next:** the odds and ends from play are done (Tom, 2026-12-18: anything missed will show up again in play). Tom (2026-12-17) finds the speed fine as it is, so what's left is **for later**, none of it built:
 
@@ -59,7 +59,7 @@ Master 1.99 / 7.01 (originals: B 25.75 / 28.07, Master 19.40 / 25.21). Views 7 m
 sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", "Econet", and the
 last full check's means) and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
 
-## 9-hole rounds (branch `nine-holes`)
+## 9-hole rounds (branch `nine-holes`, merged into `main`)
 
 Tom's idea (2026-12-18): a shorter round on each of the six courses, nine of its holes, mostly the par 3s, in their numerical order.
 
