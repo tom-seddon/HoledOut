@@ -5981,10 +5981,13 @@ ENDIF
 ELSE
 \ A hole's data, from a course file (layout.6502), or the course menu. On the B, L2F09 is the hole as a letter (&41
 \ hole 1) and the hole comes off the disc; with sideways RAM (C.CB), it is the hole's page in the bank (&80 hole 1,
-\ 3 pages a hole), where the menu has put the course. Past the last hole (or JMP M1165 to quit a round): the menu.
+\ 3 pages a hole), where the menu has put the course. Past the last hole (or JMP M1165 to quit a round): the menu. With
+\ the course in a bank of its own, the menu is there too, as a 19th hole (menu_first puts it there), so the disc isn't
+\ needed until another course is chosen.
 IF MASTER
 HOLE_1 = &80
 MENU_HOLE = HOLE_1 + 18 * HOLE_PAGES
+ASSERT MENU_HOLE + HOLE_PAGES <= &BF, "the menu's copy must leave &BFFF, the front end's probe, alone"
 .L2F09
     EQUB MENU_HOLE
 .course_bank                        \ the sideways RAM bank with the course in it, and the one with the renderer
@@ -5996,13 +5999,10 @@ MENU_HOLE = HOLE_1 + 18 * HOLE_PAGES
 .bank_course
     EQUB &FF                         \ the course in the bank (the menu's 0-5), none yet
 .L2F0B
-    LDA L2F09
-    CMP #MENU_HOLE
-    BCS load_menu
     LDA course_bank
     CMP code_bank
-    BEQ load_hole                    \ the one bank has the renderer: the hole comes off the disc
-    LDA &F4                          \ copy the hole from the bank to &4100
+    BEQ one_bank                     \ the one bank has the renderer: the hole, or the menu, comes off the disc
+    LDA &F4                          \ copy the hole (or the menu) from the bank to &4100
     PHA
     LDA course_bank
     STA &F4
@@ -6026,8 +6026,14 @@ MENU_HOLE = HOLE_1 + 18 * HOLE_PAGES
     PLA
     STA &F4
     STA &FE30
+    LDA L2F09
+    CMP #MENU_HOLE
+    BCS go_menu
     RTS
-.load_hole
+.one_bank
+    LDA L2F09
+    CMP #MENU_HOLE
+    BCS load_menu
     LDA M2EEA                        \ the file: the hole divided by the holes in a file
     LDX #'1'
 .file
@@ -6070,11 +6076,13 @@ MENU_HOLE = HOLE_1 + 18
     JMP load_done
 ENDIF
 
-\ The course menu, a file of its own (the section menu, below) loaded into &4100, where hole 1 then goes.
+\ The course menu, a file of its own (the section menu, below) loaded into &4100, where hole 1 then goes (but not where
+\ the course has a bank of its own: L2F0B).
 .load_menu
     LDX #LO(menu_name)
     LDY #HI(menu_name)
     JSR load_named
+.go_menu
     JMP menu
 
 \ Load course file load_name into the screen: the display off (CRTC R8's display skew 3), the panel's columns that it
@@ -7971,7 +7979,7 @@ ENDIF
 ENDSECTION
 
 \ The course menu (ORIGINAL = 0), a file loaded by load_menu into &4100 (where each hole goes) at the start of every
-\ round: clears the round's tables, offers the six courses, prints the one chosen in the panel and sets the
+\ round (or copied there from the course's bank, if that isn't the renderer's: so it must not change itself): clears the round's tables, offers the six courses, prints the one chosen in the panel and sets the
 \ course files' name; with sideways RAM (C.CB), loads the course into the bank. Then hole 1. (A section can't be in
 \ an IF, so the original builds write it too, empty.)
 SECTION menu, org = MENU_CODE, guard = MENU_CODE + MENU_SIZE, filename = MENU_FILE
@@ -8030,6 +8038,27 @@ IF ORIGINAL = 0
     STA &FE01
     BNE menu_go                      \ always
 .menu_first                          \ the first round: the front end has asked, menu_course is the course and the display is off
+IF MASTER
+{                                    \ the course in a bank of its own: this menu after its holes, where L2F0B finds it
+    LDA course_bank
+    CMP code_bank
+    BEQ one_bank
+    STA &F4
+    STA &FE30
+    LDX #0
+.copy
+FOR page = 0..HOLE_PAGES - 1
+    LDA MENU_CODE + page * 256,X
+    STA MENU_HOLE * 256 + page * 256,X
+NEXT
+    INX
+    BNE copy
+    LDA code_bank                    \ (the renderer's bank is the one that stays paged in)
+    STA &F4
+    STA &FE30
+.one_bank
+}
+ENDIF
     LDX #&1F                         \ the players' details, from where the front end left them (FRONT_PLAYERS)
 .menu_players
     LDA FRONT_PLAYERS,X

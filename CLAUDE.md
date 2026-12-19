@@ -76,6 +76,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 - `make bank_check`: the sideways RAM banks the front end chooses (`FNsw`) on nine machines, among them a B with no ROM
   board, whose sockets each show up in four banks, and hole 1's view the same on all. Run it after changing the probe
   or the start-up's use of the banks.
+- `make menu_check` (`tools/menu_check.mjs`): the course menu between rounds on each machine: the files it loads (none on a 2-bank machine, which keeps
+  the menu in the course's bank), and that it and the courses chosen from it are right. Run it after changing the menu or how it loads. Under a minute.
 - `make rounds`: whole rounds, the improved game against the original discs (`tools/round_check.sh`,
   `tools/round.mjs`): each of `ROUNDS` (default: one player on Cone Links, match play on Pine Isles, four players on
   Glen Aigre) on each of `ROUND_MODELS` (as for `make views`) played to the 18th hole's scores (`ROUND_HOLES` ends

@@ -168,6 +168,12 @@ triangle_check: disc check node_modules/.package-lock.json
 bank_check: disc node_modules/.package-lock.json
 	$(NODE) tools/bank_check.mjs $(BUILD)
 
+# the course menu between rounds: what it loads (nothing with two banks of sideways RAM, which have it already), and that it and
+# the course chosen are right, on every machine (tools/menu_check.mjs)
+.PHONY:menu_check
+menu_check: disc node_modules/.package-lock.json
+	$(NODE) tools/menu_check.mjs $(BUILD) $(VIEW_MODELS)
+
 # whole rounds, the improved game against the original discs (tools/round_check.sh, tools/round.mjs): each of ROUNDS
 # (NAME=DISCNAME:COURSE:FRONT, the front end's answers) on each of ROUND_MODELS, every view and each hole's scores
 # compared, and the improved game's next round started from its menu. The original's rounds choose shots by trial and
