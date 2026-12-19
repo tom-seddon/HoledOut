@@ -56,8 +56,8 @@ Besides: `make check`, `triangle_check`, `brk_check` and `bank_check` on 3.4.0, 
 Master 1.99 / 7.01 (originals: B 25.75 / 28.07, Master 19.40 / 25.21). Views 7 minutes, rounds 91 (recording the originals again) on 16 cores.
 
 **Reading the rest:** the sections below are a record, oldest first, each true when it was written. Times, free bytes and disc
-sectors in an earlier section are often overtaken by a later one: the latest are in "The renderer's bank" ("Room now", "Econet", and the
-last full check's means) and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
+sectors in an earlier section are often overtaken by a later one: the latest free bytes and sectors are in
+"9-hole rounds" (C.CD 58 bytes, C.CB's main code 16: tight), the bank's in "Econet", the times in "Retested" and the ledger. `bsw`, in the older ones, was a B with eight banks of sideways RAM.
 
 ## 9-hole rounds (branch `nine-holes`, merged into `main`)
 
@@ -515,7 +515,7 @@ Each checked by `make check`, `make views_short` and, where said, the state at e
   replaces FFEE at &900. The unpacker's zero page is &A0-&A7 now, as the course files', since the game's own is set up by
   then. Start-up takes as long as before, within 0.25 s: half of it is the drive starting.
   The full check passed on fd473d0: 2,160 views and 3,040 round screens the same, the times as before (15 min).
-- **Room now** (2026-12-17, after the ball's speed; the `econet` branch has less: "Econet", above): C.CD 61 bytes, DRIVER 12, C.CB's main code 251. About 870 bytes of the bank: 679 before
+- **Room then** (2026-12-17, after the ball's speed; there is less now: "9-hole rounds" and "Econet", above): C.CD 61 bytes, DRIVER 12, C.CB's main code 251. About 870 bytes of the bank: 679 before
   its JMPs in `C.SW2`'s 35 pages (`BANK_PAGES`), and 192 below its generated code. The start-up's section 134 (C.CB's; C.CD's 156). The disc 33 sectors (363 of 396 used, 20 files).
 - The bank's file loads before the title picture now (Tom's idea): `!BOOT` calls FFEE's `load_bank` (&A54) once `FNsw` has
   found the banks. C.SW2 is packed, loads at &3000, where the picture
@@ -583,7 +583,7 @@ Candidates, with the most each could save (nothing built):
   aren't used in the views, so there's nothing to save there.
 - Not drawing, but a wait: `club_pace` also runs after the club menu's first drawing, 0.28 s from the finished view to the first
   poll of the keys. Skipping that first one would let a player start sooner.
-- Room for any of it: see "Room now" above; the general multiply and divide could go for 391 bytes more.
+- Room for any of it: see "9-hole rounds" and "Econet", above; the general multiply and divide could go for 391 bytes more.
 
 After a shot the longest wait is the ball's flight, not the drawing, even at its faster pace: "The ball's flight", below.
 
@@ -620,7 +620,7 @@ After a shot the longest wait is the ball's flight, not the drawing, even at its
 - The full check passed at 60 ms (f77f5ee) and at 40 (d0411b0): 2,160 views and 3,040 round screens the same, and `make shift_test`
   right. Means after a shot, at 80 / 60 / 40 ms: b 15.85 / 14.10 / 12.33 s, swr2 11.38 / 9.61 / 7.83, master
   11.38 / 9.61 / 7.84; from the tee as before.
-- Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so C.CD had none free then ("Room now", above, has today's).
+- Bytes: C.CD's last 2 and 6 of code nothing reached (&296A), so C.CD had none free then ("9-hole rounds", above, has today's).
 
 ### The ball's flight at 20 ms (Tom, 2026-12-17; branch `flight-20ms`, merged; every build)
 
@@ -907,7 +907,7 @@ How it works (C.CD labels; C.CB's are the same names at other addresses):
 - The repository has a remote, `origin` (public on GitHub). Nothing is pushed unless Tom asks.
 - Everything runs on the machine the repository is on, with nothing but the above: no target, script or tool may depend
   on another machine.
-- `make views` and `make rounds` run one emulator per CPU and are the long jobs: about 4 and 10 minutes on 16 cores. Run
+- `make views` and `make rounds` run one emulator per CPU and are the long jobs: about 7 and 10 minutes on 16 cores, of the full check's 50. Run
   them in the background with a log in `build/work/`, and check the log for the summary at the end.
 - The original game's side of them is in the repository (`recordings/`), so a new clone or worktree needs no long first
   run. A worktree does need its own submodules and `npm ci`: it shares neither.

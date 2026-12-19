@@ -54,7 +54,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   inserted before `L1143`, so nearly everything moves (the original game, `ORIGINAL=1`), then plays hole 1 on a Model B
   and a Master and compares the view with the original disc's, then plays each of `SHIFT_ROUNDS` (default `stroke`;
   `match` too, from `recordings/rounds/list`'s main disc) whole on both, the recorded shots replayed, every screen
-  compared with `recordings/`. Run it after changing the source in ways the byte-for-byte check can't cover. About 5
+  compared with `recordings/`. Run it after changing the source in ways the byte-for-byte check can't cover. It stops if the
+  recordings are out of date (below): `make views` and `make rounds` first, which make them again. About 5
   minutes (the original's drawing speed), 10 with `SHIFT_ROUNDS='stroke match'`.
 - `make baron`: build Baron from `submodules/baron` with CMake (and Ninja if there is one) into `build/baron`; every
   target that assembles does this first. `BARON=path` uses another.
@@ -68,7 +69,7 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
   one and two banks of sideways RAM, compared with the original on a B; and `master`), the view from the tee and after each of `VIEW_SHOTS` (default 4) shots, played the same in
   both (`tools/views.mjs`), with mean drawing times: 2,160 views. `VIEW_MODELS`, `VIEW_COURSES` pick a subset, `SPAN_CHECK=1`
   adds the span tables' check. It runs one emulator per CPU, so the more cores the better:
-  about 4 minutes on 16 cores, if the recordings are up to date (below).
+  about 7 minutes on 16 cores, if the recordings are up to date (below).
 - `make views_short`: 12 holes of those, two shots each, on each machine (144 views, about half a minute on 16 cores): the
   quick check of a change (`tools/views_short.sh`). It won't run if the recordings are out of date.
 - `make triangle_check`: `TRIANGLES` (default 2000) random triangles, on and off the screen, by the original's renderer
@@ -114,8 +115,8 @@ is described in `docs/course_format.md`, and how far each club goes in `docs/clu
 ## Recordings
 
 `recordings/` holds the original game's side of `make views` and `make rounds` (`tools/recordings.sh` says what is in it),
-so a new clone or worktree can run the full check at once, in about 15 minutes on 16 cores. Recording it all again takes
-some 100 minutes more.
+so a new clone or worktree can run the full check (the command is in `docs/plan.md`) at once, in about 50 minutes on 16 cores, `make views` and
+`make rounds` some 17 of them. Recording it all again takes some 100 minutes more.
 
 - **Changing `tools/beeb.mjs`, `views.mjs`, `round.mjs` or `package-lock.json` (so jsbeeb), even a comment, puts them out of
   date**, and the next `make views` and `make rounds` record them again. So don't touch those files in passing: put a
@@ -123,6 +124,8 @@ some 100 minutes more.
 - After such a change, once it has settled, run both with no subset chosen and commit what changed in `recordings/` with
   it. Usually that's only the `stamp` files. If a screen (`*.bin`) or `shots.json` changed, the harness now plays or sees
   the original differently: find out why before committing. Don't commit recordings while the harness is in flux.
+- **A new question in the front end** (`src/boot.6502`) is such a change: the harness has to answer it. Give `beeb.mjs` a constant for the answer, as `HOLES_18` and
+  `BALL_SPEED` are, and put it in the keys of `startHole1`, every tool that types its own (`grep -l typeKeys tools/*.mjs`) and the Makefile's `load_times`.
 - They are the original game's, so a change to the improved game never changes them. Never edit them, or a stamp, to
   make a check pass.
 - They have no screenshots; `tools/screen_png.mjs` makes one from a screen. When a view differs:
